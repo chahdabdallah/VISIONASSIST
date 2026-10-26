@@ -1,0 +1,20 @@
+name: Integration issue
+description: Cross-component contract or deployment problem
+labels: ["type:integration"]
+body:
+  - type: textarea
+    id: systems
+    attributes:
+      label: Affected modules and owners
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Expected contract, observed mismatch and reproduction
+    validations:
+      required: true
+  - type: textarea
+    id: blocked
+    attributes:
+      label: Blocked task IDs
