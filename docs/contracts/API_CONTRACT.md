@@ -585,6 +585,8 @@ The cursor must preserve this ordering.
 
 Members 1, 2 and 3 must agree on cursor serialization and validation before implementing pagination.
 
+The provisional current-evidence freshness and image-grounding rules are fixed in `docs/architecture/INTEGRATION_DECISIONS.md`; they require real-device validation before acceptance.
+
 ## 9. Current Versus Historical Visual Evidence
 
 The system has two evidence categories.

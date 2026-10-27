@@ -13,3 +13,7 @@
 - Exact server/client SDK versions and deployment network/TURN/TLS requirements.
 - Quality thresholds, embedding dimension, frame sample rates and retention settings.
 - Final request/response contract versions after all three members approve.
+
+## Implementation decisions and ownership
+
+Use the [code ownership specification](CODE_OWNERSHIP.md) and [integration decisions](INTEGRATION_DECISIONS.md) alongside the authoritative API, database and streaming contracts. In particular, Member 3 owns the shared Alembic integration; Member 2 owns multimedia models and approved visual migration contributions. The repository is a scaffold until Sprint 1 implementations are tested.

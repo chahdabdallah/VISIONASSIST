@@ -49,6 +49,7 @@ Repository foundation only. Dependencies, runtime services and model weights are
 - [Collaboration rules](CONTRIBUTING.md)
 - [Environment template](.env.example)
 - [Code ownership and repository structure](docs/architecture/CODE_OWNERSHIP.md)
+- [Integration decisions and implementation gates](docs/architecture/INTEGRATION_DECISIONS.md)
 
 The three shared contracts above are the authoritative technical specifications for cross-member integration. Any proposed change to their interfaces, ownership or lifecycle rules must be coordinated through a pull request targeting `develop`.
 

@@ -182,7 +182,7 @@ Deletion must:
 - Detect orphaned files and incomplete cleanup.
 - Avoid claiming success while filesystem cleanup remains incomplete.
 
-The exact foreign-key cascade and evidence-retention behavior must be reflected in the implemented migrations.
+The chosen baseline is removal of question-to-frame evidence associations when the referenced visual frame is deleted (tested `ON DELETE CASCADE` from `visual_frames` to `question_evidence`, or equivalent explicit cleanup). Questions and answers may remain only under the separately documented Q&A retention policy, without broken evidence references or access to deleted images. See `docs/architecture/INTEGRATION_DECISIONS.md` for the complete decision. The final foreign-key behavior must be reflected in the implemented migrations.
 
 A PostgreSQL transaction alone cannot atomically delete external image files; the storage cleanup mechanism must explicitly handle partial failures.
 

@@ -232,6 +232,8 @@ Do not assume that placing a database record in PostgreSQL automatically starts 
 
 The chosen mechanism must be tested with actual sessions.
 
+**Chosen provisional single-machine baseline and current-frame/failure gates:** see `docs/architecture/INTEGRATION_DECISIONS.md`. Member 3 owns idempotent worker dispatch; Member 2 supplies the trusted worker command handler. Document the tested IPC/process mechanism before marking Sprint 1 integration complete.
+
 ## 7. Session Lifecycle
 
 The canonical backend states remain:
