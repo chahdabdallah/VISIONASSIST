@@ -1,11 +1,93 @@
-# FastAPI backend — Member 3
+# VISIONASSIST FastAPI backend
 
-This folder is the **single public HTTP API** and AI orchestration service for VISIONASSIST.
+Member 3 owns the public FastAPI application and coordinates the shared
+database foundation. Member 2 owns visual processing and multimedia models.
 
-Member 3 owns application authentication, users and sessions, LiveKit token issuance, authorized session/worker lifecycle coordination, speech-to-text, retrieval orchestration, vision-language answering, text-to-speech and public frame/question/media routes.
+## Requirements
 
-**Do not implement vision processing or multimedia persistence here a second time.** Member 2 implements ingestion, OCR, detection, storage repositories, embeddings and hybrid retrieval under the root-level `vision/` package. Shared SQLAlchemy metadata, database sessions and the single Alembic migration history belong under root-level `database/`, coordinated by Member 3. The backend may import lightweight, documented interfaces supplied by Member 2, but should not load camera/OCR/detection worker runtimes merely to start the API.
+- Python 3.11
+- PostgreSQL 16 with the pgvector extension
+- A local `.env` file containing `DATABASE_URL`
+- `uv` for the installation commands below
 
-The current backend folders are scaffolding only; they do not yet constitute a working FastAPI application. Member 3's Sprint 1 issues must create reproducible dependencies, configuration and startup/testing instructions.
+## Install and start
 
-See [code ownership](../docs/architecture/CODE_OWNERSHIP.md), [API contract](../docs/contracts/API_CONTRACT.md), [database contract](../docs/contracts/DATABASE_CONTRACT.md), and [streaming contract](../docs/contracts/STREAMING_CONTRACT.md).
+Run from the repository root:
+
+```powershell
+uv venv --python 3.11 .venv
+.venv\Scripts\Activate.ps1
+uv pip install -r backend/requirements.txt
+python -m uvicorn backend.app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/health` for the health response and
+`http://127.0.0.1:8000/docs` for OpenAPI documentation.
+
+The health endpoint confirms that the API process responds; it does not
+verify database, LiveKit or model-service availability.
+
+## Configuration
+
+Create a private `.env` file in the repository root. Never commit credentials.
+
+```dotenv
+DATABASE_URL=postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/visionassist
+LIVEKIT_URL=ws://localhost:7880
+# MODEL_SERVICE_URL=http://localhost:PORT
+```
+
+Replace the placeholders locally. URL-encode special characters in credentials.
+`DATABASE_URL` is required. `MODEL_SERVICE_URL` is optional until a model
+service is selected. Startup validates URL formats but does not connect to
+LiveKit or a model service.
+
+## Database and migrations
+
+Provision PostgreSQL 16 and install pgvector. A database administrator must
+enable the extension in each database before running the initial revision:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+From the repository root:
+
+```powershell
+python -m alembic -c database/alembic.ini upgrade head
+python -m alembic -c database/alembic.ini current
+python -m alembic -c database/alembic.ini heads
+python -m alembic -c database/alembic.ini check
+```
+
+There is one shared declarative base, `database.base.Base`, and one Alembic
+history under `database/migrations/`. Member 2 imports that base for multimedia
+models. Register approved ORM model imports in `database/models.py` before
+autogenerating revisions. Member 2 contributes visual-model revisions and
+Member 3 coordinates revision ordering and integration. Review generated
+migrations before applying them; do not create a separate migration history.
+
+Database sessions require an explicit commit for successful writes and roll
+back on exceptions. IDs are full UUIDs; timestamps must be timezone-aware UTC.
+Coordinate enum values, uniqueness constraints and shared foreign keys with
+the affected owner before adding models.
+
+## Tests
+
+```powershell
+python -m pytest backend/tests -v
+```
+
+The PostgreSQL rollback integration test requires `TEST_DATABASE_URL` pointing
+to a dedicated test database; otherwise it is skipped. Do not point tests
+at a database containing valuable data.
+
+This foundation does not yet implement authentication, sessions, LiveKit
+tokens, vision processing or AI question answering.
+
+## Shared ORM mixins
+
+Models may import `UUIDPrimaryKeyMixin` and `UTCTimestampMixin` from
+`database.base` when those fields fit the approved schema. These mixins provide
+a UUID primary key and timezone-aware timestamp defaults. Coordinate model
+fields and migration changes with the relevant owner before use.
