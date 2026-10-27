@@ -5,7 +5,7 @@
 3. Do not push directly to `main` or `develop`. Open a PR targeting `develop`.
 4. Issue must state objective, scope, dependencies, expected files, acceptance tests and evidence.
 5. PR must link issue, describe changes, list tests run, identify API/database/config impacts, and obtain a teammate review. On free private repositories this may be a team rule rather than an enforced GitHub rule.
-6. API schemas are maintained by Member 3; database migrations by Member 2; LiveKit client configuration by Member 1. A cross-boundary edit needs approval from affected owner(s).
+6. API schemas and shared migration integration are maintained by Member 3; Member 2 contributes multimedia models and visual-table migrations; LiveKit infrastructure and clients are maintained by Member 1. A cross-boundary edit needs approval from affected owner(s).
 7. Do not create duplicate STT, frame retrieval, or persistence implementations in different modules.
 8. Keep secrets only in ignored local `.env` files. Commit `.env.example` with placeholders. Do not add private camera recordings, identifiable people, model weights, database dumps, or tokens.
 9. Every PR must pass relevant unit/contract/integration tests. A task is Done only once merged, verified, and documented.
