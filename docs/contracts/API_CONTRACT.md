@@ -197,8 +197,8 @@ Response: `201 Created`
   "created_at": "2026-11-09T15:30:00Z",
   "livekit": {
     "url": "wss://livekit.example.test",
-    "room_name": "visionassist_2a32ffca",
-    "participant_identity": "camera_2a32ffca",
+    "room_name": "visionassist_2a32ffca-ec45-4dc0-a954-d480105364d1",
+    "participant_identity": "camera_2a32ffca-ec45-4dc0-a954-d480105364d1",
     "access_token": "<short_lived_publish_token>"
   }
 }
@@ -327,8 +327,8 @@ Response:
 {
   "livekit": {
     "url": "wss://livekit.example.test",
-    "room_name": "visionassist_2a32ffca",
-    "participant_identity": "dashboard_4c4d3f",
+    "room_name": "visionassist_2a32ffca-ec45-4dc0-a954-d480105364d1",
+    "participant_identity": "dashboard_2a32ffca-ec45-4dc0-a954-d480105364d1_4c4d3f",
     "access_token": "<short_lived_subscribe_token>"
   },
   "expires_at": "2026-11-09T15:50:00Z"
