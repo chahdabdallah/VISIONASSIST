@@ -10,11 +10,26 @@ AI-powered visual assistant for blind and visually impaired users. University mu
 - Accessible Flutter mobile application and React dashboard with live stream, status, timeline and Q&A history.
 - Privacy: no face recognition; delete old media; consent-based testing. Never make safety guarantees or guess when evidence is weak.
 
-## Architecture and ownership
-- Member 1: `mobile/`, `dashboard/`, client LiveKit publishing/viewing.
-- Member 2: `backend/app/vision/`, `retrieval/`, `db/` and vision worker.
-- Member 3: `backend/app/api/`, `assistant/`, `schemas/`, API/session coordination.
-- Shared: `infra/`, `docs/`, CI, integration and presentation.
+## Team Responsibilities and Code Ownership
+
+VISIONASSIST is developed by three members, each leading a distinct subsystem while participating in shared integration and testing.
+
+| Member | Primary Responsibility | Owned Directories |
+|---|---|---|
+| Member 1 | Flutter Android application, React dashboard, LiveKit streaming infrastructure, accessibility and user experience | `mobile/`, `dashboard/`, `infra/livekit/` |
+| Member 2 | Python vision worker, frame selection, PaddleOCR, YOLOX, image enhancement, multimedia storage, embeddings and hybrid retrieval | `vision/`, `docs/vision/` |
+| Member 3 | FastAPI backend, authentication, session/token management, shared database infrastructure, speech recognition, visual question answering and text-to-speech | `backend/app/`, shared database configuration and migration integration |
+
+### Shared Database Ownership
+
+The project uses one PostgreSQL database and one coordinated Alembic migration history.
+
+- Member 3 owns `database/base.py`, `database/session.py`, the Alembic environment and migration integration.
+- Member 2 owns multimedia models, visual-table migration contributions and visual data repositories.
+- Changes affecting shared database relationships require coordination between Members 2 and 3.
+- No member creates an independent database schema, Alembic environment or competing implementation.
+
+For the definitive repository structure and file ownership rules, see [Code Ownership and Repository Structure](docs/architecture/CODE_OWNERSHIP.md).
 
 ## Workflow
 - `main`: stable demonstration release; `develop`: shared integration.
@@ -33,6 +48,7 @@ Repository foundation only. Dependencies, runtime services and model weights are
 - [LiveKit streaming and session lifecycle contract](docs/contracts/STREAMING_CONTRACT.md)
 - [Collaboration rules](CONTRIBUTING.md)
 - [Environment template](.env.example)
+- [Code ownership and repository structure](docs/architecture/CODE_OWNERSHIP.md)
 
 The three shared contracts above are the authoritative technical specifications for cross-member integration. Any proposed change to their interfaces, ownership or lifecycle rules must be coordinated through a pull request targeting `develop`.
 
