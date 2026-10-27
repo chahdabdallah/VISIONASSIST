@@ -26,11 +26,17 @@ AI-powered visual assistant for blind and visually impaired users. University mu
 Repository foundation only. Dependencies, runtime services and model weights are installed and benchmarked in Week 1 tasks; no untested model version or machine capability is assumed.
 
 ## Key documents
-- [Architecture](docs/architecture/overview.md)
-- [API contract draft](docs/contracts/api-contract.md)
-- [Data and retrieval contract draft](docs/contracts/data-contract.md)
+
+- [Architecture overview](docs/architecture/overview.md)
+- [Shared API and integration contract](docs/contracts/API_CONTRACT.md)
+- [Shared database and migration contract](docs/contracts/DATABASE_CONTRACT.md)
+- [LiveKit streaming and session lifecycle contract](docs/contracts/STREAMING_CONTRACT.md)
 - [Collaboration rules](CONTRIBUTING.md)
 - [Environment template](.env.example)
+
+The three shared contracts above are the authoritative technical specifications for cross-member integration. Any proposed change to their interfaces, ownership or lifecycle rules must be coordinated through a pull request targeting `develop`.
+
+These contracts define the planned architecture. Functionality is considered implemented only after its code and required tests are completed.
 
 ## Getting started
 Clone repository and checkout `develop`. Follow module README files as features are implemented. Never commit `.env`, recorded audio, private media, or model weights.
