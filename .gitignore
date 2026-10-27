@@ -53,3 +53,8 @@ checkpoints/
 *.sql.gz
 
 # Preserve curated test assets only when consent-safe and intentionally reviewed
+
+# Allow backend ORM model code while keeping model assets ignored.
+!backend/app/models/
+backend/app/models/*
+!backend/app/models/*.py
