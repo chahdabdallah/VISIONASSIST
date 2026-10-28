@@ -22,6 +22,20 @@ class Settings(BaseSettings):
     livekit_api_secret: SecretStr | None = None
     livekit_token_ttl_seconds: int = Field(default=300, ge=60, le=900)
 
+    question_maintenance_enabled: bool = True
+    question_rate_limit_per_minute: int = Field(default=6, ge=1, le=60)
+    question_max_pending_per_user: int = Field(default=3, ge=1, le=20)
+
+    question_audio_max_bytes: int = Field(
+        default=1048576, ge=1024, le=1048576,
+    )
+    question_audio_retention_seconds: int = Field(
+        default=900, ge=60, le=3600,
+    )
+    question_upload_timeout_seconds: float = Field(
+        default=15, ge=1, le=60,
+    )
+
     model_service_url: str | None = None
     session_cleanup_retry_enabled: bool = True
     session_cleanup_retry_interval_seconds: float = Field(default=5, ge=0.1, le=60)

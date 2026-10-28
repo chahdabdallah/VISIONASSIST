@@ -4,7 +4,7 @@ import uuid
 from enum import Enum
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database.base import Base, UUIDPrimaryKeyMixin, UTCTimestampMixin
@@ -36,6 +36,7 @@ class Session(UUIDPrimaryKeyMixin, UTCTimestampMixin, Base):
             "language IN ('en', 'fr')",
             name="valid_session_language",
         ),
+        UniqueConstraint("id", "user_id", name="uq_sessions_id_user_id"),
     )
 
     language: Mapped[str] = mapped_column(

@@ -12,7 +12,7 @@ from backend.app.core.config import get_settings
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def session_lifespan(app: FastAPI):
     settings = get_settings()
     coordinator = None
     claim = None
@@ -92,6 +92,15 @@ async def lifespan(app: FastAPI):
             app.state.cleanup_retry_loop = None
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    from backend.app.services.question_maintenance import question_maintenance
+
+    async with session_lifespan(app):
+        async with question_maintenance(app):
+            yield
+
+
 class HealthResponse(BaseModel):
     status: str
 
@@ -142,6 +151,16 @@ async def validation_error_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     return error_response(422, "VALIDATION_ERROR", "The request data is invalid.")
+
+
+from backend.app.services.audio_validation import AudioValidationError
+
+
+@app.exception_handler(AudioValidationError)
+async def audio_validation_error_handler(
+    request: Request, exc: AudioValidationError,
+) -> JSONResponse:
+    return error_response(exc.status_code, exc.code, exc.message)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
