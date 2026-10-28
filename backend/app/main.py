@@ -13,8 +13,83 @@ from backend.app.core.config import get_settings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    get_settings()
-    yield
+    settings = get_settings()
+    coordinator = None
+    claim = None
+    app.state.worker_coordinator = None
+
+    if settings.worker_command is not None:
+        from pathlib import Path
+        import os
+        from backend.app.services.worker_coordinator import (
+            SessionClaim, WorkerCoordinator,
+        )
+        from backend.app.services.worker_transport import WorkerPipe
+
+        root = Path(__file__).resolve().parents[2]
+        lock_directory = (
+            Path(os.environ.get("LOCALAPPDATA", Path.home()))
+            / "VISIONASSIST" / "worker-locks"
+        )
+
+        # This deployment supports one coordinator-owning backend process.
+        claim = SessionClaim(lock_directory / "controller.lock")
+        command = list(settings.worker_command)
+
+        def launch_worker():
+            return WorkerPipe(
+                command,
+                cwd=root,
+                timeout=settings.worker_control_timeout_seconds,
+            )
+
+        coordinator = WorkerCoordinator(
+            launch_worker,
+            lock_directory=lock_directory,
+        )
+        app.state.worker_coordinator = coordinator
+
+    retry_loop = None
+    app.state.cleanup_retry_loop = None
+    try:
+        if settings.session_cleanup_retry_enabled:
+            from sqlalchemy.orm import sessionmaker
+            from database.session import get_engine
+            from backend.app.services.cleanup_retry import (
+                CleanupRetryLoop, SessionCleanupBatch,
+            )
+            from backend.app.services.livekit_admin import get_room_admin
+
+            room_admin = get_room_admin()
+            if coordinator is not None or room_admin is not None:
+                factory = sessionmaker(
+                    bind=get_engine(), expire_on_commit=False,
+                )
+                batch = SessionCleanupBatch(
+                    factory,
+                    coordinator=coordinator,
+                    room_admin=room_admin,
+                    batch_size=settings.session_cleanup_retry_batch_size,
+                )
+                retry_loop = CleanupRetryLoop(
+                    batch,
+                    interval_seconds=settings.session_cleanup_retry_interval_seconds,
+                )
+                retry_loop.start()
+                app.state.cleanup_retry_loop = retry_loop
+        yield
+    finally:
+        import asyncio
+        try:
+            if retry_loop is not None:
+                await asyncio.to_thread(retry_loop.stop)
+        finally:
+            if coordinator is not None:
+                await asyncio.to_thread(coordinator.shutdown)
+            if claim is not None:
+                claim.close()
+            app.state.worker_coordinator = None
+            app.state.cleanup_retry_loop = None
 
 
 class HealthResponse(BaseModel):

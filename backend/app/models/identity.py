@@ -1,9 +1,10 @@
-﻿"""Identity and session models shared through the project database."""
+"""Identity and session models shared through the project database."""
 
 import uuid
 from enum import Enum
+from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, String
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database.base import Base, UUIDPrimaryKeyMixin, UTCTimestampMixin
@@ -31,6 +32,30 @@ class Session(UUIDPrimaryKeyMixin, UTCTimestampMixin, Base):
             "status IN ('created', 'active', 'stopping', 'stopped', 'failed')",
             name="valid_session_status",
         ),
+        CheckConstraint(
+            "language IN ('en', 'fr')",
+            name="valid_session_language",
+        ),
+    )
+
+    language: Mapped[str] = mapped_column(
+        String(2),
+        nullable=False,
+        default="en",
+        server_default="en",
+    )
+    stop_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    worker_cleanup_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    room_cleanup_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
