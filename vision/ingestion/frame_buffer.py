@@ -47,6 +47,21 @@ class FrameBuffer:
     def task_done(self):
         self._queue.task_done()
 
+    def clear(self):
+        removed = 0
+
+        while True:
+            try:
+                self._queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
+
+            self._queue.task_done()
+            removed += 1
+
+        self.dropped_frames += removed
+        return removed
+
     def close(self):
         self._closed = True
         self._close_event.set()

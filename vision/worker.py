@@ -1,9 +1,11 @@
 import asyncio
 import logging
 from enum import Enum
+from uuid import UUID
 
 from vision.config.settings import VisionSettings, configure_logging
 from vision.ingestion.frame_buffer import FrameBuffer
+from vision.ingestion.livekit_subscriber import LiveKitSubscriber
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +24,9 @@ class VisionWorker:
         self.buffer = FrameBuffer(settings.max_queue_size)
         self.state = WorkerState.CREATED
         self._shutdown_event = asyncio.Event()
+        self._session_lock = asyncio.Lock()
+        self.subscriber = None
+        self.session_id = None
 
     async def start(self):
         if self.state != WorkerState.CREATED:
@@ -33,16 +38,129 @@ class VisionWorker:
         self.state = WorkerState.RUNNING
         logger.info("Vision worker lifecycle initialized")
 
+
+    async def start_session(
+        self,
+        session_id: UUID,
+        token: str | None = None,
+        room_name: str | None = None,
+        token_provider=None,
+    ):
+        if not isinstance(session_id, UUID):
+            raise TypeError("session_id must be a UUID")
+
+        if token_provider is None:
+            if not isinstance(token, str) or not token.strip():
+                raise ValueError("Authorized LiveKit credentials are required")
+        elif not callable(token_provider):
+            raise TypeError("token_provider must be callable")
+
+        expected_room = f"visionassist_{session_id}"
+
+        if room_name is not None and room_name != expected_room:
+            raise ValueError("Room name does not match session ID")
+
+        async with self._session_lock:
+            if self.state != WorkerState.RUNNING:
+                raise RuntimeError("Worker must be running before starting a session")
+
+            if self.subscriber is not None:
+                raise RuntimeError("This worker already owns a session")
+
+            if self.buffer.is_closed:
+                raise RuntimeError("Worker frame buffer is closed")
+
+            subscriber = LiveKitSubscriber(
+                session_id=session_id,
+                buffer=self.buffer,
+                server_url=self.settings.livekit_url,
+                participant_identity=f"vision_{session_id}",
+                room_name=expected_room,
+                frame_rate_limit=2.0,
+            )
+
+            self.subscriber = subscriber
+            self.session_id = session_id
+
+            try:
+                if token_provider is not None:
+                    await subscriber.connect_with_retry(
+                        token_provider,
+                        max_attempts=3,
+                        initial_delay=1.0,
+                        max_delay=8.0,
+                    )
+                else:
+                    await subscriber.connect(token)
+
+            except BaseException:
+                await subscriber.disconnect()
+                self.subscriber = None
+                self.session_id = None
+                raise
+
+            logger.info("Vision session started: %s", session_id)
+
+
+    def get_health(self):
+        if self.subscriber is not None:
+            return {
+                "worker_state": self.state.value,
+                **self.subscriber.get_health(),
+            }
+
+        return {
+            "worker_state": self.state.value,
+            "connection_state": "disconnected" if self.state != WorkerState.STOPPED else "stopped",
+            "session_id": None,
+            "room_name": None,
+            "publisher_identity": None,
+            "track_sid": None,
+            "frames_received": 0,
+            "frames_dropped": self.buffer.dropped_frames,
+            "queue_depth": self.buffer.size,
+            "last_received_at": None,
+            "last_error_category": None,
+            "started_at": None,
+        }
+
+    async def stop_session(self, session_id: UUID | None = None):
+        async with self._session_lock:
+            if self.subscriber is None:
+                return
+
+            if session_id is not None and session_id != self.session_id:
+                raise ValueError("Cannot stop a different session")
+
+            subscriber = self.subscriber
+            try:
+                await subscriber.disconnect()
+            finally:
+                self.subscriber = None
+                self.session_id = None
+                self.buffer.close()
+                self._shutdown_event.set()
+
+            logger.info("Vision session stopped")
+
     async def stop(self):
-        if self.state == WorkerState.STOPPED:
-            return
+        async with self._session_lock:
+            if self.state == WorkerState.STOPPED:
+                return
 
-        self.state = WorkerState.STOPPING
-        self.buffer.close()
-        self._shutdown_event.set()
+            self.state = WorkerState.STOPPING
 
-        self.state = WorkerState.STOPPED
-        logger.info("Vision worker stopped")
+            try:
+                if self.subscriber is not None:
+                    await self.subscriber.disconnect()
+            finally:
+                self.subscriber = None
+                self.session_id = None
+                self.buffer.close()
+                self._shutdown_event.set()
+                self.state = WorkerState.STOPPED
+
+            logger.info("Vision worker stopped")
 
     async def run(self):
         await self.start()

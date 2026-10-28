@@ -70,7 +70,15 @@ async def test_livekit_requires_token():
 
 
 @pytest.mark.asyncio
-async def test_livekit_connection_not_implemented():
+async def test_livekit_connection_failure(monkeypatch):
+    from livekit import rtc
+    from vision.ingestion.livekit_subscriber import ConnectionState
+
+    async def failed_connect(self, url, token, options=None):
+        raise rtc.ConnectError("Synthetic connection failure")
+
+    monkeypatch.setattr(rtc.Room, "connect", failed_connect)
+
     subscriber = LiveKitSubscriber(
         session_id=uuid4(),
         buffer=FrameBuffer(),
@@ -78,10 +86,10 @@ async def test_livekit_connection_not_implemented():
         participant_identity="vision-worker",
     )
 
-    with pytest.raises(ServiceNotReadyError):
+    with pytest.raises(rtc.ConnectError):
         await subscriber.connect("synthetic-test-token")
 
-    assert not subscriber.is_connected
+    assert subscriber.state == ConnectionState.FAILED
 
 
 @pytest.mark.asyncio
