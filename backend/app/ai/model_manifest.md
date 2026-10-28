@@ -37,7 +37,7 @@ GPU feasibility and complete peak memory measurements remain unverified.
 - Runtime: Ollama 0.40.11, local HTTP API.
 - License reported by ollama show: Apache License 2.0.
 - Tested context: 4096 tokens, temperature 0.
-- Demo output cap: 120 tokens.
+- Demo output cap: 180 tokens.
 - Accepts real image bytes encoded as base64.
 - Tag names can change; verify the digest when reproducing this configuration.
 - CPU latency is substantial for different images.
@@ -144,3 +144,16 @@ Pinned voice repository revision: 5041a7a49ae5b3a0f30e6837769eb03fdbb231bd
 - File: fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx.json
   Bytes: 7036
   SHA-256: 252b0b0a6e4cc4949e23eccb956f9c779986c32f934f2f7e2191e5fdc2edca61
+
+## Latest structured-output behavior
+
+The local Ollama generate request includes a JSON schema requiring
+evidence and uncertainty string fields. The helper validates both fields
+and supplies language-specific headings before TTS.
+Malformed, empty or truncated responses stop before speech generation.
+
+Latest EN/FR sign tests correctly recognized the text and avoided claiming
+the station location was visually established. French clear-speech STT
+also matched the accented target sentence. Earlier fast/unclear speech
+failures and other grounding failures remain relevant limitations.
+See the testing report for measured results.

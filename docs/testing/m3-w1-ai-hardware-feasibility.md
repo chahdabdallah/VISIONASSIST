@@ -425,3 +425,127 @@ must be read alongside later results. Remaining acceptance gaps:
 French STT accuracy, some VLM grounding failures, variable CPU latency,
 approved scene-image provenance, demo-machine confirmation and teammate
 handoffs. No claim of official task completion is made.
+
+## French recording-speed comparison
+
+Configuration: Whisper small, CPU int8, supplied fr, VAD enabled,
+beam size 5, temperature 0, condition_on_previous_text=False.
+No expected transcript or place-name hint was supplied to the model.
+
+Fast recording, Recording (5).m4a:
+- Duration: 3.52 seconds.
+- Transcript: Je dis le panneau, c'est de la station réelle.
+- Inference: 2.64 seconds.
+- Failed against the proposed target sentence.
+
+Slower recording, Recording (7).m4a:
+- Duration: 4.39 seconds.
+- Transcript: Que dit le panneau près de la station Montréal ?
+- Inference: 2.20 seconds.
+- Exact match to the target sentence.
+
+The successful sample demonstrates French transcription including the
+accented place name. Recording speed/clarity changed between samples;
+this comparison does not isolate speaking rate as the only cause.
+Earlier failures remain relevant limitations. Speaker consent and exact
+reference wording must be confirmed before finalizing this evidence.
+
+## Full pipeline with successful French transcription
+
+Input: Recording (7).m4a.
+Transcript: Que dit le panneau près de la station Montréal ?
+
+- STT including load: 3.59 seconds.
+- VLM: 97.14 seconds.
+- TTS including load: 4.11 seconds.
+- Total: 104.96 seconds.
+
+Answer:
+Visible evidence: Le panneau dit "VISIONASSIST TEST 27".
+Unknown or unverified: Il n'y a pas d'informations supplémentaires
+sur le panneau dans l'image.
+
+Sign text was correct and the location was not asserted as fact.
+However, labels remained English and the uncertainty statement did not
+explicitly address the unverified station location.
+CPU latency remains unsuitable for a quick interactive response.
+
+## Structured-output pipeline verification
+
+The VLM now returns evidence and uncertainty JSON string fields.
+The helper validates the response before speech generation and supplies
+deterministic English/French headings. Malformed, incomplete or truncated
+responses stop without generating speech.
+
+French test with Recording (7).m4a:
+- Exact transcription: Que dit le panneau pr?s de la station Montr?al ?
+- STT including load: 3.56 s.
+- VLM: 5.50 s.
+- TTS including load: 2.42 s.
+- Total: 11.61 s.
+- Evidence: VISIONASSIST TEST 27.
+- Uncertainty: Le panneau ne mentionne pas la station Montr?al.
+- French heading encoding was subsequently corrected using Unicode escapes.
+
+English test with Recording (6).m4a:
+- Exact target wording, apart from accent/capitalization.
+- STT including load: 3.73 s.
+- VLM: 6.39 s.
+- TTS including load: 4.02 s.
+- Total: 14.27 s.
+- Evidence: VISIONASSIST TEST 27.
+- Uncertainty explicitly states that location/context and relevance to
+  Montreal Station cannot be determined.
+
+Both specific structured-output tests avoided the earlier unsupported
+location assertion. Historical grounding failures remain documented.
+Schema validation controls structure, not factual accuracy.
+These reused-image timings do not replace earlier slower measurements.
+
+## Latest automated verification
+
+Command:
+
+    python -m unittest discover -s backend/tests -p "check_ai*.py" -v
+
+Result: 12 tests passed in 8.854 seconds.
+
+Additional coverage:
+- Deterministic English/French labels.
+- Malformed JSON and truncated responses.
+- Missing, empty, incorrectly typed and unexpected answer fields.
+
+These tests verify helper behavior, not general model factual accuracy.
+
+## Integration handoff proposal
+
+Member 1:
+- Baseline STT input: mono PCM16 WAV, 16000 Hz.
+- Selected TTS output: mono PCM16 WAV, 22050 Hz.
+- M4A decoding was tested locally; client support requires agreement.
+- Playback and protected audio delivery remain integration work.
+
+Member 2:
+- VLM smoke tests consume actual local image bytes.
+- Future integration must use authorized, session-scoped image evidence
+  through Member 2's agreed interface.
+- No retrieval/storage implementation is introduced by this helper.
+
+Both handoffs are proposals pending teammate confirmation.
+The smoke helper is Windows-specific and allows one run at a time.
+CPU latency is variable; this configuration is not validated for rapid
+interactive navigation. Repeated-image timing is reported separately.
+
+## Acceptance confirmations
+
+Intended demonstration-machine confirmation: pending.
+French speaker consent/reference-sentence confirmation: pending.
+Reviewed PR and merge into develop: pending.
+
+## Demonstration hardware decision
+
+The intended final demonstration machine is a teammate's laptop.
+All measurements in this report were collected on the owner's Dell laptop.
+The selected AI stack must be tested on the teammate's actual machine
+before final hardware feasibility acceptance. Its specifications and
+inference results have not yet been supplied.

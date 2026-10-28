@@ -16,6 +16,35 @@ from faster_whisper.vad import VadOptions, get_speech_timestamps
 from piper import PiperVoice
 
 
+def render_answer(result, language):
+    if result.get("done_reason") == "length":
+        raise SystemExit("Truncated image answer; speech not generated.")
+
+    try:
+        fields = json.loads(result.get("response", ""))
+    except (json.JSONDecodeError, TypeError):
+        raise SystemExit("Invalid structured answer; speech not generated.") from None
+
+    if (
+        not isinstance(fields, dict)
+        or set(fields) != {"evidence", "uncertainty"}
+        or any(not isinstance(value, str) or not value.strip()
+               for value in fields.values())
+    ):
+        raise SystemExit("Missing or invalid answer fields; speech not generated.")
+
+    labels = (
+        ("\u00c9l\u00e9ments visibles", "Incertitudes")
+        if language == "fr"
+        else ("Visible evidence", "Unknown or unverified")
+    )
+    answer = (
+        f"{labels[0]}: {fields['evidence'].strip()}\n"
+        f"{labels[1]}: {fields['uncertainty'].strip()}"
+    )
+    return answer
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--audio", type=Path, required=True)
@@ -87,20 +116,30 @@ def main():
     payload = {
         "model": "qwen2.5vl:3b",
         "prompt": (
-            f"Respond in {language}. Use two short labeled lines: "
-            "'Visible evidence' and 'Unknown or unverified', "
-            "translating those labels into the response language. "
-            "Answer the question using only what the image establishes. "
+            f"Return JSON with exactly two string fields: evidence and uncertainty. "
+            f"Write their values in {language}, without headings. "
+            "In evidence, answer using only directly visible image information. "
             "Read visible text exactly when relevant. "
-            "Explicitly identify any location or assumption in the question "
-            "that the image does not establish. Do not present it as fact. "
-            "If evidence is missing, say unknown. Do not claim a route is safe. "
+            "Do not repeat a location from the question as an observed fact. "
+            "In uncertainty, state what the image cannot establish, especially "
+            "any location assumed by the question. "
+            "If the requested evidence is absent, say it cannot be determined. "
+            "Never claim a route is safe. Keep each field to one short sentence. "
             f"Question: {question}"
         ),
+        "format": {
+            "type": "object",
+            "properties": {
+                "evidence": {"type": "string"},
+                "uncertainty": {"type": "string"},
+            },
+            "required": ["evidence", "uncertainty"],
+            "additionalProperties": False,
+        },
         "images": [base64.b64encode(args.image.read_bytes()).decode("ascii")],
         "stream": False,
         "keep_alive": "15m",
-        "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 120},
+        "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 180},
     }
     request = urllib.request.Request(
         "http://127.0.0.1:11434/api/generate",
@@ -113,9 +152,7 @@ def main():
     with urllib.request.urlopen(request, timeout=600) as response:
         result = json.load(response)
 
-    answer = result.get("response", "").strip()
-    if not answer or result.get("done_reason") == "length":
-        raise RuntimeError("Empty or truncated image answer; speech not generated.")
+    answer = render_answer(result, args.language)
 
     print(f"VLM: {time.perf_counter() - start:.2f} s")
     print("Answer:", answer, flush=True)
