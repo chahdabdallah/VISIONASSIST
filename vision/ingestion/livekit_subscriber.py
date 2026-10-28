@@ -8,6 +8,7 @@ import logging
 from datetime import datetime, timezone
 from enum import Enum
 from uuid import UUID
+from collections.abc import Awaitable, Callable
 
 import cv2
 import numpy as np
@@ -80,6 +81,11 @@ class LiveKitSubscriber:
         self._connect_lock = asyncio.Lock()
         self._stopping = False
         self._stop_event = asyncio.Event()
+        self._recovery_task = None
+        self._token_provider = None
+        self._recovery_max_attempts = 3
+        self._generation = 0
+        self._receiver_tasks = set()
         self._min_interval = 1.0 / frame_rate_limit
         self.frames_received = 0
         self.last_received_at = None
@@ -123,6 +129,8 @@ class LiveKitSubscriber:
                     raise PermissionError("Connected room does not match authorized session")
                 if room.local_participant.identity != f"vision_{self.session_id}":
                     raise PermissionError("Worker identity does not match authorized session")
+                if self._stopping:
+                    raise RuntimeError("Session stopped during connection")
                 self.state = ConnectionState.CONNECTED
                 for participant in room.remote_participants.values():
                     for publication in participant.track_publications.values():
@@ -131,8 +139,11 @@ class LiveKitSubscriber:
             except Exception as exc:
                 self.last_error_category = type(exc).__name__
                 self.state = ConnectionState.FAILED
-                await room.disconnect()
-                self.room = None
+                try:
+                    await room.disconnect()
+                finally:
+                    if self.room is room:
+                        self.room = None
                 raise
 
     def _is_camera(self, publication, participant) -> bool:
@@ -143,7 +154,8 @@ class LiveKitSubscriber:
     def _request_camera(self, publication, participant):
         if not self._stopping and self._is_camera(publication, participant):
             if self._track_sid in (None, publication.sid):
-                publication.set_subscribed(True)
+                if not getattr(publication, "subscribed", False):
+                    publication.set_subscribed(True)
 
     def _register_events(self, room):
         @room.on("track_published")
@@ -158,14 +170,21 @@ class LiveKitSubscriber:
                 return
             if self._task is not None and not self._task.done():
                 self._task.cancel()
+                self.buffer.clear()
+            self._generation += 1
+            generation = self._generation
             self._track_sid = publication.sid
-            self._task = asyncio.create_task(self._receive(track, publication.sid))
+            task = asyncio.create_task(self._receive(track, publication.sid, generation))
+            self._task = task
+            self._receiver_tasks.add(task)
+            task.add_done_callback(self._receiver_tasks.discard)
 
         @room.on("track_unsubscribed")
         def track_unsubscribed(track, publication, participant):
             if publication.sid == self._track_sid:
                 if self._task is not None:
                     self._task.cancel()
+                self._generation += 1
                 self._track_sid = None
                 self.buffer.clear()
 
@@ -174,70 +193,63 @@ class LiveKitSubscriber:
             if publication.sid == self._track_sid:
                 if self._task is not None:
                     self._task.cancel()
+                self._generation += 1
                 self._track_sid = None
                 self.buffer.clear()
 
         @room.on("reconnecting")
         def reconnecting():
-            if self._stopping:
-                return
-
-            self.state = ConnectionState.RECONNECTING
-
-            if self._task is not None:
-                self._task.cancel()
-
-            self._track_sid = None
-            self.buffer.clear()
-
-            logger.warning(
-                "LiveKit reconnecting for session %s",
-                self.session_id
-            )
+            if not self._stopping:
+                self.state = ConnectionState.RECONNECTING
+                self._generation += 1
+                if self._task is not None:
+                    self._task.cancel()
+                self._track_sid = None
+                self.buffer.clear()
 
         @room.on("reconnected")
         def reconnected():
-            if self._stopping:
-                return
-
-            self.state = ConnectionState.CONNECTED
-
-            logger.info(
-                "LiveKit reconnected for session %s",
-                self.session_id
-            )
-
-            for participant in room.remote_participants.values():
-                for publication in participant.track_publications.values():
-                    self._request_camera(publication, participant)
+            if not self._stopping:
+                if self._stopping:
+                    raise RuntimeError("Session stopped during connection")
+                self.state = ConnectionState.CONNECTED
+                for participant in room.remote_participants.values():
+                    for publication in participant.track_publications.values():
+                        self._request_camera(publication, participant)
 
         @room.on("disconnected")
         def disconnected(reason):
-            if self._stopping:
-                return
+            if not self._stopping:
+                self.state = ConnectionState.DISCONNECTED
+                self.last_error_category = "LiveKitDisconnected"
+                if self._task is not None:
+                    self._task.cancel()
+                self._generation += 1
+                self._track_sid = None
+                self.buffer.clear()
+                if self._token_provider is not None and self._recovery_task is None:
+                    self._recovery_task = asyncio.create_task(self._recover_terminal())
 
-            self.state = ConnectionState.DISCONNECTED
-            self.last_error_category = "LiveKitDisconnected"
+        @room.on("participant_disconnected")
+        def participant_disconnected(participant):
+            if participant.identity == self.camera_identity:
+                if self._task is not None:
+                    self._task.cancel()
+                self._generation += 1
+                self._track_sid = None
+                self.buffer.clear()
 
-            if self._task is not None:
-                self._task.cancel()
-
-            self._track_sid = None
-            self.buffer.clear()
-
-            logger.warning(
-                "LiveKit disconnected for session %s",
-                self.session_id
-            )
-
-    async def _receive(self, track, track_sid):
+    async def _receive(self, track, track_sid, generation=None):
+        if generation is None:
+            generation = self._generation
         stream = rtc.VideoStream(track)
         self._stream = stream
         loop = asyncio.get_running_loop()
         last_accepted = float("-inf")
         try:
             async for event in stream:
-                if self._stopping or track_sid != self._track_sid:
+                if (self._stopping or self.state not in (ConnectionState.CONNECTED, ConnectionState.CONNECTING)
+                        or track_sid != self._track_sid or generation != self._generation):
                     break
                 now = loop.time()
                 if now - last_accepted < self._min_interval:
@@ -250,6 +262,9 @@ class LiveKitSubscriber:
                         image=image, width=image.shape[1], height=image.shape[0],
                         source_participant=self.camera_identity, track_sid=track_sid,
                     )
+                    if (self._stopping or self.state not in (ConnectionState.CONNECTED, ConnectionState.CONNECTING)
+                            or generation != self._generation or track_sid != self._track_sid):
+                        break
                     await self.buffer.put(candidate)
                     self.frames_received += 1
                     self.last_received_at = received
@@ -267,78 +282,99 @@ class LiveKitSubscriber:
             if self._stream is stream:
                 self._stream = None
 
-
-    async def connect_with_retry(
-        self,
-        token_provider,
-        max_attempts=3,
-        initial_delay=1.0,
-        max_delay=8.0,
-    ):
-        """Connect with bounded retries and trusted credential refresh."""
+    def set_token_provider(self, token_provider, max_attempts=3):
+        """Trusted coordinator callback; never pass signing secrets to this class."""
         if not callable(token_provider):
             raise TypeError("token_provider must be callable")
-        if max_attempts < 1:
+        if not isinstance(max_attempts, int) or max_attempts < 1:
+            raise ValueError("max_attempts must be a positive integer")
+        self._token_provider = token_provider
+        self._recovery_max_attempts = max_attempts
+
+    async def connect_with_retry(self, token_provider, max_attempts=3,
+                                 initial_delay=1.0, max_delay=8.0):
+        if not callable(token_provider):
+            raise TypeError("token_provider must be callable")
+        if not isinstance(max_attempts, int) or max_attempts < 1:
             raise ValueError("max_attempts must be positive")
         if initial_delay <= 0 or max_delay < initial_delay:
             raise ValueError("Invalid retry delay settings")
-
-        for attempt in range(1, max_attempts + 1):
+        self.set_token_provider(token_provider, max_attempts)
+        for attempt in range(max_attempts):
             if self._stopping or self._stop_event.is_set():
                 raise asyncio.CancelledError()
-
             try:
                 token = await token_provider()
                 await self.connect(token)
                 return
-
             except (PermissionError, ValueError, TypeError):
                 raise
-
             except (rtc.ConnectError, ConnectionError, OSError, TimeoutError):
                 if self._stopping or self._stop_event.is_set():
                     raise asyncio.CancelledError()
-
-                if attempt == max_attempts:
+                if attempt == max_attempts - 1:
                     self.state = ConnectionState.FAILED
                     raise
-
-                delay = min(
-                    initial_delay * (2 ** (attempt - 1)),
-                    max_delay,
-                )
-
-                logger.warning(
-                    "LiveKit connection attempt %d/%d failed for session %s",
-                    attempt,
-                    max_attempts,
-                    self.session_id,
-                )
-
+                delay = min(initial_delay * (2 ** attempt), max_delay)
+                logger.warning("LiveKit connection retry %s/%s for session %s",
+                               attempt + 1, max_attempts, self.session_id)
                 try:
-                    await asyncio.wait_for(
-                        self._stop_event.wait(),
-                        timeout=delay,
-                    )
+                    await asyncio.wait_for(self._stop_event.wait(), timeout=delay)
                     raise asyncio.CancelledError()
                 except asyncio.TimeoutError:
                     pass
 
+    async def _recover_terminal(self):
+        """One recovery loop per terminal disconnect; never reuse an expired token."""
+        try:
+            async with self._connect_lock:
+                if self._stopping:
+                    return
+                old_room = self.room
+                self.room = None
+                if old_room is not None:
+                    try:
+                        await old_room.disconnect()
+                    except Exception:
+                        logger.warning("Old LiveKit room cleanup failed")
+            if self._stopping:
+                return
+            self.state = ConnectionState.RECONNECTING
+            await self.connect_with_retry(self._token_provider,
+                                          max_attempts=self._recovery_max_attempts)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            self.last_error_category = type(exc).__name__
+            if not self._stopping:
+                self.state = ConnectionState.FAILED
+            logger.error("LiveKit terminal recovery failed: %s", type(exc).__name__)
+        finally:
+            self._recovery_task = None
 
     async def disconnect(self):
         self._stopping = True
         self._stop_event.set()
-
+        current_task = asyncio.current_task()
+        recovery = self._recovery_task
+        if recovery is not None and recovery is not current_task:
+            recovery.cancel()
+            await asyncio.gather(recovery, return_exceptions=True)
         async with self._connect_lock:
             if self.state == ConnectionState.STOPPED:
                 return
-            self._stopping = True
+            self._generation += 1
             task = self._task
             if task is not None:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
+            if self._receiver_tasks:
+                for running in tuple(self._receiver_tasks):
+                    running.cancel()
+                await asyncio.gather(*tuple(self._receiver_tasks), return_exceptions=True)
             self._task = None
             self._track_sid = None
+            self.buffer.clear()
             if self.room is not None:
                 await self.room.disconnect()
                 self.room = None
