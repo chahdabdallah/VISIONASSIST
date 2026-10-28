@@ -1,0 +1,152 @@
+import os
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import urlsplit
+
+
+class ConfigurationError(ValueError):
+    pass
+
+
+def get_integer(name, default, minimum=1):
+    value = os.getenv(name, str(default))
+
+    try:
+        number = int(value)
+    except ValueError:
+        raise ConfigurationError(f"{name} must be an integer") from None
+
+    if number < minimum:
+        raise ConfigurationError(f"{name} must be at least {minimum}")
+
+    return number
+
+
+def get_float(name, default, minimum=0.0):
+    value = os.getenv(name, str(default))
+
+    try:
+        number = float(value)
+    except ValueError:
+        raise ConfigurationError(f"{name} must be numeric") from None
+
+    if not minimum <= number < float("inf"):
+        raise ConfigurationError(f"{name} must be finite and at least {minimum}")
+
+    return number
+
+
+def get_required(name):
+    value = os.getenv(name, "").strip()
+
+    if not value:
+        raise ConfigurationError(f"Missing required setting: {name}")
+
+    return value
+
+
+def validate_url(name, value, schemes):
+    parsed = urlsplit(value)
+
+    if parsed.scheme not in schemes or not parsed.hostname:
+        raise ConfigurationError(f"{name} has an invalid URL or protocol")
+
+    try:
+        parsed.port
+    except ValueError:
+        raise ConfigurationError(f"{name} has an invalid port") from None
+
+    return value
+
+
+@dataclass(frozen=True)
+class VisionSettings:
+    database_url: str
+    livekit_url: str
+    worker_identity: str
+    model_directory: Path
+    image_storage_directory: Path
+    paddleocr_model: str
+    yolox_checkpoint: str
+    embedding_model: str
+    sampling_fps: float
+    max_queue_size: int
+    ocr_languages: tuple[str, ...]
+    detection_confidence: float
+    retention_hours: int
+    log_level: str
+    inference_device: str
+
+    @classmethod
+    def from_env(cls):
+        database_url = validate_url(
+            "VISION_DATABASE_URL",
+            get_required("VISION_DATABASE_URL"),
+            ("postgresql", "postgresql+psycopg"),
+        )
+
+        livekit_url = validate_url(
+            "VISION_LIVEKIT_URL",
+            get_required("VISION_LIVEKIT_URL"),
+            ("ws", "wss"),
+        )
+
+        identity = get_required("VISION_WORKER_IDENTITY")
+
+        languages = tuple(
+            lang.strip().lower()
+            for lang in os.getenv("VISION_OCR_LANGUAGES", "en,fr").split(",")
+        )
+
+        if not languages or any(lang not in ("en", "fr") for lang in languages):
+            raise ConfigurationError("VISION_OCR_LANGUAGES must contain en or fr")
+
+        confidence = get_float("VISION_DETECTION_CONFIDENCE", 0.4)
+
+        if confidence > 1:
+            raise ConfigurationError("Detection confidence cannot exceed 1")
+
+        log_level = os.getenv("VISION_LOG_LEVEL", "INFO").upper()
+
+        if log_level not in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"):
+            raise ConfigurationError("Invalid VISION_LOG_LEVEL")
+
+        device = os.getenv("VISION_INFERENCE_DEVICE", "cpu").lower()
+
+        if device not in ("cpu", "cuda"):
+            raise ConfigurationError("Inference device must be cpu or cuda")
+
+        return cls(
+            database_url=database_url,
+            livekit_url=livekit_url,
+            worker_identity=identity,
+            model_directory=Path(
+                os.getenv("VISION_MODEL_DIR", "vision/models")
+            ),
+            image_storage_directory=Path(
+                os.getenv("VISION_IMAGE_STORAGE_DIR", "vision/data/frames")
+            ),
+            paddleocr_model=os.getenv("VISION_PADDLEOCR_MODEL", "PP-OCRv5_mobile_det"),
+            yolox_checkpoint=os.getenv(
+                "VISION_YOLOX_CHECKPOINT", str(Path(os.getenv("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "VISIONASSIST" / "yolox_nano.pth")
+            ),
+            embedding_model=os.getenv(
+                "VISION_EMBEDDING_MODEL",
+                "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+            ),
+            sampling_fps=get_float("VISION_SAMPLING_FPS", 1.0, 0.01),
+            max_queue_size=get_integer("VISION_MAX_QUEUE_SIZE", 30),
+            ocr_languages=languages,
+            detection_confidence=confidence,
+            retention_hours=get_integer("VISION_RETENTION_HOURS", 24),
+            log_level=log_level,
+            inference_device=device,
+        )
+
+
+def configure_logging(level="INFO"):
+    logging.basicConfig(
+        level=getattr(logging, level),
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
