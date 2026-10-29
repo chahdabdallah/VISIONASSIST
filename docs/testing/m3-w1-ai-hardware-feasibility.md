@@ -538,14 +538,110 @@ interactive navigation. Repeated-image timing is reported separately.
 
 ## Acceptance confirmations
 
-Intended demonstration-machine confirmation: pending.
-French speaker consent/reference-sentence confirmation: pending.
+Intended demonstration machine: confirmed as Member 2's laptop.
+Demonstration-machine testing: completed for sequential English
+and French STT, VLM and TTS feasibility on 2026-10-29.
+
+French real-voice transcription: verified.
+Speaker consent/reference-sentence documentation: pending.
+Test-image provenance and usage permissions: pending.
+Member 1 audio-format handoff: pending.
+Member 2 authorized-image interface approval: pending.
 Reviewed PR and merge into develop: pending.
 
 ## Demonstration hardware decision
 
-The intended final demonstration machine is a teammate's laptop.
-All measurements in this report were collected on the owner's Dell laptop.
-The selected AI stack must be tested on the teammate's actual machine
-before final hardware feasibility acceptance. Its specifications and
-inference results have not yet been supplied.
+The intended demonstration machine is Member 2's laptop:
+Intel Core Ultra 7 155U, 15.43 GiB RAM, Intel integrated graphics.
+
+Earlier results were collected on Member 3's Dell laptop.
+Additional bilingual tests were completed on Member 2's laptop.
+
+Sequential inference is demonstrated, but CPU latency is high.
+Peak combined RAM usage and simultaneous vision-worker operation
+remain unverified.
+
+
+## Final demonstration laptop verification - 2026-10-29
+
+### Demonstration hardware
+
+- Machine: Member 2's laptop, confirmed as the intended demonstration machine.
+- CPU: Intel Core Ultra 7 155U.
+- RAM: 15.43 GiB installed.
+- Graphics: Intel integrated graphics.
+- AI inference: CPU.
+- Python: 3.11.9.
+- Ollama: 0.34.2.
+- Qwen2.5-VL 3B: Q4_K_M.
+- Whisper: faster-whisper 1.1.1, CTranslate2 4.8.4, CPU INT8.
+- Piper: 1.8.0.
+- Whisper Small and both Piper voices: downloaded and SHA-256 verified.
+
+### Actual demonstration-machine results
+
+| Test | Result |
+|---|---|
+| English real microphone STT | Exact transcription: "What is written on this sign?" |
+| English STT execution | 6.54 seconds, including model loading |
+| French real microphone STT | Exact transcription: "Que dit ce panneau ?" |
+| French STT execution | 9.13 seconds, including model loading |
+| English image inference | Identified "EMERGENCY EXIT"; answer wording was unnecessarily uncertain |
+| French image inference | Identified "ENTRÉE RÉSERVÉE" |
+| English TTS | Generated understandable spoken answer |
+| French TTS | Generated understandable spoken answer |
+| French full pipeline | 121.45 seconds; exit code 0 |
+| French VLM stage | 102.32 seconds |
+| French TTS stage | 11.95 seconds |
+| French synthetic speech STT | Incorrect transcription: "C'est vrai, c'est vrai." |
+
+### Resource observations
+
+During the English pipeline, available system RAM was observed
+at 2.98 GiB before execution and 0.67 GiB afterward while
+Qwen was loaded. After unloading Qwen, available memory recovered.
+
+These are system-memory observations, not a measured peak
+memory footprint for the complete pipeline.
+
+The French pipeline required approximately two minutes.
+The tested CPU-only configuration is therefore feasible for
+a local proof of concept, but it is not validated for
+low-latency, real-time voice interaction.
+
+### Known limitations and acceptance boundaries
+
+- Synthetic French speech was transcribed incorrectly, although
+  real French microphone speech was recognized correctly.
+- English visual answer wording was unnecessarily uncertain.
+- CPU inference latency is substantial.
+- Peak combined process memory was not measured.
+- Full simultaneous operation with the vision worker has not been tested.
+- Original scene-image provenance and cross-member interface
+  approvals remain to be confirmed.
+- Model licenses and redistribution conditions must be respected.
+
+### Conclusion
+
+The selected local STT, VLM and TTS stack has been demonstrated
+on the intended demonstration laptop in English and French.
+
+Hardware feasibility for sequential local inference is supported.
+Real-time performance, simultaneous subsystem operation and
+remaining integration acceptance are not yet established.
+
+## Demonstration test-media provenance confirmation
+
+- English microphone sample: recorded locally by the demonstration
+  laptop owner for VISIONASSIST testing.
+- French microphone sample: recorded locally by the demonstration
+  laptop owner for VISIONASSIST testing.
+- Both recordings were voluntarily provided for local testing.
+- Raw microphone recordings remain outside the Git repository.
+- English sign fixture: test-data/vision/english_sign.png.
+- French sign fixture: test-data/vision/french_sign.png.
+- Both sign images are documented as programmatically generated
+  educational fixtures in test-data/vision/README.md.
+- No real people or third-party imagery appear in these two fixtures.
+- Other historical test images without documented provenance
+  remain excluded from approved redistribution.

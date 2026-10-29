@@ -193,7 +193,7 @@ class PostgreSQLFrameRepository(FrameRepository):
                         error.add_note(
                             f"Rollback failed; JPEG preserved: {rollback_error}"
                         )
-                        raise
+                        raise error from rollback_error
 
                     try:
                         self.image_store.delete(frame.frame_id)
