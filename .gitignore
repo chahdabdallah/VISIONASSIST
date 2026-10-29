@@ -67,3 +67,8 @@ checkpoints/
 
 # Temporary separate clean-install verification environment
 .venv_issue17_check/
+
+# Allow backend ORM model code while keeping model assets ignored.
+!backend/app/models/
+backend/app/models/*
+!backend/app/models/*.py
