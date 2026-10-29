@@ -40,7 +40,7 @@ mobile/android/.gradle/
 Thumbs.db
 
 # Runtime / private captures / model checkpoints
-storage/
+/storage/
 recordings/
 models/
 checkpoints/
