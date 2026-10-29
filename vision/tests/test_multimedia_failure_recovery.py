@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timezone
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import numpy as np
@@ -32,9 +32,11 @@ class FailingDatabase:
     def add(self, record):
         self.record = record
 
+    def flush(self):
+        raise RuntimeError("Simulated database failure")
+
     def commit(self):
         self.commit_called = True
-        raise RuntimeError("Simulated database failure")
 
     def rollback(self):
         self.rollback_called = True
@@ -66,7 +68,7 @@ def test_database_failure_removes_new_image(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="Simulated database failure"):
         repo.save_selected(frame)
 
-    assert database.commit_called is True
+    assert database.commit_called is False
     assert database.rollback_called is True
     assert store.exists(frame.frame_id) is False
 
@@ -114,6 +116,9 @@ def test_existing_jpeg_is_not_deleted_on_duplicate_save(tmp_path, monkeypatch):
 
 def test_successful_commit_preserves_image_if_response_fails(tmp_path, monkeypatch):
     class SuccessfulDatabase(FailingDatabase):
+        def flush(self):
+            pass
+
         def commit(self):
             self.commit_called = True
 

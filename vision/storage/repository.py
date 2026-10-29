@@ -157,6 +157,13 @@ class PostgreSQLFrameRepository(FrameRepository):
                         "frame_id conflicts with existing frame metadata"
                     )
 
+                if not self.image_store.matches_image(
+                    frame.frame_id, frame.image
+                ):
+                    raise ValueError(
+                        "frame_id conflicts with existing image content"
+                    )
+
                 return _record(existing)
 
             key = self.image_store.save(frame.frame_id, frame.image)
@@ -176,12 +183,39 @@ class PostgreSQLFrameRepository(FrameRepository):
                     processing_status="pending",
                 )
 
-                db.add(row)
-                db.commit()
+                try:
+                    db.add(row)
+                    db.flush()
+                except Exception as error:
+                    try:
+                        db.rollback()
+                    except Exception as rollback_error:
+                        error.add_note(
+                            f"Rollback failed; JPEG preserved: {rollback_error}"
+                        )
+                        raise
+
+                    try:
+                        self.image_store.delete(frame.frame_id)
+                    except Exception as cleanup_error:
+                        error.add_note(
+                            f"JPEG cleanup failed: {cleanup_error}"
+                        )
+
+                    raise
+
+                try:
+                    db.commit()
+                except Exception:
+                    # The server may have committed before the connection failed.
+                    # Preserve the image for reconciliation when commit is uncertain.
+                    try:
+                        db.rollback()
+                    except Exception:
+                        pass
+                    raise
 
             except Exception:
-                db.rollback()
-                self.image_store.delete(frame.frame_id)
                 raise
 
             # Keep this outside the exception handler:

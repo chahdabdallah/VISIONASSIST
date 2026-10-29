@@ -1,4 +1,4 @@
-﻿# M2-W1-T3 — Multimedia Database Verification Report
+# M2-W1-T3 — Multimedia Database Verification Report
 
 ## Environment
 
@@ -62,7 +62,7 @@ python -m pytest backend/tests vision/tests -q -rs
 
 Result:
 
-139 passed, 0 failed, 0 skipped, 1 warning
+151 passed, 0 failed, 0 skipped, 1 warning (2026-10-29)
 
 The warning concerns a Starlette/AnyIO deprecated alias.
 
@@ -102,10 +102,15 @@ placeholder image paths. JPEG behavior is tested separately.
 - Team approval of embedding model and vector dimensions.
 - Member 3 approval of migration and transaction contracts.
 - Member 1 agreement on bounding-box coordinate conventions.
-- Concurrent duplicate writes and ambiguous commit outcomes need
-  stronger validation.
-- Periodic reconciliation is needed for orphaned images following
-  process crashes or filesystem failures.
+- One deterministic two-writer race scenario passed against real PostgreSQL;
+  this is not exhaustive concurrency verification.
+- Ambiguous commit tests verify JPEG preservation when commit status is unknown.
+- Database add/flush failures have cleanup regression coverage.
+- Read-only orphan detection passed unit and PostgreSQL integration tests.
+  Automatic cleanup remains disabled because it requires safe coordination
+  with active writers.
+- Rollback and filesystem cleanup failure behavior requires additional
+  robustness review before production use.
 - AI model hardware-validation evidence is documented separately
   in Member 3's deliverables.
 

@@ -60,7 +60,7 @@ def main():
 
     models = Path(os.environ["USERPROFILE"]) / "Desktop" / "VISIONASSIST-ai-models"
     outputs = models / "demo-output"
-    outputs.mkdir(exist_ok=True)
+    outputs.mkdir(parents=True, exist_ok=True)
     total_start = time.perf_counter()
 
     try:

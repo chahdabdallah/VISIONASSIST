@@ -84,6 +84,35 @@ class ImageStore:
 
         return path.name
 
+    def matches_image(self, frame_id: UUID, image: np.ndarray) -> bool:
+        """Compare a retry against the exact JPEG previously saved."""
+        path = self._path(frame_id)
+
+        if not path.is_file():
+            return False
+
+        if not isinstance(image, np.ndarray):
+            raise TypeError("Image must be a NumPy array")
+
+        if image.ndim != 3 or image.shape[2] != 3:
+            raise ValueError("Image must be a BGR color image")
+
+        if image.dtype != np.uint8:
+            raise ValueError("Image must contain uint8 pixels")
+
+        if image.shape[0] <= 0 or image.shape[1] <= 0:
+            raise ValueError("Image dimensions must be positive")
+
+        success, encoded = cv2.imencode(
+            ".jpg",
+            image,
+            [cv2.IMWRITE_JPEG_QUALITY, 90],
+        )
+
+        if not success:
+            raise ImageStorageError("JPEG encoding failed")
+
+        return path.read_bytes() == encoded.tobytes()
     def load(self, frame_id: UUID) -> np.ndarray | None:
         path = self._path(frame_id)
 
