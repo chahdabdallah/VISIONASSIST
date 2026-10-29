@@ -1,38 +1,118 @@
-# M2-W1-T3 — Multimedia storage verification evidence
+﻿# M2-W1-T3 — Multimedia Database Verification Report
 
 ## Environment
-- Python: 3.11.9 (reported by developer)
-- SQLAlchemy: 2.1.6; pgvector Python: 0.5.1; psycopg: 3.3.6; Alembic: 1.20.1 (reported by developer)
-- PostgreSQL server version: **NOT YET VERIFIED**
-- pgvector server extension version: **NOT YET VERIFIED**
-- Shared Member 3 ORM registration: **PASSED** (`users`, `sessions`, 4 multimedia tables registered)
-- Shared session foreign key: **PASSED** (`sessions.id`)
-- Image storage unit tests: **7 PASSED**
-- Existing vision regression tests: **95 PASSED** before final package
-- Alembic revision: `b19f0a7c41e2`, parent `86de4c3f924b`; **migration execution pending**
 
-## Schema
-`users -> sessions -> visual_frames -> {frame_ocr, frame_objects}`.
-`vision_processing_events` references `sessions`; optional frame FK uses SET NULL.
+- Python: 3.11.9
+- PostgreSQL: 16.14
+- PostgreSQL test port: 5433
+- Test database: visionassist_test
+- pgvector server extension: 0.8.7
+- Shared ORM: Member 3 SQLAlchemy Base and session infrastructure
+- Database driver: psycopg
+- Final Alembic revision: b19f0a7c41e2
 
-## Postgres integration results
-- Migration upgrade: PENDING
-- Migration downgrade/re-upgrade on **disposable** database: PENDING
-- pgvector extension: PENDING
-- Frame insert/read and session isolation: PENDING
-- UTC time range and cursor pagination: PENDING
-- OCR/detection persistence: PENDING
-- File compensation and deletions: PENDING
-- Index catalog inspection: PENDING
+## Database schema
 
-## Security
-- No application credentials committed.
-- UUID relative image keys; configure a **private** directory outside web roots.
-- Backend must authorize session ID before calling repository.
-- Real images and tokens must never be included in this report.
+The following multimedia tables were created:
 
-## Open approvals and limitations
-- Member 3: approve migration chain, session FK, ORM import registration and transaction coordination.
-- Member 1: confirm bounding-box convention for saved JPEG dimensions.
-- Team: approve embedding model and dimension before semantic search indexing.
-- Database/filesystem dual-write is compensated on synchronous failure, but sudden power loss can leave orphan images; periodic reconciliation is needed.
+1. visual_frames
+2. frame_ocr
+3. frame_objects
+4. vision_processing_events
+
+They integrate with Member 3's users and sessions tables.
+
+The PostgreSQL schema verification confirmed seven tables
+including alembic_version, and twelve multimedia indexes.
+
+## Migration verification
+
+- Alembic upgrade to b19f0a7c41e2: PASSED
+- Downgrade to 86de4c3f924b: PASSED
+- Re-upgrade to b19f0a7c41e2: PASSED
+- One Alembic head: VERIFIED
+
+Migration chain:
+
+ad2dffcc02df -> 86de4c3f924b -> b19f0a7c41e2
+
+## Repository verification
+
+- PostgreSQL frame insertion and retrieval: PASSED
+- Session-scoped frame access: PASSED
+- OCR and object persistence: PASSED
+- Frame deletion and synthetic-data cleanup: PASSED
+- UTC timestamp conversion: VERIFIED
+- JPEG persistence and validation: PASSED
+
+## Failure-recovery verification
+
+Four automated tests passed:
+
+1. Database failure removes newly created JPEG.
+2. Duplicate save preserves existing JPEG.
+3. Successful commit preserves JPEG if response conversion fails.
+4. Conflicting duplicate frame metadata is rejected.
+
+## Integration regression tests
+
+Command:
+
+python -m pytest backend/tests vision/tests -q -rs
+
+Result:
+
+139 passed, 0 failed, 0 skipped, 1 warning
+
+The warning concerns a Starlette/AnyIO deprecated alias.
+
+## Deterministic seed utility
+
+Module: database.seeds.multimedia_demo
+
+Actions:
+- seed
+- verify
+- cleanup
+
+Execution against visionassist_test:
+
+- 1 synthetic user created
+- 2 sessions created
+- 2 multimedia frame records created
+- 1 OCR record created
+- 1 object detection created
+- Verification: PASSED
+- Cleanup: reported successful
+
+The seed utility creates metadata-only synthetic frames with
+placeholder image paths. JPEG behavior is tested separately.
+
+## Security and isolation
+
+- Tests use a dedicated PostgreSQL test database.
+- Database credentials are not stored in this report.
+- Frame operations require a session identifier.
+- Authorization remains the responsibility of the backend.
+- JPEG filenames use UUID-derived storage keys.
+- Image storage should remain outside public web directories.
+
+## Remaining limitations and approvals
+
+- Team approval of embedding model and vector dimensions.
+- Member 3 approval of migration and transaction contracts.
+- Member 1 agreement on bounding-box coordinate conventions.
+- Concurrent duplicate writes and ambiguous commit outcomes need
+  stronger validation.
+- Periodic reconciliation is needed for orphaned images following
+  process crashes or filesystem failures.
+- AI model hardware-validation evidence is documented separately
+  in Member 3's deliverables.
+
+## Conclusion
+
+The shared PostgreSQL multimedia repository, migration history,
+failure-recovery mechanisms, and backend integration have passed
+the executed Sprint 1 checks.
+
+The remaining limitations and team approvals are documented above.
