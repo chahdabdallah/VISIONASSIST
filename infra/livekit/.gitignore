@@ -1,0 +1,8 @@
+# Never upload the local LiveKit API credentials.
+.env
+
+# Ignore other private environment files.
+.env.*
+
+# Allow a safe example file without real secrets.
+!.env.example

@@ -37,6 +37,7 @@ dependencies:
   flutter_riverpod: ^3.4.3
   dio: ^5.11.1
   permission_handler: 12.0.3
+  livekit_client: 2.13.2
 
 dev_dependencies:
   flutter_test:

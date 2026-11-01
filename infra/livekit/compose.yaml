@@ -1,0 +1,23 @@
+
+services: # Defines the containers Docker Compose will manage.
+  livekit: # Gives our streaming server the service name "livekit".
+    image: livekit/livekit-server:v1.13.11 # Uses a specific LiveKit server version.
+    container_name: visionassist-livekit # Names the container for easy identification.
+    restart: unless-stopped # Restarts the server automatically unless manually stopped.
+
+    ports: # Exposes LiveKit's network ports through Docker.
+      - "7880:7880" # TCP: HTTP API and WebSocket signaling.
+      - "7881:7881" # TCP: WebRTC media fallback.
+      - "7882:7882/udp" # UDP: Main real-time video/audio media traffic.
+
+    environment: # Supplies configuration to the LiveKit process.
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?Set LIVEKIT_API_KEY in .env}: ${LIVEKIT_API_SECRET:?Set LIVEKIT_API_SECRET in .env}" # Loads server signing credentials from our private .env file.
+      LIVEKIT_CONFIG: | # Provides LiveKit settings without a separate config file.
+        port: 7880 # Server signaling and API port.
+        log_level: info # Shows important server information and errors.
+        rtc: # Configures WebRTC media transport.
+          tcp_port: 7881 # Allows TCP media when UDP cannot be used.
+          udp_port: 7882 # Uses one UDP port for real-time media.
+          use_external_ip: false # Avoids advertising a public internet IP for our LAN test.
+
+    command: ["--node-ip=${LIVEKIT_NODE_IP:?Set LIVEKIT_NODE_IP in .env}"] # Advertises the laptop's reachable local-network IP to clients.
