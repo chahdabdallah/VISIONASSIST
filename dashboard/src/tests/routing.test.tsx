@@ -1,0 +1,70 @@
+﻿import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+
+import App from "../app/App";
+import OverviewPage from "../features/overview/OverviewPage";
+import LivePage from "../features/live/LivePage";
+import FramesPage from "../features/frames/FramesPage";
+import QuestionsPage from "../features/questions/QuestionsPage";
+
+// Render the real dashboard layout with an in-memory router.
+function renderDashboard() {
+  return render(
+    <MemoryRouter initialEntries={["/"]}>
+      <Routes>
+        <Route path="/" element={<App />}>
+          <Route index element={<OverviewPage />} />
+          <Route path="live" element={<LivePage />} />
+          <Route path="frames" element={<FramesPage />} />
+          <Route path="questions" element={<QuestionsPage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+describe("Dashboard navigation", () => {
+  it("displays Overview on startup", () => {
+    renderDashboard();
+
+    expect(
+      screen.getByRole("heading", { name: "Overview" })
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText("No active session")
+    ).toBeInTheDocument();
+  });
+
+  it("navigates to all dashboard pages", async () => {
+    const user = userEvent.setup();
+
+    renderDashboard();
+
+    // Test the Live Stream navigation link.
+    await user.click(screen.getByRole("link", { name: "Live Stream" }));
+    expect(
+      screen.getByRole("heading", { name: "Live Stream" })
+    ).toBeInTheDocument();
+
+    // Test the Frame Timeline navigation link.
+    await user.click(screen.getByRole("link", { name: "Frame Timeline" }));
+    expect(
+      screen.getByRole("heading", { name: "Frame Timeline" })
+    ).toBeInTheDocument();
+
+    // Test the Q&A History navigation link.
+    await user.click(screen.getByRole("link", { name: "Q&A History" }));
+    expect(
+      screen.getByRole("heading", { name: "Q&A History" })
+    ).toBeInTheDocument();
+
+    // Return to the Overview page.
+    await user.click(screen.getByRole("link", { name: "Overview" }));
+    expect(
+      screen.getByRole("heading", { name: "Overview" })
+    ).toBeInTheDocument();
+  });
+});
