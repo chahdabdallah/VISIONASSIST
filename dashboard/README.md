@@ -1,4 +1,4 @@
-﻿# VISIONASSIST — React Dashboard
+# VISIONASSIST — React Dashboard
 
 ## Overview
 
@@ -196,7 +196,7 @@ Current automated tests cover:
 - Network failure handling
 - Invalid API path rejection
 
-At the latest completed test run, 10 tests passed.
+At the latest completed test run, 15 tests passed across 4 test files.
 
 These tests simulate backend responses. They do not constitute
 an end-to-end integration test with FastAPI or LiveKit.
@@ -212,8 +212,7 @@ The dashboard includes:
 - Responsive navigation for narrower screens
 - Understandable loading, empty and error messages
 
-Further keyboard and assistive-technology verification is required
-before full accessibility acceptance.
+Keyboard navigation was manually verified using Tab, Shift+Tab and Enter. Screen-reader verification remains outstanding.
 
 ## Security
 
@@ -257,3 +256,86 @@ The branch is based on develop.
 Commit and push changes to the Task 3 feature branch only.
 
 Team review and merging are handled according to the agreed sprint workflow.
+
+## Sprint 1 Final Verification Addendum
+
+### Shared API Contract
+
+The frontend types in src/types/api.ts have been updated to match the
+documented example structures in docs/contracts/API_CONTRACT.md.
+
+Contract version: 1.0.0-draft.
+Contract status: Proposed; formal team approval is pending.
+
+The models include:
+
+- Backend-generated session identifiers and scoped LiveKit credentials
+- Protected viewer-token responses
+- Frames with OCR regions and detected objects
+- Question lifecycle states and answer evidence references
+- Separate camera-stream, vision-worker and AI-service health states
+- The standard nested API error format
+- Cursor-based pagination response types
+
+Five additional automated tests check representative contract-shaped
+TypeScript fixtures and the nested error-message parser.
+
+These tests do not verify a running backend, runtime response schemas,
+authentication, or formal contract approval.
+
+### Automated Verification
+
+The latest local validation passed:
+
+- npm run typecheck
+- npm run lint
+- npm run test: 15 passing tests across 4 files
+- npm run build: successful production build
+
+### Keyboard Accessibility
+
+Manual testing confirmed that:
+
+- Tab reaches the dashboard navigation links
+- Shift+Tab moves keyboard focus backward
+- Enter opens the selected page
+- Focus styling is visible
+
+Screen-reader testing has not yet been performed.
+
+### Responsive Layout
+
+The dashboard was visually inspected at desktop and narrower widths.
+At 375px, the final browser screenshot showed the complete header,
+navigation and Overview content.
+
+The browser reported:
+
+- document.documentElement.clientWidth: 375
+- document.documentElement.scrollWidth: 375
+
+An initial narrow-preview clipping issue was resolved after resetting
+browser zoom and using Fit in the developer-tools emulator.
+
+The 320px layout was also visually verified with the header, navigation, and Overview content fitting inside the simulated screen.
+
+### Production Security Checks
+
+The following additional checks returned no matching results:
+
+- Git tracking check for .env, .env.local, .env.production,
+  and .env.development
+- Production-dist scan for PEM private-key headers, sk_live_ prefixes,
+  and AWS AKIA-style access-key identifiers
+
+These checks do not guarantee that every possible secret is absent.
+Never store backend signing secrets in VITE_ environment variables.
+
+### Remaining Review Dependencies
+
+- Members 1, 2 and 3 must approve the shared API contract.
+- Member 3 must publish or confirm the implemented OpenAPI schema.
+- Backend and LiveKit integration belongs to dependent later tasks.
+- The Task 3 pull request must be reviewed and merged by the team.
+
+Do not claim that placeholder pages display live backend data.

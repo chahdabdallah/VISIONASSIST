@@ -162,3 +162,49 @@ a:focus-visible {
 .video-placeholder p {
   max-width: 460px;
 }
+
+/* Prevent mobile header content from extending off-screen. */
+@media (max-width: 600px) {
+
+  /* Allow the logo and connection badge to use separate lines if necessary. */
+  .dashboard-header {
+    flex-wrap: wrap;
+  }
+
+  /* Keep the connection label together and align it to the right. */
+  .connection-badge {
+    white-space: nowrap;
+    margin-left: auto;
+  }
+
+  /* Use a predictable two-column navigation layout. */
+  .dashboard-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* Allow each link to fit inside its grid column. */
+  .dashboard-nav a {
+    min-width: 0;
+    padding: 10px 6px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  /* Ensure the main content fits inside the viewport. */
+  .dashboard-main {
+    min-width: 0;
+  }
+
+  /* Reduce empty-state padding on very narrow screens. */
+  .ui-state {
+    padding: 18px;
+  }
+
+  /* Make the video placeholder fit narrow screens. */
+  .video-placeholder {
+    min-width: 0;
+    padding: 18px;
+  }
+}

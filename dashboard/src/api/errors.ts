@@ -1,43 +1,48 @@
 ﻿/**
- * Represents an error from the backend or a failed request.
+ * Represents a failed API request.
  */
 export class ApiRequestError extends Error {
-  // Store the HTTP status code when available.
-  public readonly status?: number;
+  public readonly status?: number; // HTTP status, when available.
 
-  // Create an API error with a message and optional status code.
   constructor(message: string, status?: number) {
-    super(message); // Pass the message to the built-in Error class.
-
-    this.name = "ApiRequestError"; // Give the error a recognizable name.
-
-    this.status = status; // Save the HTTP status code.
+    super(message); // Initialize the built-in Error class.
+    this.name = "ApiRequestError"; // Identify the error type.
+    this.status = status; // Retain the optional HTTP status.
   }
 }
 
 /**
- * Extract a readable error message from a backend response.
- * The exact backend error structure is not finalized yet.
+ * Extracts an error message from an unknown backend response.
+ * Prioritizes the current shared contract's nested error format.
  */
 export function getErrorMessage(data: unknown): string | undefined {
-  // Make sure the response is an object before reading properties.
+  // Only objects can contain error fields.
   if (typeof data !== "object" || data === null) {
     return undefined;
   }
 
-  // Treat the response as an object with unknown properties.
   const value = data as Record<string, unknown>;
 
-  // Support a common FastAPI error message.
+  // Read the contract-defined "error" object.
+  if (typeof value.error === "object" && value.error !== null) {
+    const error = value.error as Record<string, unknown>;
+
+    // Display the contract's standard error.message.
+    if (typeof error.message === "string") {
+      return error.message;
+    }
+  }
+
+  // Remain compatible with ordinary FastAPI detail responses.
   if (typeof value.detail === "string") {
     return value.detail;
   }
 
-  // Support a general error message.
+  // Support a flat message as a fallback.
   if (typeof value.message === "string") {
     return value.message;
   }
 
-  // Return nothing when no readable message exists.
+  // Return no message if the response has no supported structure.
   return undefined;
 }
