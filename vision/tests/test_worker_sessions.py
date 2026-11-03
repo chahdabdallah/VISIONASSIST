@@ -15,6 +15,7 @@ class FakeSubscriber:
         self.buffer = buffer
         self.room_name = room_name
         self.participant_identity = participant_identity
+        self.frame_rate_limit = frame_rate_limit
         self.connected = False
         self.disconnected = False
         FakeSubscriber.instances.append(self)
@@ -56,6 +57,17 @@ async def test_start_authorized_session(worker):
     assert worker.subscriber.connected
     assert worker.subscriber.room_name == f"visionassist_{session_id}"
     assert worker.subscriber.participant_identity == f"vision_{session_id}"
+
+    await worker.stop()
+
+@pytest.mark.asyncio
+async def test_worker_uses_configured_sampling_rate(worker):
+    worker.settings.sampling_fps = 1.5
+
+    await worker.start()
+    await worker.start_session(uuid4(), "synthetic-token")
+
+    assert worker.subscriber.frame_rate_limit == 1.5
 
     await worker.stop()
 
