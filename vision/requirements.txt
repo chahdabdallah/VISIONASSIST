@@ -1,0 +1,39 @@
+﻿# VISIONASSIST - Member 2 Python Vision Foundation
+# Tested on Python 3.11, Windows x64, CPU
+
+# Core image processing
+numpy==2.4.6
+opencv-contrib-python==4.10.0.84
+Pillow==12.1.0
+
+# CPU inference - install PyTorch from its CPU index first
+torch==2.9.1+cpu
+torchvision==0.24.1+cpu
+
+# OCR
+paddlepaddle==3.2.0
+paddleocr==3.2.0
+paddlex==3.2.1
+
+# Multilingual semantic embeddings
+sentence-transformers==6.2.0
+transformers==5.21.0
+
+# YOLOX runtime dependencies
+loguru==0.7.3
+thop==0.1.1.post2209072238
+tabulate==0.10.0
+pycocotools==2.0.11
+
+# Live video streaming
+livekit==1.1.21
+
+# PostgreSQL and vector database
+psycopg[binary]==3.3.6
+SQLAlchemy==2.1.6
+pgvector==0.5.1
+alembic==1.20.1
+
+# Testing
+pytest==8.4.2
+pytest-asyncio==0.26.0

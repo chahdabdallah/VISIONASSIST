@@ -154,6 +154,32 @@ The embedding column is nullable for frames without appropriate searchable conte
 
 Its vector dimension must match the approved embedding model.
 
+### Sprint 1 embedding dimension decision
+
+The current ORM and Alembic multimedia migration deliberately use
+pgvector Vector() without a fixed dimension.
+
+The embedding inference service is not yet implemented. Therefore,
+384 dimensions is a candidate configuration, not an approved
+database requirement.
+
+Until a model is approved:
+- Keep embeddings nullable.
+- Retain the embedding_model identifier.
+- Do not introduce a fixed-dimensional vector index.
+- Do not persist embeddings of unknown model identity.
+
+Before introducing production similarity search, Members 2 and 3
+must agree on:
+- Exact embedding model and version.
+- Output vector dimension.
+- Normalization and similarity metric.
+- Dimension validation on writes.
+- Index type and migration strategy.
+- Handling of existing embeddings when models change.
+
+This decision does not constitute teammate approval.
+
 ## 8. Processing and Evidence Integrity
 
 - Every frame and metadata record must have valid ownership relationships.
@@ -243,3 +269,33 @@ Before final release, additionally verify:
 - Reproducible installation and migration tests.
 
 This contract defines the intended database design. Implementation acceptance requires the corresponding code and migrations to pass integration tests.
+
+### Sprint 1 LiveKit frame timestamp contract
+
+The LiveKit subscriber currently creates FrameCandidate objects
+with received_at = datetime.now(timezone.utc).
+
+This timestamp represents when the vision worker processed the
+decoded incoming frame. It is not an authoritative Android camera
+capture timestamp.
+
+The current FrameCandidate model does not expose captured_at.
+SelectedFrame and persisted visual_frames records require captured_at.
+
+Sprint 1 convention:
+- All application timestamps must be timezone-aware UTC.
+- received_at identifies worker-side reception/processing time.
+- captured_at identifies camera capture time only when trustworthy
+  capture metadata is actually available.
+- Until that metadata is available, downstream code may use a
+  worker-observed timestamp as a provisional ordering fallback.
+- Such fallback timestamps must not be presented as verified
+  camera capture times or used to claim exact camera-to-worker latency.
+- The fallback's provenance must be retained or explicitly
+  documented until the shared metadata model supports a source flag.
+- The conversion from FrameCandidate to SelectedFrame must preserve
+  this distinction; it is not yet validated end-to-end.
+
+Member 1 and Member 3 must approve the final capture timestamp
+source, transport format and fallback representation before
+real Android integration acceptance.
