@@ -40,7 +40,7 @@ mobile/android/.gradle/
 Thumbs.db
 
 # Runtime / private captures / model checkpoints
-storage/
+/storage/
 recordings/
 models/
 checkpoints/
@@ -53,6 +53,20 @@ checkpoints/
 *.sql.gz
 
 # Preserve curated test assets only when consent-safe and intentionally reviewed
+
+# Generated AI inference output
+/YOLOX_outputs/
+
+# Locally generated OCR benchmark images
+/test-data/vision/
+# Reviewed synthetic fixtures for Issue #17 (no captured real-world data)
+!/test-data/vision/
+/test-data/vision/*
+!/test-data/vision/*.png
+!/test-data/vision/README.md
+
+# Temporary separate clean-install verification environment
+.venv_issue17_check/
 
 # Allow backend ORM model code while keeping model assets ignored.
 !backend/app/models/

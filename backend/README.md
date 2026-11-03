@@ -82,8 +82,24 @@ The PostgreSQL rollback integration test requires `TEST_DATABASE_URL` pointing
 to a dedicated test database; otherwise it is skipped. Do not point tests
 at a database containing valuable data.
 
-This foundation does not yet implement authentication, sessions, LiveKit
-tokens, vision processing or AI question answering.
+## Current Sprint 1 functionality
+
+The backend currently implements:
+
+- FastAPI startup, health checks and OpenAPI documentation.
+- Shared PostgreSQL, SQLAlchemy and Alembic infrastructure.
+- User and session ORM models.
+- Argon2 password hashing and JWT authentication.
+- POST /api/v1/auth/login.
+- Owner-protected GET /api/v1/sessions/{session_id}.
+- Development-only demo-user and scoped LiveKit token helpers.
+
+Member 2's vision worker and multimedia persistence use the shared
+database foundation.
+
+The complete session lifecycle, production LiveKit credential delivery,
+trusted worker coordination, real-device streaming and AI question-answering
+endpoints are not yet implemented in the Sprint 1 backend.
 
 ## Shared ORM mixins
 

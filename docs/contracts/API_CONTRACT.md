@@ -7,6 +7,34 @@
 **API owner:** Member 3  
 **Consumers:** Member 1 mobile/dashboard and Member 2 vision subsystem
 
+### Sprint 1 Implementation Status
+
+This document defines the planned shared API interfaces. Not every endpoint described below has been implemented.
+
+**Implemented in the Sprint 1 backend:**
+
+- `GET /health` — backend health check.
+- `POST /api/v1/auth/login` — development authentication.
+- `GET /api/v1/sessions/{session_id}` — authenticated, owner-scoped session lookup.
+
+**Defined by this contract but not yet implemented:**
+
+- `POST /api/v1/sessions` — authorized session creation and publisher credentials.
+- `POST /api/v1/sessions/{id}/stop` — coordinated session termination.
+- `GET /api/v1/sessions/{id}/status` — aggregated component status.
+- `DELETE /api/v1/sessions/{id}` — authorized session-data deletion.
+- `POST /api/v1/sessions/{id}/viewer-token` — authorized dashboard viewer credentials.
+
+Other documented endpoints remain subject to implementation and verification in their assigned tasks.
+
+Member 3's development-only LiveKit token helper is not a public HTTP endpoint and does not replace the planned session/token APIs.
+
+The React dashboard's TypeScript types describe the planned contract; they do not establish that the corresponding backend endpoints are available.
+
+**Integration status:** The combined Sprint 1 branch contains the independent Flutter publisher, Python vision subscriber, React dashboard foundation and FastAPI foundation. Complete backend-coordinated live streaming remains unverified.
+
+The pending interfaces must be implemented and tested before the complete end-to-end streaming acceptance requirements can be considered satisfied. Their deferral requires explicit team agreement.
+
 ---
 
 ## 1. Purpose

@@ -159,7 +159,7 @@ Example room:
 
 The unique viewer suffix must distinguish simultaneous dashboard connections.
 
-**Important:** This full-UUID room convention supersedes the shortened illustrative room names in the draft API contract. Update the API examples to match this convention before treating the contracts as final.
+Contract alignment: The API contract and streaming contract both use full-session-UUID room names and participant identities. Any future changes to these conventions must be reviewed and applied consistently across Flutter, LiveKit, FastAPI, the Python vision worker and React.
 
 Room names and participant identities are technical identifiers, not authorization mechanisms.
 

@@ -1,0 +1,54 @@
+{
+  "repository": "rhasspy/piper-voices",
+  "revision": "5041a7a49ae5b3a0f30e6837769eb03fdbb231bd",
+  "files": [
+    {
+      "file": "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx",
+      "bytes": 63531379,
+      "sha256": "6f52a751e2349abe7a76735eb09dc1875298c77ea2342ffd2fef79ff81b87f22",
+      "source_hash_algorithm": "sha256",
+      "source_hash": "6f52a751e2349abe7a76735eb09dc1875298c77ea2342ffd2fef79ff81b87f22",
+      "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/5041a7a49ae5b3a0f30e6837769eb03fdbb231bd/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx"
+    },
+    {
+      "file": "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json",
+      "bytes": 4972,
+      "sha256": "141d612cc0a95ed7efc1ca936b845c2364967f2e9217c5dbfcf69fc4d6c65860",
+      "source_hash_algorithm": "git_blob_sha1",
+      "source_hash": "73ecdec4f6ab17a437936652dfe3a925bb19e098",
+      "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/5041a7a49ae5b3a0f30e6837769eb03fdbb231bd/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json"
+    },
+    {
+      "file": "fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
+      "bytes": 63201294,
+      "sha256": "641d1ab097da2b81128c076810edb052b385decc8be3381814802a64a73baf99",
+      "source_hash_algorithm": "sha256",
+      "source_hash": "641d1ab097da2b81128c076810edb052b385decc8be3381814802a64a73baf99",
+      "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/5041a7a49ae5b3a0f30e6837769eb03fdbb231bd/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx"
+    },
+    {
+      "file": "fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json",
+      "bytes": 4875,
+      "sha256": "39479916c2db192b5ac9764daddd0c744d83e023ad890c6976c0633ae4df8959",
+      "source_hash_algorithm": "git_blob_sha1",
+      "source_hash": "ecb3b00cc2fc9e72ba9c5dcc5edeb717a05fa9aa",
+      "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/5041a7a49ae5b3a0f30e6837769eb03fdbb231bd/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json"
+    },
+    {
+      "file": "fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx",
+      "bytes": 76733750,
+      "sha256": "0ed223f78466917f2bae05ee90096ce69ab1fdeb251f55590d0e7422d234e162",
+      "source_hash_algorithm": "sha256",
+      "source_hash": "0ed223f78466917f2bae05ee90096ce69ab1fdeb251f55590d0e7422d234e162",
+      "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/5041a7a49ae5b3a0f30e6837769eb03fdbb231bd/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx"
+    },
+    {
+      "file": "fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx.json",
+      "bytes": 7036,
+      "sha256": "252b0b0a6e4cc4949e23eccb956f9c779986c32f934f2f7e2191e5fdc2edca61",
+      "source_hash_algorithm": "git_blob_sha1",
+      "source_hash": "1d116b39932174613709e8ed25dd98879d6fb61b",
+      "source_url": "https://huggingface.co/rhasspy/piper-voices/resolve/5041a7a49ae5b3a0f30e6837769eb03fdbb231bd/fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx.json"
+    }
+  ]
+}
