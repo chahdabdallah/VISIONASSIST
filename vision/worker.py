@@ -61,7 +61,7 @@ class VisionWorker:
                 session_id=session_id, buffer=self.buffer,
                 server_url=self.settings.livekit_url,
                 participant_identity=f"vision_{session_id}",
-                room_name=expected_room, frame_rate_limit=2.0,
+                room_name=expected_room, frame_rate_limit=self.settings.sampling_fps,
             )
             self.subscriber = subscriber
             self.session_id = session_id

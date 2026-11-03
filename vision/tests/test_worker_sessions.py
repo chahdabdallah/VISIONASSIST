@@ -40,6 +40,7 @@ def worker(monkeypatch):
     settings = SimpleNamespace(
         max_queue_size=30,
         livekit_url="ws://localhost:7880",
+        sampling_fps=1.0,
     )
     return VisionWorker(settings)
 
