@@ -1,9 +1,9 @@
 # VISIONASSIST — Vision Subsystem Architecture
 
-**Project:** VISIONASSIST  
-**Owner:** Member 2 — Vision Processing and Multimedia Database  
-**Stage:** Sprint 1 — Integrated Foundation  
-**Tasks:** #17, #18, #19  
+**Project:** VISIONASSIST
+**Owner:** Member 2 — Vision Processing and Multimedia Database
+**Stage:** Sprint 1 — Integrated Foundation
+**Tasks:** #17, #18, #19
 **Status:** Sprint 1 implementation integrated; end-to-end streaming verification pending.
 
 ---
