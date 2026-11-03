@@ -1,4 +1,4 @@
-﻿"""Shared PostgreSQL engine and session management."""
+"""Shared PostgreSQL engine and session management."""
 
 import os
 from functools import lru_cache
@@ -34,7 +34,13 @@ def get_engine():
             "and include a host, database, and username."
         )
 
-    return create_engine(url, pool_pre_ping=True, hide_parameters=True)
+    return create_engine(
+        url,
+        pool_pre_ping=True,
+        hide_parameters=True,
+        pool_timeout=5,
+        connect_args={"connect_timeout": 5},
+    )
 
 
 def get_session():
