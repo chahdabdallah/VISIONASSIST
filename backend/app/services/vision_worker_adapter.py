@@ -1,0 +1,243 @@
+"""Private control adapter around Member 2's existing VisionWorker."""
+
+import asyncio
+import json
+from datetime import datetime, timezone
+
+from backend.app.services.worker_protocol import (
+    WorkerControlCommand,
+    WorkerReply,
+    WorkerStartCommand,
+)
+
+
+class VisionWorkerAdapter:
+    def __init__(self, factory):
+        self.factory = factory
+        self.worker = None
+        self.credential = None
+        self.session_id = None
+        self.connection_task = None
+        self.terminal = False
+        self.cleanup_complete = False
+
+    def reply(self, command, state, **fields):
+        return WorkerReply(
+            request_id=command.request_id,
+            session_id=command.session_id,
+            state=state,
+            **fields,
+        )
+
+    async def connect(self, command):
+        async def token_provider():
+            credential = self.credential
+            if (
+                self.terminal
+                or credential is None
+                or credential.expires_at <= datetime.now(timezone.utc)
+            ):
+                raise RuntimeError("Worker credential is unavailable.")
+            return credential.access_token.get_secret_value()
+
+        await asyncio.wait_for(
+            self.worker.start_session(
+                command.session_id,
+                room_name=command.room_name,
+                token_provider=token_provider,
+            ),
+            timeout=20,
+        )
+
+    async def stop(self):
+        self.terminal = True
+        if self.connection_task is not None:
+            self.connection_task.cancel()
+            await asyncio.gather(
+                self.connection_task, return_exceptions=True,
+            )
+        if self.worker is None:
+            return False
+
+        try:
+            await asyncio.wait_for(self.worker.stop(), timeout=5)
+            self.cleanup_complete = (
+                self.worker.subscriber is None
+                and self.worker.buffer.is_closed
+                and self.worker.buffer.size == 0
+                and self.worker.state.value == "stopped"
+            )
+        except Exception:
+            self.cleanup_complete = False
+        return self.cleanup_complete
+
+    async def handle(self, command):
+        if isinstance(command, WorkerStartCommand):
+            if self.terminal:
+                return self.reply(command, "error")
+            if self.session_id is not None:
+                if (
+                    self.session_id != command.session_id
+                    or command.livekit_url != self.credential.livekit_url
+                    or command.expires_at < self.credential.expires_at
+                ):
+                    return self.reply(command, "error")
+                self.credential = command
+                return self.status(command)
+
+            self.credential = command
+            self.session_id = command.session_id
+            try:
+                self.worker = self.factory(command)
+                await self.worker.start()
+                self.connection_task = asyncio.create_task(
+                    self.connect(command)
+                )
+            except Exception:
+                await self.stop()
+                return self.reply(command, "error")
+            return self.reply(command, "starting")
+
+        if self.session_id != command.session_id:
+            return self.reply(command, "unavailable")
+
+        if command.action == "stop":
+            cleaned = await self.stop()
+            return self.reply(
+                command,
+                "stopped" if cleaned else "error",
+                cleanup_complete=cleaned,
+            )
+        return self.status(command)
+
+    def status(self, command):
+        if self.terminal:
+            return self.reply(
+                command,
+                "stopped" if self.cleanup_complete else "error",
+                cleanup_complete=self.cleanup_complete,
+            )
+        if self.worker is None:
+            return self.reply(command, "unavailable")
+
+        if self.connection_task is not None and self.connection_task.done():
+            if (
+                self.connection_task.cancelled()
+                or self.connection_task.exception() is not None
+            ):
+                return self.reply(command, "error")
+
+        health = self.worker.get_health()
+        if (
+            health.get("session_id") not in (None, str(self.session_id))
+            or health.get("room_name") not in (
+                None, f"visionassist_{self.session_id}"
+            )
+        ):
+            return self.reply(command, "error")
+
+        connection = health.get("connection_state")
+        state = {
+            "connected": "ready",
+            "connecting": "starting",
+            "reconnecting": "degraded",
+            "disconnected": "degraded",
+            "failed": "error",
+            "stopped": "error",
+        }.get(connection, "starting")
+
+        received_at = None
+        timestamp = health.get("last_received_at")
+        if timestamp is not None:
+            try:
+                received_at = datetime.fromisoformat(timestamp)
+                if received_at.utcoffset() is None:
+                    received_at = None
+            except (TypeError, ValueError):
+                received_at = None
+
+        publisher = health.get("publisher_identity")
+        received = (
+            state == "ready"
+            and publisher == f"camera_{self.session_id}"
+            and health.get("frames_received", 0) > 0
+            and received_at is not None
+        )
+        return self.reply(
+            command,
+            state,
+            camera_frame_received=received,
+            camera_publisher_identity=publisher if received else None,
+            last_received_at=received_at if received else None,
+            queue_depth=health.get("queue_depth", 0),
+            # Ingestion is not visual inference.
+            processed_frame_count=0,
+            last_processed_at=None,
+        )
+
+
+def real_worker_factory(command):
+    import os
+
+    from vision.config.settings import VisionSettings
+    from vision.worker import VisionWorker
+
+    database_url = (
+        os.environ.get("VISION_DATABASE_URL")
+        or os.environ.get("DATABASE_URL")
+    )
+    if not database_url:
+        raise RuntimeError("Shared worker database configuration is required.")
+
+    os.environ["VISION_DATABASE_URL"] = database_url
+    os.environ["VISION_LIVEKIT_URL"] = command.livekit_url
+    os.environ["VISION_WORKER_IDENTITY"] = command.participant_identity
+    return VisionWorker(VisionSettings.from_env())
+
+
+async def serve(input_stream, output_stream, factory=real_worker_factory):
+    adapter = VisionWorkerAdapter(factory)
+    try:
+        while True:
+            line = await asyncio.to_thread(input_stream.readline, 65537)
+            if not line:
+                break
+            if len(line) > 65536 or not line.endswith(b"\n"):
+                raise ValueError("Invalid private control message.")
+
+            payload = json.loads(line)
+            command_type = (
+                WorkerStartCommand
+                if payload.get("action") == "start"
+                else WorkerControlCommand
+            )
+            command = command_type.model_validate(payload)
+            reply = await adapter.handle(command)
+            output_stream.write(
+                (reply.model_dump_json() + "\n").encode("utf-8")
+            )
+            output_stream.flush()
+            if command.action == "stop" and reply.cleanup_complete:
+                break
+    finally:
+        await adapter.stop()
+
+
+def main():
+    import contextlib
+    import sys
+
+    # Reserve stdout exclusively for protocol replies.
+    output = sys.stdout.buffer
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            asyncio.run(serve(sys.stdin.buffer, output))
+    except KeyboardInterrupt:
+        pass
+    except Exception:
+        print("Private vision worker adapter stopped.", file=sys.stderr)
+        raise SystemExit(1) from None
+
+
+if __name__ == "__main__":
+    main()

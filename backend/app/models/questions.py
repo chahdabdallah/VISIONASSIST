@@ -1,4 +1,4 @@
-﻿"""Persisted question jobs and answers; private media keys are never public."""
+"""Persisted question jobs and answers; private media keys are never public."""
 
 import uuid
 from datetime import datetime
@@ -128,4 +128,27 @@ class Answer(UUIDPrimaryKeyMixin, UTCTimestampMixin, Base):
     )
     audio_deleted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True,
+    )
+
+
+class QuestionEvidence(UUIDPrimaryKeyMixin, UTCTimestampMixin, Base):
+    """Association to an actual stored visual frame."""
+
+    __tablename__ = "question_evidence"
+    __table_args__ = (
+        UniqueConstraint(
+            "question_id", "frame_id",
+            name="uq_question_evidence_question_frame",
+        ),
+    )
+
+    question_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    frame_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("visual_frames.frame_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )

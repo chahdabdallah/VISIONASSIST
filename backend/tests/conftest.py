@@ -23,6 +23,7 @@ def isolate_question_maintenance(monkeypatch):
     from backend.app.core.config import get_settings
 
     monkeypatch.setenv("QUESTION_MAINTENANCE_ENABLED", "false")
+    monkeypatch.setenv("WORKER_CREDENTIAL_RENEWAL_ENABLED", "false")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

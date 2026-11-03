@@ -1,4 +1,4 @@
-﻿"""Verify the shared migration chain in an isolated temporary test schema."""
+"""Verify the shared migration chain in an isolated temporary test schema."""
 
 import os
 import subprocess
@@ -36,10 +36,14 @@ def main():
                     "Provision pgvector in the test database before retrying."
                 )
             connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+            connection.execute(text(
+                f'CREATE TABLE "{schema}".alembic_version ('
+                'version_num VARCHAR(32) NOT NULL PRIMARY KEY)'
+            ))
             created = True
 
         isolated_url = url.update_query_dict({
-            "options": f"-csearch_path={schema}"
+            "options": f"-csearch_path={schema},public"
         })
         environment = os.environ.copy()
         environment["DATABASE_URL"] = isolated_url.render_as_string(

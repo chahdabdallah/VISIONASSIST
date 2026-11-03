@@ -1,3 +1,5 @@
+> Integration update: see m3-post-sprint1-integration.md for the implemented evidence association, real-worker adapter and credential renewal. Earlier pending statements below describe the original checkpoint; joint acceptance remains pending.
+
 # M3-W2-T1 — Session APIs, LiveKit and Worker Coordination
 
 Status: Backend implementation checkpoint; real integration pending.

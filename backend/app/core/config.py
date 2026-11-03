@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     session_cleanup_retry_batch_size: int = Field(default=4, ge=1, le=20)
 
     camera_frame_freshness_seconds: float = Field(default=3, ge=0.1, le=30)
+    worker_credential_renewal_enabled: bool = True
     worker_command: list[str] | None = None
     worker_control_timeout_seconds: float = Field(default=5, ge=0.1, le=30)
 

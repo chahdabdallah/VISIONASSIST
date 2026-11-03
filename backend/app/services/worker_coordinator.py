@@ -53,6 +53,7 @@ class WorkerCoordinator:
         self._factory = pipe_factory
         self._lock = threading.RLock()
         self._workers = {}
+        self._credential_refresh_at = {}
         self._terminal = {}
         self._closed = False
         self._directory = lock_directory or (
@@ -68,6 +69,7 @@ class WorkerCoordinator:
             raise WorkerCoordinatorError("Worker termination is unconfirmed.")
         claim.close()
         del self._workers[session_id]
+        self._credential_refresh_at.pop(session_id, None)
 
     def start(self, command: WorkerStartCommand) -> WorkerReply:
         """Caller must hold the DB session lock and authorize current state."""
@@ -81,10 +83,7 @@ class WorkerCoordinator:
             if existing:
                 pipe, _ = existing
                 if pipe.process.poll() is None:
-                    reply = self.status(command.session_id)
-                    return reply.model_copy(
-                        update={"request_id": command.request_id}
-                    )
+                    return self.refresh(command)
                 self._discard(command.session_id)
 
             claim = SessionClaim(
@@ -109,6 +108,59 @@ class WorkerCoordinator:
                 raise WorkerCoordinatorError("Worker startup failed.") from None
 
             self._workers[command.session_id] = (pipe, claim)
+            self._schedule_refresh(command)
+            return reply
+
+    def _schedule_refresh(self, command):
+        from datetime import datetime, timedelta, timezone
+
+        now = datetime.now(timezone.utc)
+        remaining = (command.expires_at - now).total_seconds()
+        self._credential_refresh_at[command.session_id] = (
+            now + timedelta(seconds=max(1, remaining / 2))
+        )
+
+    def renewal_candidates(self, *, limit=4):
+        from datetime import datetime, timezone
+
+        if not 1 <= limit <= 20:
+            raise ValueError("Invalid credential renewal batch size.")
+        with self._lock:
+            if self._closed:
+                return []
+            now = datetime.now(timezone.utc)
+            due = [
+                (when, session_id)
+                for session_id, when in self._credential_refresh_at.items()
+                if when <= now
+                and session_id in self._workers
+                and session_id not in self._terminal
+            ]
+            due.sort(key=lambda item: (item[0], str(item[1])))
+            return [session_id for _, session_id in due[:limit]]
+
+    def refresh(self, command: WorkerStartCommand) -> WorkerReply:
+        """Caller must authorize current DB state under its session row lock."""
+        with self._lock:
+            if self._closed or command.session_id in self._terminal:
+                raise WorkerCoordinatorError("Worker credentials cannot be renewed.")
+            existing = self._workers.get(command.session_id)
+            if existing is None:
+                raise WorkerCoordinatorError("No worker exists to renew.")
+            pipe, _ = existing
+            if pipe.process.poll() is not None:
+                self._discard(command.session_id)
+                raise WorkerCoordinatorError("Worker is no longer running.")
+            try:
+                reply = pipe.request(command)
+            except WorkerTransportError:
+                self._discard(command.session_id)
+                raise WorkerCoordinatorError("Worker renewal failed.") from None
+            if reply.state not in {
+                "starting", "ready", "processing", "degraded",
+            }:
+                raise WorkerCoordinatorError("Worker rejected credential renewal.")
+            self._schedule_refresh(command)
             return reply
 
     def status(self, session_id: uuid.UUID) -> WorkerReply:

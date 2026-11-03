@@ -151,6 +151,8 @@ def get_question_status(
             message=question.last_error_message or "Question processing failed.",
         )
 
+    from backend.app.services.question_evidence import question_evidence_ids
+
     return QuestionStatusResponse(
         question_id=question.id,
         session_id=question.session_id,
@@ -159,8 +161,9 @@ def get_question_status(
         transcript=question.transcript,
         answer_text=answer.answer_text if answer is not None else None,
         uncertain=answer.uncertain if answer is not None else None,
-        # Populated only after the coordinated visual-evidence schema exists.
-        evidence_frame_ids=[],
+        evidence_frame_ids=question_evidence_ids(
+            db, question_id=question.id, user_id=user.id,
+        ),
         audio_url=(
             f"/api/v1/questions/{question.id}/audio"
             if answer is not None
