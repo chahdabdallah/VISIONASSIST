@@ -1,9 +1,9 @@
-﻿import { ApiRequestError, getErrorMessage } from "./errors";
+import { ApiRequestError, getErrorMessage } from "./errors";
 
 // Read the backend address from Vite's environment configuration.
 // The local address is only a development default.
 const configuredBaseUrl =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+  import.meta.env.VITE_API_BASE_URL || window.location.origin;
 
 // Remove any trailing slash and an optional /api/v1 suffix.
 const baseUrl = configuredBaseUrl
