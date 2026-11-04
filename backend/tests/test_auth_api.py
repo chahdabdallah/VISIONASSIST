@@ -206,3 +206,112 @@ def test_login_does_not_log_password_or_token(auth_client, caplog):
 
     assert password not in caplog.text
     assert token not in caplog.text
+
+# Targeted Sprint 1 integration tests: viewer tokens only.
+def test_viewer_token_is_subscriber_only(auth_client, monkeypatch):
+    import jwt
+    monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
+    monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
+    from backend.app.core.config import get_settings
+    get_settings.cache_clear()
+    try:
+        token = create_access_token(USER_ID)
+        response = auth_client.post(
+            f"/api/v1/sessions/{SESSION_ID}/viewer-token",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["livekit"]["room_name"] == room_name_for_session(SESSION_ID)
+        assert body["livekit"]["participant_identity"].startswith(f"dashboard_{SESSION_ID}_")
+        claims = jwt.decode(
+            body["livekit"]["access_token"],
+            "test-livekit-secret-12345678901234567890",
+            algorithms=["HS256"],
+        )
+        assert claims["iss"] == "test-livekit-key"
+        grant = claims["video"]
+        assert grant["room"] == room_name_for_session(SESSION_ID)
+        assert grant["roomJoin"] is True
+        assert grant["canSubscribe"] is True
+        assert grant["canPublish"] is False
+        assert grant["canPublishData"] is False
+    finally:
+        get_settings.cache_clear()
+
+
+def test_viewer_token_other_user_hidden(auth_client, monkeypatch):
+    monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
+    monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
+    token = create_access_token(OTHER_USER_ID)
+    response = auth_client.post(
+        f"/api/v1/sessions/{SESSION_ID}/viewer-token",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 404
+
+
+def test_viewer_token_requires_login(auth_client):
+    response = auth_client.post(f"/api/v1/sessions/{SESSION_ID}/viewer-token")
+    assert response.status_code == 401
+
+
+# Targeted session creation/lifecycle tests. Existing viewer-token tests are preserved.
+def test_lifecycle_create_session_scoped_camera_token(auth_client, monkeypatch):
+    import jwt
+    monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
+    monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
+    from backend.app.core.config import get_settings
+    get_settings.cache_clear()
+    token = create_access_token(USER_ID)
+    response = auth_client.post("/api/v1/sessions", json={"language": "fr"}, headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 201, response.text
+    body = response.json()
+    session_id = uuid.UUID(body["session_id"])
+    assert body["status"] == "created" and body["language"] == "fr"
+    assert body["created_at"]
+    assert body["livekit"]["room_name"] == room_name_for_session(session_id)
+    assert body["livekit"]["participant_identity"] == f"camera_{session_id}"
+    claims = jwt.decode(body["livekit"]["access_token"], "test-livekit-secret-12345678901234567890", algorithms=["HS256"])
+    grant = claims["video"]
+    assert grant["roomJoin"] is True and grant["canPublish"] is True
+    assert grant["canSubscribe"] is False and grant["canPublishData"] is False
+    assert grant["room"] == room_name_for_session(session_id)
+    assert grant["canPublishSources"] == ["camera"]
+    get_settings.cache_clear()
+
+
+def test_lifecycle_requires_auth_and_valid_language(auth_client, monkeypatch):
+    monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
+    monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
+    assert auth_client.post("/api/v1/sessions", json={"language": "en"}).status_code == 401
+    token = create_access_token(USER_ID)
+    response = auth_client.post("/api/v1/sessions", json={"language": "de"}, headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 422
+
+
+def test_lifecycle_stop_owner_and_no_fake_health(auth_client):
+    owner = {"Authorization": f"Bearer {create_access_token(USER_ID)}"}
+    other = {"Authorization": f"Bearer {create_access_token(OTHER_USER_ID)}"}
+    endpoint = f"/api/v1/sessions/{SESSION_ID}/stop"
+    assert auth_client.post(endpoint).status_code == 401
+    assert auth_client.post(endpoint, headers=other).status_code == 404
+    result = auth_client.post(endpoint, headers=owner)
+    assert result.status_code == 200 and result.json()["status"] == "stopping"
+    assert auth_client.post(endpoint, headers=owner).json()["status"] == "stopping"
+    status_result = auth_client.get(f"/api/v1/sessions/{SESSION_ID}/status", headers=owner)
+    assert status_result.status_code == 200
+    body = status_result.json()
+    assert body["status"] == "stopping"
+    assert body["stream"]["camera_publishing"] is None
+    assert body["vision_worker"]["state"] == "unavailable"
+    assert auth_client.get(f"/api/v1/sessions/{SESSION_ID}/status", headers=other).status_code == 404
+
+
+def test_lifecycle_stopped_session_cannot_issue_viewer_token(auth_client, monkeypatch):
+    monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
+    monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
+    owner = {"Authorization": f"Bearer {create_access_token(USER_ID)}"}
+    auth_client.post(f"/api/v1/sessions/{SESSION_ID}/stop", headers=owner)
+    response = auth_client.post(f"/api/v1/sessions/{SESSION_ID}/viewer-token", headers=owner)
+    assert response.status_code == 409
