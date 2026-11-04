@@ -1,9 +1,9 @@
-﻿"""Validated application settings."""
+"""Validated application settings."""
 
 from functools import lru_cache
 from urllib.parse import urlsplit
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -18,7 +18,43 @@ class Settings(BaseSettings):
 
     database_url: SecretStr
     livekit_url: str = "ws://localhost:7880"
+    livekit_api_key: SecretStr | None = None
+    livekit_api_secret: SecretStr | None = None
+    livekit_token_ttl_seconds: int = Field(default=300, ge=60, le=900)
+
+    question_maintenance_enabled: bool = True
+    question_rate_limit_per_minute: int = Field(default=6, ge=1, le=60)
+    question_max_pending_per_user: int = Field(default=3, ge=1, le=20)
+
+    question_audio_max_bytes: int = Field(
+        default=1048576, ge=1024, le=1048576,
+    )
+    question_audio_retention_seconds: int = Field(
+        default=900, ge=60, le=3600,
+    )
+    question_upload_timeout_seconds: float = Field(
+        default=15, ge=1, le=60,
+    )
+
     model_service_url: str | None = None
+    session_cleanup_retry_enabled: bool = True
+    session_cleanup_retry_interval_seconds: float = Field(default=5, ge=0.1, le=60)
+    session_cleanup_retry_batch_size: int = Field(default=4, ge=1, le=20)
+
+    camera_frame_freshness_seconds: float = Field(default=3, ge=0.1, le=30)
+    worker_credential_renewal_enabled: bool = True
+    worker_command: list[str] | None = None
+    worker_control_timeout_seconds: float = Field(default=5, ge=0.1, le=30)
+
+    @field_validator("worker_command")
+    @classmethod
+    def validate_worker_command(cls, value):
+        if value is not None and (
+            not value or any(not part.strip() for part in value)
+        ):
+            raise ValueError("Worker command must contain nonempty arguments.")
+        return value
+
 
     @field_validator("database_url")
     @classmethod

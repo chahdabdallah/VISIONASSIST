@@ -1,0 +1,7 @@
+﻿# Backend protocol/shared ORM dependencies; no OCR or detection models loaded.
+-r requirements.txt
+
+# Versions already pinned by Member 2.
+livekit==1.1.21
+opencv-contrib-python==4.10.0.84
+Pillow==12.1.0
