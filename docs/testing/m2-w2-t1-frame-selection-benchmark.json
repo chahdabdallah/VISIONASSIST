@@ -1,0 +1,374 @@
+{
+  "candidate_count": 50,
+  "precision": 1.0,
+  "recall": 1.0,
+  "retention_rate": 0.2,
+  "metrics": {
+    "frames_received": 50,
+    "frames_evaluated": 50,
+    "frames_accepted": 10,
+    "frames_rejected": 40,
+    "invalid_frames": 0,
+    "latest_accepted_at": "2026-11-05 18:47:59.543523+00:00",
+    "average_evaluation_ms": 1.770115999825066,
+    "rejection_reasons": {
+      "duplicate": 10,
+      "underexposed": 10,
+      "overexposed": 10,
+      "blurred": 10
+    },
+    "current_buffer_occupancy": 1
+  },
+  "decisions": [
+    {
+      "label": "new_scene_0",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 38.263
+    },
+    {
+      "label": "duplicate_0",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 6.973
+    },
+    {
+      "label": "dark_0",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 3.976
+    },
+    {
+      "label": "overexposed_0",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 3.095
+    },
+    {
+      "label": "blurred_0",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 3.259
+    },
+    {
+      "label": "new_scene_1",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 5.435
+    },
+    {
+      "label": "duplicate_1",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 5.888
+    },
+    {
+      "label": "dark_1",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 3.174
+    },
+    {
+      "label": "overexposed_1",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 6.291
+    },
+    {
+      "label": "blurred_1",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 3.042
+    },
+    {
+      "label": "new_scene_2",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 5.87
+    },
+    {
+      "label": "duplicate_2",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 7.453
+    },
+    {
+      "label": "dark_2",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 3.997
+    },
+    {
+      "label": "overexposed_2",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 2.851
+    },
+    {
+      "label": "blurred_2",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 3.125
+    },
+    {
+      "label": "new_scene_3",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 5.745
+    },
+    {
+      "label": "duplicate_3",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 5.781
+    },
+    {
+      "label": "dark_3",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 2.949
+    },
+    {
+      "label": "overexposed_3",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 2.263
+    },
+    {
+      "label": "blurred_3",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 2.039
+    },
+    {
+      "label": "new_scene_4",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 4.984
+    },
+    {
+      "label": "duplicate_4",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 5.719
+    },
+    {
+      "label": "dark_4",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 2.381
+    },
+    {
+      "label": "overexposed_4",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 2.307
+    },
+    {
+      "label": "blurred_4",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 2.703
+    },
+    {
+      "label": "new_scene_5",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 6.063
+    },
+    {
+      "label": "duplicate_5",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 6.613
+    },
+    {
+      "label": "dark_5",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 2.851
+    },
+    {
+      "label": "overexposed_5",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 2.386
+    },
+    {
+      "label": "blurred_5",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 2.419
+    },
+    {
+      "label": "new_scene_6",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 5.775
+    },
+    {
+      "label": "duplicate_6",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 5.998
+    },
+    {
+      "label": "dark_6",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 2.314
+    },
+    {
+      "label": "overexposed_6",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 2.19
+    },
+    {
+      "label": "blurred_6",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 2.219
+    },
+    {
+      "label": "new_scene_7",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 5.295
+    },
+    {
+      "label": "duplicate_7",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 8.293
+    },
+    {
+      "label": "dark_7",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 2.981
+    },
+    {
+      "label": "overexposed_7",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 2.239
+    },
+    {
+      "label": "blurred_7",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 1.958
+    },
+    {
+      "label": "new_scene_8",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 5.086
+    },
+    {
+      "label": "duplicate_8",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 6.335
+    },
+    {
+      "label": "dark_8",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 3.066
+    },
+    {
+      "label": "overexposed_8",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 2.772
+    },
+    {
+      "label": "blurred_8",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 2.294
+    },
+    {
+      "label": "new_scene_9",
+      "expected_selected": true,
+      "selected": true,
+      "reason": null,
+      "evaluation_ms": 5.988
+    },
+    {
+      "label": "duplicate_9",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "duplicate",
+      "evaluation_ms": 7.742
+    },
+    {
+      "label": "dark_9",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "underexposed",
+      "evaluation_ms": 2.865
+    },
+    {
+      "label": "overexposed_9",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "overexposed",
+      "evaluation_ms": 2.466
+    },
+    {
+      "label": "blurred_9",
+      "expected_selected": false,
+      "selected": false,
+      "reason": "blurred",
+      "evaluation_ms": 2.334
+    }
+  ]
+}
