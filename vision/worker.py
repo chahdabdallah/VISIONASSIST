@@ -1,6 +1,7 @@
 """Trusted, session-scoped ingestion worker (no public API or token creation)."""
 import asyncio
 import logging
+from datetime import datetime, timezone
 from enum import Enum
 from uuid import UUID
 
@@ -20,15 +21,163 @@ class WorkerState(str, Enum):
 
 
 class VisionWorker:
-    def __init__(self, settings: VisionSettings):
+    def __init__(self, settings: VisionSettings, *, selector=None, repository=None,
+                 ocr_service=None):
         self.settings = settings
         self.buffer = FrameBuffer(settings.max_queue_size)
+        self.selector = selector
+        self.repository = repository
+        self.ocr_service = ocr_service
         self.state = WorkerState.CREATED
         self._shutdown_event = asyncio.Event()
         self._session_lock = asyncio.Lock()
         self.subscriber = None
         self.session_id = None
         self._start_task = None
+        self._processing_task = None
+        self.processing_state = "idle"
+        self.frames_evaluated = 0
+        self.frames_selected = 0
+        self.frames_persisted = 0
+        self.processing_failures = 0
+        self.last_processed_at = None
+        self.last_processing_error_category = None
+
+    def _ensure_selector(self):
+        if self.selector is None:
+            from vision.selection.frame_selector import QualityFrameSelector
+
+            self.selector = QualityFrameSelector(
+                min_sharpness=getattr(
+                    self.settings, "selection_min_sharpness", 40.0
+                ),
+                min_novelty=getattr(
+                    self.settings, "selection_min_novelty", 0.06
+                ),
+                min_information=getattr(
+                    self.settings, "selection_min_information", 0.15
+                ),
+                max_evaluation_fps=getattr(
+                    self.settings, "selection_max_evaluation_fps", 2.0
+                ),
+                max_retained_fps=getattr(
+                    self.settings, "selection_max_retained_fps", 1.0
+                ),
+                refresh_seconds=getattr(
+                    self.settings, "selection_refresh_seconds", 8.0
+                ),
+                history_size=getattr(
+                    self.settings, "selection_history_size", 20
+                ),
+            )
+        return self.selector
+
+    def _ensure_repository(self):
+        if self.repository is None:
+            from vision.storage.image_store import ImageStore
+            from vision.storage.repository import PostgreSQLFrameRepository
+
+            directory = getattr(self.settings, "image_storage_directory", None)
+            if directory is None:
+                raise RuntimeError("Image storage directory is not configured")
+            self.repository = PostgreSQLFrameRepository(ImageStore(directory))
+        return self.repository
+
+    def _ensure_ocr(self):
+        if self.ocr_service is None and getattr(self.settings, "ocr_enabled", False):
+            from vision.ocr.ocr_service import PaddleOCRService
+            self.ocr_service = PaddleOCRService(
+                languages=getattr(self.settings, "ocr_languages", ("en", "fr")),
+                min_confidence=getattr(self.settings, "ocr_min_confidence", 0.0),
+                model_directory=getattr(self.settings, "ocr_model_directory", None),
+            )
+        return self.ocr_service
+
+    async def _process_frames(self):
+        self.processing_state = "running"
+        try:
+            while True:
+                try:
+                    candidate = await self.buffer.get()
+                except RuntimeError:
+                    if self.buffer.is_closed:
+                        break
+                    raise
+
+                try:
+                    selected = await asyncio.to_thread(
+                        self._ensure_selector().select, candidate
+                    )
+                    self.frames_evaluated += 1
+                    if selected is None:
+                        continue
+
+                    self.frames_selected += 1
+                    record = await asyncio.to_thread(
+                        self._ensure_repository().save_selected,
+                        selected,
+                        candidate.received_at,
+                    )
+                    if (
+                        record.frame_id != selected.frame_id
+                        or record.session_id != candidate.session_id
+                    ):
+                        raise RuntimeError(
+                            "Persisted frame scope does not match the candidate"
+                        )
+                    self.frames_persisted += 1
+                    ocr = self._ensure_ocr()
+                    if ocr is not None:
+                        items = await asyncio.to_thread(ocr.recognize, selected.image)
+                        if not await asyncio.to_thread(
+                            self._ensure_repository().add_ocr,
+                            selected.session_id, selected.frame_id, items,
+                        ):
+                            raise RuntimeError("OCR frame persistence scope mismatch")
+                    set_status = getattr(self._ensure_repository(), "set_status", None)
+                    if set_status is not None:
+                        await asyncio.to_thread(
+                            set_status, selected.session_id, selected.frame_id,
+                            "completed",
+                        )
+                    self.last_processed_at = datetime.now(timezone.utc)
+                    self.last_processing_error_category = None
+                    self.processing_state = "running"
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    self.processing_failures += 1
+                    self.last_processing_error_category = type(exc).__name__
+                    self.processing_state = "degraded"
+                    logger.exception(
+                        "Vision frame processing failed for session %s",
+                        candidate.session_id,
+                    )
+                finally:
+                    self.buffer.task_done()
+        finally:
+            self.processing_state = "stopped"
+
+    def _start_processing(self):
+        if self._processing_task is not None:
+            raise RuntimeError("Frame processing is already running")
+        self._ensure_selector()
+        self._processing_task = asyncio.create_task(self._process_frames())
+
+    async def _stop_processing(self):
+        task = self._processing_task
+        if task is None:
+            self.processing_state = "stopped"
+            return
+        try:
+            await asyncio.wait_for(asyncio.shield(task), timeout=4)
+        except asyncio.TimeoutError:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+            raise RuntimeError("Frame processing did not stop cleanly") from None
+        finally:
+            if task.done():
+                self._processing_task = None
 
     async def start(self):
         if self.state != WorkerState.CREATED:
@@ -74,6 +223,7 @@ class VisionWorker:
                     await subscriber.connect(token)
                 if self.state != WorkerState.RUNNING:
                     raise asyncio.CancelledError()
+                self._start_processing()
             except BaseException:
                 await subscriber.disconnect()
                 self.subscriber = None
@@ -84,8 +234,26 @@ class VisionWorker:
             logger.info("Vision session started: %s", session_id)
 
     def get_health(self):
+        processing = {
+            "processing_state": self.processing_state,
+            "frames_evaluated": self.frames_evaluated,
+            "frames_selected": self.frames_selected,
+            "frames_persisted": self.frames_persisted,
+            "processing_failures": self.processing_failures,
+            "last_processed_at": (
+                self.last_processed_at.isoformat()
+                if self.last_processed_at is not None else None
+            ),
+            "last_processing_error_category": (
+                self.last_processing_error_category
+            ),
+        }
         if self.subscriber is not None:
-            return {"worker_state": self.state.value, **self.subscriber.get_health()}
+            return {
+                "worker_state": self.state.value,
+                **self.subscriber.get_health(),
+                **processing,
+            }
         return {
             "worker_state": self.state.value,
             "connection_state": "stopped" if self.state == WorkerState.STOPPED else "disconnected",
@@ -94,6 +262,7 @@ class VisionWorker:
             "frames_dropped": self.buffer.dropped_frames,
             "queue_depth": self.buffer.size, "last_received_at": None,
             "last_error_category": None, "started_at": None,
+            **processing,
         }
 
     async def stop_session(self, session_id: UUID | None = None):
@@ -108,15 +277,24 @@ class VisionWorker:
             if session_id is not None and session_id != self.session_id:
                 raise ValueError("Cannot stop a different session")
             subscriber = self.subscriber
+            processing_error = None
             try:
                 await subscriber.disconnect()
             finally:
-                self.subscriber = None
-                self.session_id = None
                 self.buffer.clear()
                 self.buffer.close()
+                try:
+                    await self._stop_processing()
+                except Exception as exc:
+                    processing_error = exc
+                self.subscriber = None
+                self.session_id = None
                 self._shutdown_event.set()
+                if hasattr(self.selector, "reset"):
+                    self.selector.reset(session_id)
             logger.info("Vision session stopped")
+            if processing_error is not None:
+                raise processing_error
 
     async def stop(self):
         start_task = self._start_task
@@ -126,17 +304,24 @@ class VisionWorker:
             if self.state == WorkerState.STOPPED:
                 return
             self.state = WorkerState.STOPPING
+            processing_error = None
             try:
                 if self.subscriber is not None:
                     await self.subscriber.disconnect()
             finally:
-                self.subscriber = None
-                self.session_id = None
                 self.buffer.clear()
                 self.buffer.close()
+                try:
+                    await self._stop_processing()
+                except Exception as exc:
+                    processing_error = exc
+                self.subscriber = None
+                self.session_id = None
                 self._shutdown_event.set()
                 self.state = WorkerState.STOPPED
             logger.info("Vision worker stopped")
+            if processing_error is not None:
+                raise processing_error
 
     async def run(self):
         await self.start()

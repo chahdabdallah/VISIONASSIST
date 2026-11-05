@@ -72,7 +72,17 @@ class VisionSettings:
     embedding_model: str
     sampling_fps: float
     max_queue_size: int
+    selection_min_sharpness: float
+    selection_min_novelty: float
+    selection_min_information: float
+    selection_max_evaluation_fps: float
+    selection_max_retained_fps: float
+    selection_refresh_seconds: float
+    selection_history_size: int
     ocr_languages: tuple[str, ...]
+    ocr_enabled: bool
+    ocr_min_confidence: float
+    ocr_model_directory: Path | None
     detection_confidence: float
     retention_hours: int
     log_level: str
@@ -107,6 +117,17 @@ class VisionSettings:
         if confidence > 1:
             raise ConfigurationError("Detection confidence cannot exceed 1")
 
+        selection_novelty = get_float(
+            "VISION_SELECTION_MIN_NOVELTY", 0.06
+        )
+        selection_information = get_float(
+            "VISION_SELECTION_MIN_INFORMATION", 0.15
+        )
+        if selection_novelty > 1 or selection_information > 1:
+            raise ConfigurationError(
+                "Selection novelty and information thresholds cannot exceed 1"
+            )
+
         log_level = os.getenv("VISION_LOG_LEVEL", "INFO").upper()
 
         if log_level not in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"):
@@ -117,6 +138,13 @@ class VisionSettings:
         if device not in ("cpu", "cuda"):
             raise ConfigurationError("Inference device must be cpu or cuda")
 
+        local_data = Path(
+            os.getenv(
+                "LOCALAPPDATA",
+                str(Path.home() / ".local" / "share"),
+            )
+        ) / "VISIONASSIST"
+
         return cls(
             database_url=database_url,
             livekit_url=livekit_url,
@@ -125,11 +153,15 @@ class VisionSettings:
                 os.getenv("VISION_MODEL_DIR", "vision/models")
             ),
             image_storage_directory=Path(
-                os.getenv("VISION_IMAGE_STORAGE_DIR", "vision/data/frames")
-            ),
+                os.getenv(
+                    "VISION_IMAGE_STORAGE_DIR",
+                    str(local_data / "frames"),
+                )
+            ).expanduser().resolve(),
             paddleocr_model=os.getenv("VISION_PADDLEOCR_MODEL", "PP-OCRv5_mobile_det"),
             yolox_checkpoint=os.getenv(
-                "VISION_YOLOX_CHECKPOINT", str(Path(os.getenv("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "VISIONASSIST" / "yolox_nano.pth")
+                "VISION_YOLOX_CHECKPOINT",
+                str(local_data / "yolox_nano.pth"),
             ),
             embedding_model=os.getenv(
                 "VISION_EMBEDDING_MODEL",
@@ -137,7 +169,30 @@ class VisionSettings:
             ),
             sampling_fps=get_float("VISION_SAMPLING_FPS", 1.0, 0.01),
             max_queue_size=get_integer("VISION_MAX_QUEUE_SIZE", 30),
+            selection_min_sharpness=get_float(
+                "VISION_SELECTION_MIN_SHARPNESS", 40.0
+            ),
+            selection_min_novelty=selection_novelty,
+            selection_min_information=selection_information,
+            selection_max_evaluation_fps=get_float(
+                "VISION_SELECTION_MAX_EVALUATION_FPS", 2.0, 0.01
+            ),
+            selection_max_retained_fps=get_float(
+                "VISION_SELECTION_MAX_RETAINED_FPS", 1.0, 0.01
+            ),
+            selection_refresh_seconds=get_float(
+                "VISION_SELECTION_REFRESH_SECONDS", 8.0, 0.01
+            ),
+            selection_history_size=get_integer(
+                "VISION_SELECTION_HISTORY_SIZE", 20
+            ),
             ocr_languages=languages,
+            ocr_enabled=os.getenv("VISION_OCR_ENABLED", "false").lower() == "true",
+            ocr_min_confidence=get_float("VISION_OCR_MIN_CONFIDENCE", 0.0),
+            ocr_model_directory=(
+                Path(os.environ["VISION_OCR_MODEL_DIR"]).expanduser().resolve()
+                if os.getenv("VISION_OCR_MODEL_DIR") else None
+            ),
             detection_confidence=confidence,
             retention_hours=get_integer("VISION_RETENTION_HOURS", 24),
             log_level=log_level,
