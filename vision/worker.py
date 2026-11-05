@@ -22,12 +22,13 @@ class WorkerState(str, Enum):
 
 class VisionWorker:
     def __init__(self, settings: VisionSettings, *, selector=None, repository=None,
-                 ocr_service=None):
+                 ocr_service=None, detector=None):
         self.settings = settings
         self.buffer = FrameBuffer(settings.max_queue_size)
         self.selector = selector
         self.repository = repository
         self.ocr_service = ocr_service
+        self.detector = detector
         self.state = WorkerState.CREATED
         self._shutdown_event = asyncio.Event()
         self._session_lock = asyncio.Lock()
@@ -40,6 +41,8 @@ class VisionWorker:
         self.frames_selected = 0
         self.frames_persisted = 0
         self.processing_failures = 0
+        self.ocr_processing_failures = 0
+        self.detection_processing_failures = 0
         self.last_processed_at = None
         self.last_processing_error_category = None
 
@@ -93,6 +96,16 @@ class VisionWorker:
             )
         return self.ocr_service
 
+    def _ensure_detector(self):
+        if self.detector is None and getattr(self.settings, "detection_enabled", False):
+            from vision.detection.object_detector import YOLOXObjectDetector
+
+            self.detector = YOLOXObjectDetector(
+                checkpoint=self.settings.yolox_checkpoint,
+                confidence=getattr(self.settings, "detection_confidence", 0.4),
+            )
+        return self.detector
+
     async def _process_frames(self):
         self.processing_state = "running"
         try:
@@ -126,23 +139,59 @@ class VisionWorker:
                             "Persisted frame scope does not match the candidate"
                         )
                     self.frames_persisted += 1
+                    repository = self._ensure_repository()
+                    set_status = getattr(repository, "set_status", None)
+                    if set_status is not None and not await asyncio.to_thread(
+                        set_status, selected.session_id, selected.frame_id, "processing"
+                    ):
+                        raise RuntimeError("Processing status persistence scope mismatch")
+
+                    failures = []
                     ocr = self._ensure_ocr()
                     if ocr is not None:
-                        items = await asyncio.to_thread(ocr.recognize, selected.image)
-                        if not await asyncio.to_thread(
-                            self._ensure_repository().add_ocr,
-                            selected.session_id, selected.frame_id, items,
-                        ):
-                            raise RuntimeError("OCR frame persistence scope mismatch")
-                    set_status = getattr(self._ensure_repository(), "set_status", None)
+                        try:
+                            items = await asyncio.to_thread(ocr.recognize, selected.image)
+                            if not await asyncio.to_thread(
+                                repository.add_ocr,
+                                selected.session_id, selected.frame_id, items,
+                            ):
+                                raise RuntimeError("OCR frame persistence scope mismatch")
+                        except Exception as exc:
+                            self.ocr_processing_failures += 1
+                            failures.append(("ocr", exc))
+                            logger.exception("OCR failed for frame %s", selected.frame_id)
+
+                    detector = self._ensure_detector()
+                    if detector is not None:
+                        try:
+                            detections = await asyncio.to_thread(
+                                detector.detect, selected.image
+                            )
+                            if not await asyncio.to_thread(
+                                repository.add_objects,
+                                selected.session_id, selected.frame_id, detections,
+                            ):
+                                raise RuntimeError("Object persistence scope mismatch")
+                        except Exception as exc:
+                            self.detection_processing_failures += 1
+                            failures.append(("detection", exc))
+                            logger.exception(
+                                "Object detection failed for frame %s", selected.frame_id
+                            )
+
                     if set_status is not None:
                         await asyncio.to_thread(
                             set_status, selected.session_id, selected.frame_id,
-                            "completed",
+                            "failed" if failures else "completed",
                         )
                     self.last_processed_at = datetime.now(timezone.utc)
-                    self.last_processing_error_category = None
-                    self.processing_state = "running"
+                    if failures:
+                        self.processing_failures += 1
+                        self.last_processing_error_category = type(failures[0][1]).__name__
+                        self.processing_state = "degraded"
+                    else:
+                        self.last_processing_error_category = None
+                        self.processing_state = "running"
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
@@ -240,6 +289,8 @@ class VisionWorker:
             "frames_selected": self.frames_selected,
             "frames_persisted": self.frames_persisted,
             "processing_failures": self.processing_failures,
+            "ocr_processing_failures": self.ocr_processing_failures,
+            "detection_processing_failures": self.detection_processing_failures,
             "last_processed_at": (
                 self.last_processed_at.isoformat()
                 if self.last_processed_at is not None else None

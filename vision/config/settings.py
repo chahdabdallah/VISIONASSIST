@@ -83,6 +83,7 @@ class VisionSettings:
     ocr_enabled: bool
     ocr_min_confidence: float
     ocr_model_directory: Path | None
+    detection_enabled: bool
     detection_confidence: float
     retention_hours: int
     log_level: str
@@ -192,6 +193,9 @@ class VisionSettings:
             ocr_model_directory=(
                 Path(os.environ["VISION_OCR_MODEL_DIR"]).expanduser().resolve()
                 if os.getenv("VISION_OCR_MODEL_DIR") else None
+            ),
+            detection_enabled=(
+                os.getenv("VISION_DETECTION_ENABLED", "false").lower() == "true"
             ),
             detection_confidence=confidence,
             retention_hours=get_integer("VISION_RETENTION_HOURS", 24),
