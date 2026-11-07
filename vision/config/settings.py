@@ -70,6 +70,11 @@ class VisionSettings:
     paddleocr_model: str
     yolox_checkpoint: str
     embedding_model: str
+    embedding_model_revision: str | None
+    embedding_model_path: Path | None
+    embedding_enabled: bool
+    embedding_device: str
+    embedding_local_files_only: bool
     sampling_fps: float
     max_queue_size: int
     selection_min_sharpness: float
@@ -139,6 +144,25 @@ class VisionSettings:
         if device not in ("cpu", "cuda"):
             raise ConfigurationError("Inference device must be cpu or cuda")
 
+        embedding_device = os.getenv("VISION_EMBEDDING_DEVICE", device).lower()
+        if embedding_device not in ("cpu", "cuda"):
+            raise ConfigurationError("Embedding device must be cpu or cuda")
+
+        embedding_enabled = os.getenv("VISION_EMBEDDING_ENABLED", "false").lower() == "true"
+        embedding_revision = os.getenv("VISION_EMBEDDING_MODEL_REVISION", "").strip() or None
+        if embedding_enabled and embedding_revision is None:
+            raise ConfigurationError(
+                "VISION_EMBEDDING_MODEL_REVISION is required when embeddings are enabled"
+            )
+
+        embedding_path_value = os.getenv("VISION_EMBEDDING_MODEL_PATH", "").strip()
+        embedding_path = (
+            Path(embedding_path_value).expanduser().resolve()
+            if embedding_path_value else None
+        )
+        if embedding_enabled and embedding_path is not None and not embedding_path.is_dir():
+            raise ConfigurationError("VISION_EMBEDDING_MODEL_PATH must be an existing directory")
+
         local_data = Path(
             os.getenv(
                 "LOCALAPPDATA",
@@ -167,6 +191,14 @@ class VisionSettings:
             embedding_model=os.getenv(
                 "VISION_EMBEDDING_MODEL",
                 "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+            ),
+            embedding_model_revision=embedding_revision,
+            embedding_model_path=embedding_path,
+            embedding_enabled=embedding_enabled,
+            embedding_device=embedding_device,
+            embedding_local_files_only=(
+                os.getenv("VISION_EMBEDDING_LOCAL_FILES_ONLY", "true").lower()
+                != "false"
             ),
             sampling_fps=get_float("VISION_SAMPLING_FPS", 1.0, 0.01),
             max_queue_size=get_integer("VISION_MAX_QUEUE_SIZE", 30),

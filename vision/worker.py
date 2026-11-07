@@ -22,13 +22,14 @@ class WorkerState(str, Enum):
 
 class VisionWorker:
     def __init__(self, settings: VisionSettings, *, selector=None, repository=None,
-                 ocr_service=None, detector=None):
+                 ocr_service=None, detector=None, embedding_service=None):
         self.settings = settings
         self.buffer = FrameBuffer(settings.max_queue_size)
         self.selector = selector
         self.repository = repository
         self.ocr_service = ocr_service
         self.detector = detector
+        self.embedding_service = embedding_service
         self.state = WorkerState.CREATED
         self._shutdown_event = asyncio.Event()
         self._session_lock = asyncio.Lock()
@@ -43,6 +44,9 @@ class VisionWorker:
         self.processing_failures = 0
         self.ocr_processing_failures = 0
         self.detection_processing_failures = 0
+        self.embedding_processing_failures = 0
+        self.embeddings_generated = 0
+        self.last_embedding_latency_ms = None
         self.last_processed_at = None
         self.last_processing_error_category = None
 
@@ -106,6 +110,23 @@ class VisionWorker:
             )
         return self.detector
 
+    def _ensure_embeddings(self):
+        if self.embedding_service is None and getattr(self.settings, "embedding_enabled", False):
+            from vision.embeddings.embedding_service import (
+                EmbeddingModelSpec,
+                SentenceTransformerEmbeddingService,
+            )
+            model_path = getattr(self.settings, "embedding_model_path", None)
+            self.embedding_service = SentenceTransformerEmbeddingService(
+                EmbeddingModelSpec(
+                    identifier=str(model_path or self.settings.embedding_model),
+                    revision=self.settings.embedding_model_revision,
+                    device=getattr(self.settings, "embedding_device", "cpu"),
+                    local_files_only=getattr(self.settings, "embedding_local_files_only", True),
+                )
+            )
+        return self.embedding_service
+
     async def _process_frames(self):
         self.processing_state = "running"
         try:
@@ -147,13 +168,16 @@ class VisionWorker:
                         raise RuntimeError("Processing status persistence scope mismatch")
 
                     failures = []
+                    embedding_failed = False
+                    ocr_items = ()
+                    detection_items = ()
                     ocr = self._ensure_ocr()
                     if ocr is not None:
                         try:
-                            items = await asyncio.to_thread(ocr.recognize, selected.image)
+                            ocr_items = await asyncio.to_thread(ocr.recognize, selected.image)
                             if not await asyncio.to_thread(
                                 repository.add_ocr,
-                                selected.session_id, selected.frame_id, items,
+                                selected.session_id, selected.frame_id, ocr_items,
                             ):
                                 raise RuntimeError("OCR frame persistence scope mismatch")
                         except Exception as exc:
@@ -164,12 +188,12 @@ class VisionWorker:
                     detector = self._ensure_detector()
                     if detector is not None:
                         try:
-                            detections = await asyncio.to_thread(
+                            detection_items = await asyncio.to_thread(
                                 detector.detect, selected.image
                             )
                             if not await asyncio.to_thread(
                                 repository.add_objects,
-                                selected.session_id, selected.frame_id, detections,
+                                selected.session_id, selected.frame_id, detection_items,
                             ):
                                 raise RuntimeError("Object persistence scope mismatch")
                         except Exception as exc:
@@ -179,15 +203,39 @@ class VisionWorker:
                                 "Object detection failed for frame %s", selected.frame_id
                             )
 
+                    # Semantic indexing is deliberately independent of frame
+                    # ingestion: an unavailable model leaves the real OCR and
+                    # detection evidence intact instead of blocking video.
+                    embeddings = self._ensure_embeddings()
+                    if embeddings is not None:
+                        try:
+                            result = await asyncio.to_thread(
+                                embeddings.index_observation,
+                                repository, selected.session_id, selected.frame_id,
+                                ocr_items, detection_items,
+                            )
+                            if result is not None:
+                                self.embeddings_generated += 1
+                                self.last_embedding_latency_ms = result.latency_ms
+                        except Exception as exc:
+                            embedding_failed = True
+                            self.embedding_processing_failures += 1
+                            self.last_processing_error_category = type(exc).__name__
+                            self.processing_state = "degraded"
+                            logger.exception(
+                                "Semantic embedding failed for frame %s", selected.frame_id
+                            )
+
                     if set_status is not None:
                         await asyncio.to_thread(
                             set_status, selected.session_id, selected.frame_id,
                             "failed" if failures else "completed",
                         )
                     self.last_processed_at = datetime.now(timezone.utc)
-                    if failures:
+                    if failures or embedding_failed:
                         self.processing_failures += 1
-                        self.last_processing_error_category = type(failures[0][1]).__name__
+                        if failures:
+                            self.last_processing_error_category = type(failures[0][1]).__name__
                         self.processing_state = "degraded"
                     else:
                         self.last_processing_error_category = None
@@ -291,6 +339,9 @@ class VisionWorker:
             "processing_failures": self.processing_failures,
             "ocr_processing_failures": self.ocr_processing_failures,
             "detection_processing_failures": self.detection_processing_failures,
+            "embedding_processing_failures": self.embedding_processing_failures,
+            "embeddings_generated": self.embeddings_generated,
+            "last_embedding_latency_ms": self.last_embedding_latency_ms,
             "last_processed_at": (
                 self.last_processed_at.isoformat()
                 if self.last_processed_at is not None else None

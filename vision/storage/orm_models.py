@@ -44,10 +44,12 @@ class VisualFrame(Base):
     information_score: Mapped[float | None] = mapped_column(Float)
     phash: Mapped[str | None] = mapped_column(String(64))
     processing_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", server_default="pending")
-    # No fixed dimension until the team's embedding model is approved.
-    # Set model identity when writing embeddings, to prevent incompatible vectors.
-    embedding: Mapped[list[float] | None] = mapped_column(Vector())
+    # The Sprint 3 multilingual model is pinned to a 384-dimensional vector
+    # space. Both identity and revision are stored to prevent cross-model
+    # comparisons after a controlled rebuild.
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(384))
     embedding_model: Mapped[str | None] = mapped_column(String(160))
+    embedding_model_revision: Mapped[str | None] = mapped_column(String(160))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
 
     ocr_regions: Mapped[list[FrameOCR]] = relationship(back_populates="frame", passive_deletes=True)

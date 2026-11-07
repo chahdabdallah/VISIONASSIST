@@ -37,7 +37,7 @@ See `vision/.env.example` for **placeholder values only**. Supply actual setting
 
 The local test used a PostgreSQL 16 instance on port **5433**, not the example's generic default port. `visionassist_test` is a standalone verification database, not the planned shared application database. Do not hardcode local addresses into source modules.
 
-The verified embedding model is `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, which produces **384-dimensional** vectors. pgvector storage schemas and API evidence identifiers require Member 3 agreement.
+The approved semantic-index model family is `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, which produces **384-dimensional** vectors. Task 1 stores only embeddings generated with an explicitly configured immutable checkpoint revision. Set `VISION_EMBEDDING_ENABLED=true`, `VISION_EMBEDDING_MODEL_REVISION` and a local cached model path before enabling it; ordinary worker startup uses local files only and does not download model weights. See `docs/vision/semantic-retrieval.md` for schema, rebuild and limitation details.
 
 OCR verification used PaddleOCR 3.2.0 with `PP-OCRv5_mobile_det` and `en_PP-OCRv5_mobile_rec` / `latin_PP-OCRv5_mobile_rec`; these are not yet wired into an implemented OCR service. YOLOX verification used **YOLOX-Nano**, not Tiny.
 

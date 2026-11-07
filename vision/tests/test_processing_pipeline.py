@@ -48,6 +48,7 @@ class RecordingRepository:
         self.statuses = []
         self.ocr = []
         self.objects = []
+        self.embeddings = []
 
     def save_selected(self, selected, received_at):
         if self.fail:
@@ -73,6 +74,10 @@ class RecordingRepository:
 
     def add_objects(self, session_id, frame_id, items):
         self.objects.extend(items)
+        return True
+
+    def set_embedding(self, session_id, frame_id, vector, **kwargs):
+        self.embeddings.append((session_id, frame_id, vector, kwargs))
         return True
 
 
@@ -229,4 +234,63 @@ async def test_detector_failure_keeps_ocr_and_marks_frame_failed(worker):
     assert not repository.objects
     assert instance.detection_processing_failures == 1
     assert instance.processing_failures == 1
+    await instance.stop()
+
+
+@pytest.mark.asyncio
+async def test_embedding_runs_after_real_metadata_persistence_without_blocking_frame(worker):
+    instance, repository = worker
+    instance.ocr_service = type("OCR", (), {
+        "recognize": lambda _, __: [OCRResult("Entrée", "entrée", .99, (1, 1, 20, 20), "fr")]
+    })()
+    instance.detector = type("Detector", (), {
+        "detect": lambda _, __: [DetectionResult("door", .88, (2, 2, 30, 30), "YOLOX-Nano COCO")]
+    })()
+
+    calls = []
+
+    class Embeddings:
+        def index_observation(self, repo, session_id, frame_id, ocr, objects):
+            calls.append((repo, session_id, frame_id, list(ocr), list(objects)))
+            return SimpleNamespace(latency_ms=4.5)
+
+    instance.embedding_service = Embeddings()
+    session_id = uuid4()
+    await instance.start()
+    await instance.start_session(session_id, "synthetic-token")
+    await instance.buffer.put(make_candidate(session_id, 7))
+    await wait_until(
+        lambda: instance.embeddings_generated == 1
+        and repository.statuses[-1][2] == "completed"
+    )
+
+    assert calls[0][1:3] == (session_id, repository.saved[0][0].frame_id)
+    assert calls[0][3][0].text == "Entrée"
+    assert calls[0][4][0].label == "door"
+    assert instance.get_health()["last_embedding_latency_ms"] == 4.5
+    assert repository.statuses[-1][2] == "completed"
+    await instance.stop()
+
+
+@pytest.mark.asyncio
+async def test_embedding_failure_preserves_processed_evidence(worker):
+    instance, repository = worker
+    instance.ocr_service = type("OCR", (), {
+        "recognize": lambda _, __: [OCRResult("EXIT", "exit", .99, (1, 1, 20, 20), "en")]
+    })()
+    instance.embedding_service = type("Embeddings", (), {
+        "index_observation": lambda *_: (_ for _ in ()).throw(RuntimeError("model unavailable"))
+    })()
+    session_id = uuid4()
+    await instance.start()
+    await instance.start_session(session_id, "synthetic-token")
+    await instance.buffer.put(make_candidate(session_id, 8))
+    await wait_until(
+        lambda: instance.embedding_processing_failures == 1
+        and repository.statuses[-1][2] == "completed"
+    )
+
+    assert repository.ocr[0].text == "EXIT"
+    assert repository.statuses[-1][2] == "completed"
+    assert instance.get_health()["processing_state"] == "degraded"
     await instance.stop()

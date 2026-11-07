@@ -38,6 +38,8 @@ def test_configuration_loads(valid_environment):
     assert settings.selection_min_information == 0.15
     assert settings.image_storage_directory.is_absolute()
     assert settings.image_storage_directory.name == "frames"
+    assert settings.embedding_enabled is False
+    assert settings.embedding_local_files_only is True
 
 
 def test_missing_database_url(valid_environment):
@@ -101,6 +103,24 @@ def test_invalid_log_level(valid_environment):
 
     with pytest.raises(ConfigurationError):
         VisionSettings.from_env()
+
+
+def test_enabled_embeddings_require_frozen_revision(valid_environment):
+    valid_environment.setenv("VISION_EMBEDDING_ENABLED", "true")
+
+    with pytest.raises(ConfigurationError, match="MODEL_REVISION"):
+        VisionSettings.from_env()
+
+
+def test_embedding_configuration_uses_local_cache_by_default(valid_environment):
+    valid_environment.setenv("VISION_EMBEDDING_ENABLED", "true")
+    valid_environment.setenv("VISION_EMBEDDING_MODEL_REVISION", "pinned-test-revision")
+
+    settings = VisionSettings.from_env()
+
+    assert settings.embedding_enabled is True
+    assert settings.embedding_model_revision == "pinned-test-revision"
+    assert settings.embedding_local_files_only is True
 
 
 def test_missing_worker_identity(valid_environment):
