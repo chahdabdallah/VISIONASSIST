@@ -11,6 +11,8 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
+    JSON,
+    Float,
     String,
     Text,
     UniqueConstraint,
@@ -76,6 +78,12 @@ class Question(UUIDPrimaryKeyMixin, UTCTimestampMixin, Base):
         DateTime(timezone=True), nullable=False, default=utc_now,
     )
     transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
+    transcription_metadata: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True,
+    )
+    retrieval_metadata: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True,
+    )
 
     input_audio_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
     input_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -151,4 +159,9 @@ class QuestionEvidence(UUIDPrimaryKeyMixin, UTCTimestampMixin, Base):
         ForeignKey("visual_frames.frame_id", ondelete="CASCADE"),
         nullable=False,
         index=True,
+    )
+    retrieval_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    similarity_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    image_sha256: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
     )

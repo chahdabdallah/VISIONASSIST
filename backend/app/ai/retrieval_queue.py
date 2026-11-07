@@ -1,0 +1,105 @@
+"""Persisted retrieval-stage coordination; no search algorithms."""
+
+from dataclasses import dataclass
+import uuid
+
+from sqlalchemy import select
+
+from backend.app.ai.evidence_orchestrator import EvidenceOrchestrator
+from backend.app.ai.evidence_persistence import persist_selection
+from backend.app.ai.question_intent import interpret_question
+from backend.app.ai.retrieval_jobs import claim_retrieval
+from backend.app.models.questions import Question
+from backend.app.services.question_jobs import QuestionJobError
+from backend.app.services.question_recovery import reconcile_question
+from database.base import utc_now
+
+
+@dataclass(frozen=True)
+class RetrievalJob:
+    question_id: uuid.UUID
+    session_id: uuid.UUID
+    worker_id: uuid.UUID
+    intent: object
+
+
+class RetrievalQueue:
+    def __init__(self, session_factory, adapter, *, minimum_score):
+        self.session_factory = session_factory
+        self.worker_id = uuid.uuid4()
+        self.orchestrator = EvidenceOrchestrator(
+            adapter, minimum_score=minimum_score,
+        )
+
+    def prepare(self):
+        with self.session_factory() as db:
+            ids = list(db.scalars(
+                select(Question.id)
+                .where(
+                    Question.status == "retrieving",
+                    Question.lease_owner.is_(None),
+                    Question.deadline_at > utc_now(),
+                )
+                .order_by(Question.created_at, Question.id)
+                .limit(20)
+            ))
+            db.commit()
+
+        for question_id in ids:
+            with self.session_factory() as db:
+                question = claim_retrieval(db, question_id, self.worker_id)
+                if question is None:
+                    db.commit()
+                    continue
+                intent = interpret_question(
+                    question.transcript,
+                    question.language,
+                    question.created_at,
+                )
+                job = RetrievalJob(
+                    question.id, question.session_id, self.worker_id, intent,
+                )
+                db.commit()
+                return job
+        return None
+
+    def reject_changed_result(self, job):
+        with self.session_factory() as db:
+            question = reconcile_question(db, job.question_id)
+            if (
+                question is not None
+                and question.status == "retrieving"
+                and question.lease_owner == job.worker_id
+            ):
+                question.status = "failed"
+                question.state_changed_at = utc_now()
+                question.last_error_code = "EVIDENCE_CHANGED"
+                question.last_error_message = (
+                    "Visual evidence changed or became unavailable."
+                )
+                question.lease_owner = None
+                question.lease_expires_at = None
+                metadata = dict(question.retrieval_metadata or {})
+                metadata["outcome"] = "unavailable"
+                question.retrieval_metadata = metadata
+            db.commit()
+
+    async def run_once(self):
+        job = self.prepare()
+        if job is None:
+            return False
+
+        selection = await self.orchestrator.select(job.session_id, job.intent)
+        try:
+            with self.session_factory() as db:
+                persist_selection(
+                    db,
+                    question_id=job.question_id,
+                    worker_id=job.worker_id,
+                    intent=job.intent,
+                    selection=selection,
+                )
+                db.commit()
+        except QuestionJobError:
+            self.reject_changed_result(job)
+        return True

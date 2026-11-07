@@ -83,5 +83,9 @@ def question_evidence_ids(db, *, question_id, user_id):
             VisualFrame.session_id == Question.session_id,
             VisualFrame.processing_status == "completed",
         )
-        .order_by(QuestionEvidence.created_at, QuestionEvidence.id)
+        .order_by(
+            QuestionEvidence.retrieval_rank.asc().nulls_last(),
+            QuestionEvidence.created_at,
+            QuestionEvidence.id,
+        )
     ))

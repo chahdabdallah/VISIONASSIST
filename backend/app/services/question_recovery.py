@@ -50,6 +50,16 @@ def reconcile_question(db, question_id):
     ):
         question.status = "failed"
         failure = ("INPUT_EXPIRED", "The question audio is no longer available.")
+    # A completed speech worker intentionally releases the lease before the
+    # retrieval worker claims its persisted handoff.  It is not an interrupted
+    # job and must remain eligible for exactly one retrieval claim.
+    elif (
+        question.status == "retrieving"
+        and (question.retrieval_metadata or {}).get("handoff") == "pending"
+        and question.lease_owner is None
+        and question.lease_expires_at is None
+    ):
+        pass
     elif question.status != "queued" and (
         question.lease_owner is None
         or question.lease_expires_at is None
