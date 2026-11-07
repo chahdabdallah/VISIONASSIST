@@ -1,5 +1,7 @@
 import 'dart:async'; // Provides unawaited for asynchronous event cleanup.
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+
 import 'package:livekit_client/livekit_client.dart'; // Provides LiveKit rooms, tracks, and events.
 import 'package:permission_handler/permission_handler.dart'; // Handles camera permissions.
 
@@ -58,15 +60,61 @@ class LiveKitStreamingService {
     _notifyStateChanged(); // Updates the Flutter screen.
   }
 
-  void _handleReconnected(Room room) {
-    // Handles successful LiveKit reconnection.
-    if (!identical(_room, room)) {
-      return; // Ignores events from an old session.
+  Future<void> _handleReconnected(Room room) async {
+    if (!identical(_room, room) || _stopRequested) {
+      return;
     }
 
-    status = StreamingStatus.connected; // Restores Connected.
-    errorMessage = null; // Clears any previous error.
-    _notifyStateChanged(); // Refreshes the screen and camera track.
+    // The room has reconnected, but the camera may still be missing.
+    status = StreamingStatus.reconnecting;
+    errorMessage = null;
+    _notifyStateChanged();
+
+    try {
+      final participant = room.localParticipant;
+
+      if (participant == null) {
+        throw StateError('Camera participant is unavailable.');
+      }
+
+      // LiveKit normally restores tracks automatically.
+      // Only recover the camera if its publication is missing.
+      if (participant.getTrackPublicationBySource(TrackSource.camera) == null) {
+        await participant.setCameraEnabled(
+          true,
+          cameraCaptureOptions: const CameraCaptureOptions(
+            cameraPosition: CameraPosition.back,
+          ),
+        );
+      }
+
+      if (!identical(_room, room) || _stopRequested) {
+        return;
+      }
+
+      if (cameraTrack == null) {
+        throw StateError('Camera track was not restored after reconnection.');
+      }
+
+      status = StreamingStatus.connected;
+      errorMessage = null;
+      _notifyStateChanged();
+    } catch (error) {
+      if (!identical(_room, room) || _stopRequested) {
+        return;
+      }
+
+      // Release a session that cannot restore its camera.
+      try {
+        await _cleanup();
+      } catch (_) {
+        // Preserve the camera restoration error.
+      }
+
+      status = StreamingStatus.failed;
+      errorMessage = 'Camera recovery failed. Please start the camera again.';
+      _notifyStateChanged();
+    }
   }
 
   Future<void> _handleUnexpectedDisconnect(Room room) async {
@@ -137,7 +185,7 @@ class LiveKitStreamingService {
           _handleReconnecting(room); // Handles signaling reconnection.
         })
         ..on<RoomReconnectedEvent>((_) {
-          _handleReconnected(room); // Handles restored connectivity.
+          unawaited(_handleReconnected(room)); // Handles restored connectivity.
         })
         ..on<LocalTrackPublishedEvent>((_) {
           if (identical(_room, room)) {
@@ -187,8 +235,17 @@ class LiveKitStreamingService {
       status = StreamingStatus.connected; // Reports successful streaming.
       errorMessage = null; // Clears errors.
       _notifyStateChanged(); // Displays the camera preview.
-    } catch (error) {
-      // Handles connection, permission, and publication failures.
+    } catch (error, stackTrace) {
+      // Record the actual startup failure for local debugging.
+      final safeError = error.toString().replaceAll(
+        RegExp(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'),
+        '[REDACTED_TOKEN]',
+      );
+
+      if (kDebugMode) {
+        debugPrint('VISIONASSIST_STREAM_ERROR: ${error.runtimeType}: $safeError');
+        debugPrint('VISIONASSIST_STREAM_STACK: $stackTrace');
+      }
       try {
         await _cleanup(); // Releases any partially opened room.
       } catch (_) {

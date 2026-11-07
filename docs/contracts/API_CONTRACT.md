@@ -9,31 +9,25 @@
 
 ### Sprint 1 Implementation Status
 
-This document defines the planned shared API interfaces. Not every endpoint described below has been implemented.
+Updated 2026-11-05. Contract approval remains a team decision; this status
+records code availability, not formal acceptance.
 
-**Implemented in the Sprint 1 backend:**
+Implemented public routes include health, login, owner-scoped session lookup,
+session creation with camera credentials, viewer credentials, observed session
+status, and coordinated session stop. `backend/app/api/sessions.py` is the only
+mounted session lifecycle/token router. Creation dispatches the configured
+private worker adapter; no separate public worker-start call is required.
+See `backend/README.md` for `WORKER_COMMAND` configuration.
 
-- `GET /health` — backend health check.
-- `POST /api/v1/auth/login` — development authentication.
-- `GET /api/v1/sessions/{session_id}` — authenticated, owner-scoped session lookup.
+Session-data deletion (`DELETE /api/v1/sessions/{id}`) and remaining later-sprint
+interfaces must not be assumed available from this contract alone. Audio-upload
+implementation and its limits are documented separately.
 
-**Defined by this contract but not yet implemented:**
-
-- `POST /api/v1/sessions` — authorized session creation and publisher credentials.
-- `POST /api/v1/sessions/{id}/stop` — coordinated session termination.
-- `GET /api/v1/sessions/{id}/status` — aggregated component status.
-- `DELETE /api/v1/sessions/{id}` — authorized session-data deletion.
-- `POST /api/v1/sessions/{id}/viewer-token` — authorized dashboard viewer credentials.
-
-Other documented endpoints remain subject to implementation and verification in their assigned tasks.
-
-Member 3's development-only LiveKit token helper is not a public HTTP endpoint and does not replace the planned session/token APIs.
-
-The React dashboard's TypeScript types describe the planned contract; they do not establish that the corresponding backend endpoints are available.
-
-**Integration status:** The combined Sprint 1 branch contains the independent Flutter publisher, Python vision subscriber, React dashboard foundation and FastAPI foundation. Complete backend-coordinated live streaming remains unverified.
-
-The pending interfaces must be implemented and tested before the complete end-to-end streaming acceptance requirements can be considered satisfied. Their deferral requires explicit team agreement.
+The 2026-11-04 integration report records real Android, React and Python results.
+Complete simultaneous reception, shutdown and Docker Compose acceptance remain
+pending. The 2026-11-05 routing fix requires fresh live verification; earlier
+results do not certify the changed checkout. See
+`docs/testing/sprint1-completion-checklist.md` for current evidence and blockers.
 
 ---
 

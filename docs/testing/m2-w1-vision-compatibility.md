@@ -87,3 +87,12 @@ the same clean environment and passed.
 
 The real LiveKit streaming integration and shared application database
 integration remain dependent on the approved cross-member contracts.
+
+## Current follow-up status - 2026-11-05
+
+The clean-environment results above supersede the earlier pending clean-install
+notes. Upstream package and model license declarations are now recorded in
+[sprint1-vision-license-inventory.md](sprint1-vision-license-inventory.md).
+YOLOX weight-specific terms, actual artifact license archiving, peak model RAM
+and cross-member approvals remain open. See the completion checklist for the
+current live-integration status; earlier pending statements are historical.

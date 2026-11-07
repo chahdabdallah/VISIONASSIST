@@ -82,6 +82,11 @@ The PostgreSQL rollback integration test requires `TEST_DATABASE_URL` pointing
 to a dedicated test database; otherwise it is skipped. Do not point tests
 at a database containing valuable data.
 
+For private adapter subprocess checks, set WORKER_TEST_PYTHON to an existing
+Python environment containing the worker dependencies. The default is the
+historical LOCALAPPDATA/VISIONASSIST/worker-venv location; the override avoids
+requiring a duplicate environment installation.
+
 ## Current Sprint 1 functionality
 
 The backend currently implements:
@@ -97,9 +102,47 @@ The backend currently implements:
 Member 2's vision worker and multimedia persistence use the shared
 database foundation.
 
-The complete session lifecycle, production LiveKit credential delivery,
-trusted worker coordination, real-device streaming and AI question-answering
-endpoints are not yet implemented in the Sprint 1 backend.
+The public API also includes authenticated session creation, viewer credentials,
+observed component status, and coordinated session termination. The single
+implementation is `backend/app/api/sessions.py`. Legacy development routers
+are not mounted; there is no separate public `/worker/start` step.
+
+### Run the coordinated vision worker
+
+Use the existing environment containing `backend/requirements-worker.txt`
+dependencies. From the repository root, set the adapter command before starting
+FastAPI (the absolute interpreter path avoids shell and PATH ambiguity):
+
+```powershell
+$workerPython = (Resolve-Path '.venv/Scripts/python.exe').Path
+$env:WORKER_COMMAND = ConvertTo-Json -Compress -InputObject @($workerPython, '-m', 'backend.app.services.vision_worker_adapter')
+.venv/Scripts/python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+Configure `AUTH_JWT_SECRET`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`,
+`LIVEKIT_API_SECRET` and `DATABASE_URL` privately. Use one backend process and
+omit `--reload` for streaming verification. Without `WORKER_COMMAND`, health and
+authentication remain available, but session creation returns 503 rather than
+claiming that a worker started. Worker launch or protocol failures fail creation.
+LiveKit connection proceeds asynchronously; use session status to detect
+connection failure. A successful create response does not prove video reception.
+
+`POST /api/v1/sessions` persists the selected language, dispatches the worker,
+and returns a camera-only publisher token. Give that token to the phone;
+React obtains its own subscribe-only token using the authenticated viewer API.
+The backend observes fresh camera reception before marking a session active.
+Stopping blocks new credentials and requests both worker and LiveKit-room
+cleanup. The initial response may be `stopping`; poll status until `stopped`.
+Missing cleanup acknowledgments must never be treated as successful teardown.
+
+Older local LAN launchers may still call the retired `/worker/start`
+route. Configure `WORKER_COMMAND` in its backend process and remove that
+separate request when adapting the launcher. Do not start a second coordinator.
+
+Implementation and unit tests do not establish physical-device acceptance.
+The current checklist and remaining live checks are recorded in
+`docs/testing/sprint1-completion-checklist.md`. Voice-question ingestion exists,
+but the complete public AI-answering pipeline remains later-sprint work.
 
 ## Shared ORM mixins
 

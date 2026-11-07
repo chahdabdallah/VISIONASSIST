@@ -3,7 +3,9 @@
 Only run against an explicitly named isolated test DB; never production.
 """
 import os
+import asyncio
 from datetime import datetime, timezone, timedelta
+from types import SimpleNamespace
 from uuid import uuid4
 
 import numpy as np
@@ -69,6 +71,122 @@ def test_postgresql_schema_and_repository(tmp_path):
     finally:
         with sf() as db:
             db.query(Session).filter(Session.id.in_([s1, s2])).delete(synchronize_session=False)
+            db.query(User).filter(User.id == user_id).delete()
+            db.commit()
+        engine.dispose()
+
+
+def test_worker_pipeline_persists_selected_frame(tmp_path, monkeypatch):
+    url = os.environ.get("TEST_DATABASE_URL", "")
+    if not url:
+        pytest.skip("Provide TEST_DATABASE_URL for an isolated PostgreSQL test database")
+    from sqlalchemy.engine import make_url
+    parsed = make_url(url)
+    if parsed.drivername != "postgresql+psycopg" or "test" not in (
+        parsed.database or ""
+    ).lower():
+        pytest.fail("TEST_DATABASE_URL must target an isolated psycopg test database")
+
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import sessionmaker
+    from backend.app.models.identity import User, Session
+    from vision.selection.frame_selector import QualityFrameSelector
+    from vision.storage.image_store import ImageStore
+    from vision.storage.models import FrameCandidate
+    from vision.storage.orm_models import VisualFrame
+    from vision.storage.repository import PostgreSQLFrameRepository
+    from vision.worker import VisionWorker
+
+    class FakeSubscriber:
+        def __init__(self, session_id, buffer, server_url, participant_identity,
+                     room_name, frame_rate_limit):
+            self.session_id = session_id
+            self.buffer = buffer
+
+        async def connect(self, token):
+            pass
+
+        async def disconnect(self):
+            pass
+
+        def get_health(self):
+            return {
+                "connection_state": "connected",
+                "session_id": str(self.session_id),
+                "room_name": f"visionassist_{self.session_id}",
+            }
+
+    monkeypatch.setattr("vision.worker.LiveKitSubscriber", FakeSubscriber)
+    engine = create_engine(url, hide_parameters=True)
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    user_id, session_id = uuid4(), uuid4()
+    with factory() as db:
+        db.add(User(
+            id=user_id,
+            email=f"pipeline-{user_id}@example.invalid",
+            password_hash="synthetic-only",
+        ))
+        db.flush()
+        db.add(Session(
+            id=session_id,
+            user_id=user_id,
+            status="active",
+            room_name=f"visionassist_{session_id}",
+        ))
+        db.commit()
+
+    store = ImageStore(tmp_path / "pipeline-frames")
+    repository = PostgreSQLFrameRepository(store, factory)
+    settings = SimpleNamespace(
+        max_queue_size=3,
+        livekit_url="ws://localhost:7880",
+        sampling_fps=1.0,
+    )
+    worker = VisionWorker(
+        settings,
+        selector=QualityFrameSelector(),
+        repository=repository,
+    )
+
+    async def scenario():
+        await worker.start()
+        try:
+            await worker.start_session(session_id, "synthetic-token")
+            image = np.random.default_rng(42).integers(
+                0, 256, (72, 96, 3), dtype=np.uint8
+            )
+            received_at = datetime.now(timezone.utc)
+            await worker.buffer.put(FrameCandidate(
+                session_id=session_id,
+                received_at=received_at,
+                image=image,
+                width=96,
+                height=72,
+                source_participant=f"camera_{session_id}",
+                track_sid="camera-track",
+            ))
+            async with asyncio.timeout(5):
+                while worker.frames_persisted != 1:
+                    await asyncio.sleep(0.01)
+        finally:
+            await worker.stop()
+
+    try:
+        asyncio.run(scenario())
+        frames = repository.list_frames(session_id)
+        assert len(frames) == 1
+        assert store.exists(frames[0].frame_id)
+        with factory() as db:
+            row = db.scalar(select(VisualFrame).where(
+                VisualFrame.frame_id == frames[0].frame_id
+            ))
+            assert row.sharpness_score is not None
+            assert row.novelty_score == 1
+            assert row.information_score is not None
+    finally:
+        repository.delete_session_frames(session_id)
+        with factory() as db:
+            db.query(Session).filter(Session.id == session_id).delete()
             db.query(User).filter(User.id == user_id).delete()
             db.commit()
         engine.dispose()

@@ -4,7 +4,7 @@
 
 ## Local setup
 
-From `dashboard/` install `livekit-client@^2` using `npm install 'livekit-client@^2' --save` once. This updates `package.json` and `package-lock.json`, which must both be included in the reviewed PR. Start FastAPI on `127.0.0.1:8000`, LiveKit on port 7880, and run `npm run dev` to start Vite's proxied API frontend at `http://localhost:5173`.
+From `dashboard/`, use `npm ci` to install the committed lockfile; the LiveKit client is already declared. Configure the backend private worker command as documented in `backend/README.md` before creating a session. Start FastAPI on `127.0.0.1:8000`, LiveKit on port 7880, and run `npm run dev` to start Vite's proxied API frontend at `http://localhost:5173`.
 
 If `dashboard/.env` defines `VITE_API_BASE_URL`, it must be the dashboard origin (e.g. `http://localhost:5173`) for the Vite development proxy. Do not put passwords or signing secrets in `.env`, `.env.local` or any `VITE_` variable.
 
@@ -25,5 +25,5 @@ No fake video is shown and there is no viewer-side publication of microphone/cam
 - The frontend *does not* create sessions or start the Python worker; those are Package 1 and Package 3 responsibilities.
 - Vite proxy is development-only. Production needs a same-origin `/api/v1` reverse proxy or explicit backend CORS approval.
 - You cannot use the old manually generated camera token in place of backend login. Viewer token issuance checks session ownership, so the UUID must exist in the backend database.
-- The current backend stop request marks `stopping`; it will not fully clean up the worker until Package 3.
+- The coordinated backend requests worker and LiveKit-room cleanup. Poll status after stopping; only `stopped` confirms both acknowledgments. Live teardown verification is still pending.
 - No browser integration test against physical LiveKit/phone has been run by this patch author. The newly added Vitest tests mock LiveKit and check only API/interaction behavior.

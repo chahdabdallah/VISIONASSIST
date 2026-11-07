@@ -1,6 +1,10 @@
 # VISIONASSIST — Vision Processing Foundation (Member 2)
 
-This folder contains the **Sprint 1 foundation**, not production OCR, detection, video streaming, retrieval or database service implementations. Those services are separate sprint tasks. Unimplemented services must raise explicit not-ready errors rather than simulate success.
+This folder contains the **Sprint 1 vision foundation** plus implemented
+LiveKit ingestion, quality/novelty frame selection and transactional selected-
+frame persistence. OCR, object detection, embeddings and retrieval remain
+separate services and must raise explicit not-ready errors rather than simulate
+success.
 
 ## Verified development platform
 
@@ -43,8 +47,14 @@ OCR verification used PaddleOCR 3.2.0 with `PP-OCRv5_mobile_det` and `en_PP-OCRv
 - `storage/models.py`, `interfaces.py`: internal frame, OCR, detection, storage and retrieval contracts.
 - `ingestion/frame_buffer.py`: bounded async queue and drop-oldest behavior.
 - `ingestion/livekit_subscriber.py`: future LiveKit track subscriber contract, not a connected production subscriber.
-- `selection/`, `enhancement/`, `ocr/`, `detection/`, `embeddings/`, `retrieval/`, `storage/repository.py`: independent service placeholders for later sprints.
-- `worker.py`: worker startup/shutdown state skeleton; it does not yet run a real processing pipeline.
+- `selection/frame_selector.py`: deterministic sharpness, entropy and scene-
+  novelty selection with duplicate suppression scoped to each session.
+- `storage/repository.py` and `storage/image_store.py`: transactional metadata
+  and JPEG persistence with compensation on database failure.
+- `enhancement/`, `ocr/`, `detection/`, `embeddings/` and `retrieval/`: independent
+  service placeholders for later work.
+- `worker.py`: bounded ingestion plus an asynchronous selection/persistence
+  consumer with truthful evaluated/selected/persisted health counters.
 - `tests/`: unit tests and separately invoked manual smoke scripts.
 
 Details: `docs/vision/architecture.md` and `docs/testing/m2-w1-vision-compatibility.md`.
@@ -59,7 +69,10 @@ Details: `docs/vision/architecture.md` and `docs/testing/m2-w1-vision-compatibil
 
 `smoke_database.py` prompts for an authorized PostgreSQL password; inspect its user, host, port and database before running. It was tested against localhost port 5433. Do not put credentials into tests or Git.
 
-Performance timings and inference evidence are recorded in the compatibility report; they are single-device demonstrations, not production service-level guarantees. LiveKit room connection and actual camera frames remain unverified.
+Performance timings and inference evidence are recorded in the compatibility
+report; they are single-device demonstrations, not production service-level
+guarantees. LiveKit room connection and actual Android camera frames were
+verified on 2026-11-05. See the Sprint 1 live-stream verification report.
 
 ## Source control
 

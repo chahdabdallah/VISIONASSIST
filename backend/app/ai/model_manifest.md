@@ -157,3 +157,19 @@ the station location was visually established. French clear-speech STT
 also matched the accented target sentence. Earlier fast/unclear speech
 failures and other grounding failures remain relevant limitations.
 See the testing report for measured results.
+
+## Input validation update - 2026-11-05
+
+The trusted local helper now accepts decoded PNG/JPEG images only, up to 10 MiB,
+2048 pixels per edge and 2097152 total pixels. It checks dimensions and decodes
+the image before speech/model inference, then sends the same validated bytes
+to the VLM. These are conservative helper input limits, not a claim that the
+selected model performs well at every accepted resolution. PyAV is already
+pinned in requirements-ai-tested.txt; no new dependency is introduced.
+
+Run the input, CLI and output checks in the existing pinned AI environment:
+
+    python -m unittest backend.tests.check_ai_inputs backend.tests.check_ai_output backend.tests.check_ai_smoke_cli -v
+
+Image limit/decoding tests do not validate model grounding or memory capacity.
+The whole-runtime resource and live acceptance gates remain open.

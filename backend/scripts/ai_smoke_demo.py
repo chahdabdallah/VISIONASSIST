@@ -9,6 +9,8 @@ import urllib.request
 import wave
 from pathlib import Path
 
+from backend.scripts.ai_inputs import read_demo_image
+
 import numpy as np
 from faster_whisper import WhisperModel
 from faster_whisper.audio import decode_audio
@@ -57,6 +59,11 @@ def main():
             raise SystemExit(f"Input file not found: {path}")
         if path.stat().st_size > 10 * 1024 * 1024:
             raise SystemExit("Input file exceeds the 10 MiB demo limit.")
+
+    try:
+        image_bytes = read_demo_image(args.image)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
 
     models = Path(os.environ["USERPROFILE"]) / "Desktop" / "VISIONASSIST-ai-models"
     outputs = models / "demo-output"
@@ -136,7 +143,7 @@ def main():
             "required": ["evidence", "uncertainty"],
             "additionalProperties": False,
         },
-        "images": [base64.b64encode(args.image.read_bytes()).decode("ascii")],
+        "images": [base64.b64encode(image_bytes).decode("ascii")],
         "stream": False,
         "keep_alive": "15m",
         "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 180},

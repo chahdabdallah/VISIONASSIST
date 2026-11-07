@@ -33,6 +33,7 @@ psycopg[binary]==3.3.6
 SQLAlchemy==2.1.6
 pgvector==0.5.1
 alembic==1.20.1
+python-dotenv==1.2.4
 
 # Testing
 pytest==8.4.2

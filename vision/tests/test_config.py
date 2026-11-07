@@ -33,6 +33,11 @@ def test_configuration_loads(valid_environment):
     assert settings.worker_identity == "test-worker"
     assert settings.max_queue_size == 30
     assert settings.inference_device == "cpu"
+    assert settings.selection_min_sharpness == 40.0
+    assert settings.selection_min_novelty == 0.06
+    assert settings.selection_min_information == 0.15
+    assert settings.image_storage_directory.is_absolute()
+    assert settings.image_storage_directory.name == "frames"
 
 
 def test_missing_database_url(valid_environment):
@@ -111,5 +116,19 @@ def test_invalid_database_port(valid_environment):
         "postgresql://user:pass@localhost:invalid/db",
     )
 
+    with pytest.raises(ConfigurationError):
+        VisionSettings.from_env()
+
+
+@pytest.mark.parametrize(
+    "name,value",
+    [
+        ("VISION_SELECTION_MIN_SHARPNESS", "-1"),
+        ("VISION_SELECTION_MIN_NOVELTY", "1.1"),
+        ("VISION_SELECTION_MIN_INFORMATION", "1.1"),
+    ],
+)
+def test_invalid_selection_thresholds(valid_environment, name, value):
+    valid_environment.setenv(name, value)
     with pytest.raises(ConfigurationError):
         VisionSettings.from_env()

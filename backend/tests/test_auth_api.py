@@ -207,8 +207,58 @@ def test_login_does_not_log_password_or_token(auth_client, caplog):
     assert password not in caplog.text
     assert token not in caplog.text
 
+@pytest.fixture
+def livekit_auth_client(monkeypatch, request):
+    """Real PostgreSQL auth, with deterministic private media adapters."""
+    from backend.app.core.config import get_settings
+    from backend.app.services.livekit_admin import get_room_admin
+    from backend.app.services.session_runtime import (
+        UnconfiguredObserver, get_runtime_observer,
+    )
+    from backend.app.services.worker_coordinator import get_worker_coordinator
+    from backend.app.services.worker_protocol import WorkerReply
+
+    monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
+    monkeypatch.setenv(
+        "LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890",
+    )
+    get_settings.cache_clear()
+
+    class Coordinator:
+        def start(self, command):
+            return WorkerReply(
+                request_id=command.request_id,
+                session_id=command.session_id,
+                state="ready",
+            )
+
+        def stop(self, session_id):
+            return WorkerReply(
+                request_id=uuid.uuid4(), session_id=session_id,
+                state="stopped", cleanup_complete=True,
+            )
+
+    # Configure dependencies before TestClient starts and caches settings.
+    overrides = {
+        get_worker_coordinator: lambda: Coordinator(),
+        get_room_admin: lambda: None,
+        get_runtime_observer: lambda: UnconfiguredObserver(),
+    }
+    previous = dict(app.dependency_overrides)
+    app.dependency_overrides.update(overrides)
+    try:
+        yield request.getfixturevalue("auth_client")
+    finally:
+        for dependency in overrides:
+            if dependency in previous:
+                app.dependency_overrides[dependency] = previous[dependency]
+            else:
+                app.dependency_overrides.pop(dependency, None)
+        get_settings.cache_clear()
+
+
 # Targeted Sprint 1 integration tests: viewer tokens only.
-def test_viewer_token_is_subscriber_only(auth_client, monkeypatch):
+def test_viewer_token_is_subscriber_only(livekit_auth_client, monkeypatch):
     import jwt
     monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
     monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
@@ -216,7 +266,7 @@ def test_viewer_token_is_subscriber_only(auth_client, monkeypatch):
     get_settings.cache_clear()
     try:
         token = create_access_token(USER_ID)
-        response = auth_client.post(
+        response = livekit_auth_client.post(
             f"/api/v1/sessions/{SESSION_ID}/viewer-token",
             headers={"Authorization": f"Bearer {token}"},
         )
@@ -240,31 +290,31 @@ def test_viewer_token_is_subscriber_only(auth_client, monkeypatch):
         get_settings.cache_clear()
 
 
-def test_viewer_token_other_user_hidden(auth_client, monkeypatch):
+def test_viewer_token_other_user_hidden(livekit_auth_client, monkeypatch):
     monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
     monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
     token = create_access_token(OTHER_USER_ID)
-    response = auth_client.post(
+    response = livekit_auth_client.post(
         f"/api/v1/sessions/{SESSION_ID}/viewer-token",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 404
 
 
-def test_viewer_token_requires_login(auth_client):
-    response = auth_client.post(f"/api/v1/sessions/{SESSION_ID}/viewer-token")
+def test_viewer_token_requires_login(livekit_auth_client):
+    response = livekit_auth_client.post(f"/api/v1/sessions/{SESSION_ID}/viewer-token")
     assert response.status_code == 401
 
 
 # Targeted session creation/lifecycle tests. Existing viewer-token tests are preserved.
-def test_lifecycle_create_session_scoped_camera_token(auth_client, monkeypatch):
+def test_lifecycle_create_session_scoped_camera_token(livekit_auth_client, monkeypatch):
     import jwt
     monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
     monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
     from backend.app.core.config import get_settings
     get_settings.cache_clear()
     token = create_access_token(USER_ID)
-    response = auth_client.post("/api/v1/sessions", json={"language": "fr"}, headers={"Authorization": f"Bearer {token}"})
+    response = livekit_auth_client.post("/api/v1/sessions", json={"language": "fr"}, headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 201, response.text
     body = response.json()
     session_id = uuid.UUID(body["session_id"])
@@ -281,37 +331,37 @@ def test_lifecycle_create_session_scoped_camera_token(auth_client, monkeypatch):
     get_settings.cache_clear()
 
 
-def test_lifecycle_requires_auth_and_valid_language(auth_client, monkeypatch):
+def test_lifecycle_requires_auth_and_valid_language(livekit_auth_client, monkeypatch):
     monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
     monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
-    assert auth_client.post("/api/v1/sessions", json={"language": "en"}).status_code == 401
+    assert livekit_auth_client.post("/api/v1/sessions", json={"language": "en"}).status_code == 401
     token = create_access_token(USER_ID)
-    response = auth_client.post("/api/v1/sessions", json={"language": "de"}, headers={"Authorization": f"Bearer {token}"})
+    response = livekit_auth_client.post("/api/v1/sessions", json={"language": "de"}, headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 422
 
 
-def test_lifecycle_stop_owner_and_no_fake_health(auth_client):
+def test_lifecycle_stop_owner_and_no_fake_health(livekit_auth_client):
     owner = {"Authorization": f"Bearer {create_access_token(USER_ID)}"}
     other = {"Authorization": f"Bearer {create_access_token(OTHER_USER_ID)}"}
     endpoint = f"/api/v1/sessions/{SESSION_ID}/stop"
-    assert auth_client.post(endpoint).status_code == 401
-    assert auth_client.post(endpoint, headers=other).status_code == 404
-    result = auth_client.post(endpoint, headers=owner)
+    assert livekit_auth_client.post(endpoint).status_code == 401
+    assert livekit_auth_client.post(endpoint, headers=other).status_code == 404
+    result = livekit_auth_client.post(endpoint, headers=owner)
     assert result.status_code == 200 and result.json()["status"] == "stopping"
-    assert auth_client.post(endpoint, headers=owner).json()["status"] == "stopping"
-    status_result = auth_client.get(f"/api/v1/sessions/{SESSION_ID}/status", headers=owner)
+    assert livekit_auth_client.post(endpoint, headers=owner).json()["status"] == "stopping"
+    status_result = livekit_auth_client.get(f"/api/v1/sessions/{SESSION_ID}/status", headers=owner)
     assert status_result.status_code == 200
     body = status_result.json()
     assert body["status"] == "stopping"
-    assert body["stream"]["camera_publishing"] is None
+    assert body["stream"] == {"state": "unavailable", "camera_publishing": False}
     assert body["vision_worker"]["state"] == "unavailable"
-    assert auth_client.get(f"/api/v1/sessions/{SESSION_ID}/status", headers=other).status_code == 404
+    assert livekit_auth_client.get(f"/api/v1/sessions/{SESSION_ID}/status", headers=other).status_code == 404
 
 
-def test_lifecycle_stopped_session_cannot_issue_viewer_token(auth_client, monkeypatch):
+def test_lifecycle_stopped_session_cannot_issue_viewer_token(livekit_auth_client, monkeypatch):
     monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
     monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
     owner = {"Authorization": f"Bearer {create_access_token(USER_ID)}"}
-    auth_client.post(f"/api/v1/sessions/{SESSION_ID}/stop", headers=owner)
-    response = auth_client.post(f"/api/v1/sessions/{SESSION_ID}/viewer-token", headers=owner)
+    livekit_auth_client.post(f"/api/v1/sessions/{SESSION_ID}/stop", headers=owner)
+    response = livekit_auth_client.post(f"/api/v1/sessions/{SESSION_ID}/viewer-token", headers=owner)
     assert response.status_code == 409

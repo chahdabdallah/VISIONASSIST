@@ -32,6 +32,9 @@ class PersistenceError(RuntimeError):
 
 def _orm():
     # Lazy import: streaming should not require Member 3's database package.
+    # Load the FK target into the shared SQLAlchemy metadata before the frame
+    # mapper is used in an isolated vision-worker process.
+    from backend.app.models import identity as _identity_models  # noqa: F401
     from vision.storage.orm_models import (
         VisualFrame,
         FrameOCR,
