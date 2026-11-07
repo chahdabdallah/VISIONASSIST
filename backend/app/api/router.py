@@ -1,18 +1,17 @@
-
 from fastapi import APIRouter
 
 from backend.app.api.auth import router as auth_router
-from backend.app.api.viewer_tokens import router as viewer_router
-from backend.app.api.session_lifecycle import router as session_lifecycle_router
-from backend.app.api.worker_control import router as worker_router
+from backend.app.api.frames import router as frames_router
+from backend.app.api.question_history import router as history_router
 from backend.app.api.sessions import router as sessions_router
 from backend.app.api.questions import router as questions_router
 
 router = APIRouter()
 
 router.include_router(auth_router)
-router.include_router(viewer_router)
-router.include_router(session_lifecycle_router)
-router.include_router(worker_router)
+# One coordinator owns session startup, credentials, telemetry and cleanup.
+# Legacy development routers shadow these paths and use a separate worker.
 router.include_router(sessions_router)
 router.include_router(questions_router)
+router.include_router(history_router)
+router.include_router(frames_router)
