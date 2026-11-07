@@ -67,3 +67,13 @@ frame remains stored. Real English/French semantic quality, HNSW-vs-exact
 comparison, database timing, model load memory, and live phone-frame evidence
 must be measured and recorded before Task 1 can be accepted as production
 verified.
+
+## Task 2 retrieval interface
+
+`vision.retrieval.retrieval_service.MultimediaRetrievalService` is the internal
+session-scoped interface consumed by Member 3. It returns `RetrievalEvidence`
+records for timeline, time-range, OCR, object, semantic and hybrid retrieval.
+Hybrid search uses reciprocal-rank fusion, records contributing signals, and
+marks semantic-only candidates as weak rather than treating cosine similarity
+as proof. Image references are `frame:<UUID>` tokens for trusted backend image
+resolution, never filesystem paths or public URLs.
