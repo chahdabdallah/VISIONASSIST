@@ -1,4 +1,4 @@
-﻿/**
+/**
  * VISIONASSIST dashboard API models.
  * Based on docs/contracts/API_CONTRACT.md, version 1.0.0-draft.
  * Formal approval from Members 1, 2 and 3 is still pending.
@@ -42,6 +42,24 @@ export interface Session {
 export interface ViewerTokenResponse {
   livekit: LiveKitCredentials; // Scoped viewer connection data.
   expires_at: UTCDateTime; // Viewer-token expiration.
+}
+
+// Non-secret local/Tailscale endpoints used only to pair the Android app.
+export interface PairingResponse {
+  backend_url: string;
+  livekit_url: string;
+}
+
+// Short-lived application credential returned after a normal dashboard sign-in.
+export interface LoginResponse {
+  access_token: string;
+  token_type: "bearer";
+  expires_in: number;
+}
+
+export interface CurrentSessionResponse {
+  session_id: UUID;
+  status: "created" | "active";
 }
 
 // OCR result associated with a stored image.
@@ -169,3 +187,5 @@ export interface PaginatedResponse<T> {
   items: T[]; // Records in the current page.
   next_cursor: string | null; // Cursor for the next page.
 }
+
+

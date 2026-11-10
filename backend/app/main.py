@@ -97,11 +97,13 @@ async def lifespan(app: FastAPI):
     from backend.app.services.question_maintenance import question_maintenance
 
     from backend.app.services.worker_renewal import worker_credential_renewal
+    from backend.app.ai.question_pipeline import question_pipeline
 
     async with session_lifespan(app):
         async with worker_credential_renewal(app):
             async with question_maintenance(app):
-                yield
+                async with question_pipeline(app):
+                    yield
 
 
 class HealthResponse(BaseModel):

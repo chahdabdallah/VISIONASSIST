@@ -121,6 +121,13 @@ def test_create_matches_contract(session_client, language):
     assert lookup.status_code == 200
     assert lookup.json()["user_id"] == str(USER_ID)
 
+    generator = app.dependency_overrides[get_session]()
+    db = next(generator)
+    try:
+        assert db.get(Session, session_id).language == language
+    finally:
+        generator.close()
+
 
 def test_creation_requires_auth(session_client):
     response = session_client.post(

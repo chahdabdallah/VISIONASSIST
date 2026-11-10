@@ -37,15 +37,15 @@ void main() {
     await tester.pumpAndSettle(); // Completes the navigation animation.
 
     expect(
-      find.text('Status: Disconnected'),
+      find.text('Status: Idle'),
       findsOneWidget,
     ); // Checks the initial streaming state.
     expect(
-      find.text('Development publisher token'),
+      find.text('Backend email'),
       findsOneWidget,
     ); // Checks the development-token field.
     expect(
-      find.text('Start Camera'),
+      find.text('Sign In'),
       findsOneWidget,
     ); // Checks that the Start button is present.
   });

@@ -1,0 +1,13 @@
+.session-status-panel { border: 1px solid #b5c4cf; border-radius: 10px; padding: 18px; background: #fff; }
+.session-status-heading { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+.session-status-heading h2 { margin: 0; }
+.session-status-heading span { color: #526779; font-size: .9rem; }
+.status-list { margin: 14px 0; }
+.status-list div { display: grid; grid-template-columns: minmax(120px, .8fr) minmax(0, 1.2fr); gap: 12px; border-top: 1px solid #e0e7ec; padding: 9px 0; }
+.status-list dt { font-weight: 700; }
+.status-list dd { margin: 0; overflow-wrap: anywhere; }
+.status-stale { color: #8a4b00; font-weight: 700; }
+.status-fresh { color: #526779; font-size: .9rem; }
+@media (max-width: 560px) { .status-list div { grid-template-columns: 1fr; gap: 3px; } }
+
+

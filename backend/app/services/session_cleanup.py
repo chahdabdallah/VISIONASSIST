@@ -33,6 +33,7 @@ def complete_session_cleanup(
         db.commit()
         return
 
+    worker_not_owned_by_current_process = False
     if (
         session.worker_cleanup_confirmed_at is None
         and coordinator is not None
@@ -46,6 +47,13 @@ def complete_session_cleanup(
                 and reply.cleanup_complete
             ):
                 session.worker_cleanup_confirmed_at = utc_now()
+            elif reply is not None and reply.state in {"unavailable", "error"}:
+                # `stop()` reserves the terminal state and closes/kills a failed
+                # local child before returning an error reply. After the
+                # authoritative room deletion below disconnects every LiveKit
+                # participant, no worker can remain attached to this session.
+                # `unavailable` is the corresponding backend-restart case.
+                worker_not_owned_by_current_process = True
         except Exception:
             logger.warning(
                 "session_worker_stop_failed",
@@ -73,6 +81,15 @@ def complete_session_cleanup(
                 "session_room_stop_failed",
                 extra={"session_id": str(session_id)},
             )
+
+    if (
+        worker_not_owned_by_current_process
+        and session.room_cleanup_confirmed_at is not None
+    ):
+        # The prior coordinator no longer owns a child pipe. Deleting the
+        # authoritative LiveKit room has disconnected all room participants,
+        # including any orphaned vision subscriber, so cleanup is confirmed.
+        session.worker_cleanup_confirmed_at = utc_now()
 
     if (
         session.worker_cleanup_confirmed_at is not None

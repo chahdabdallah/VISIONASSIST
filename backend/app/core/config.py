@@ -18,6 +18,8 @@ class Settings(BaseSettings):
 
     database_url: SecretStr
     livekit_url: str = "ws://localhost:7880"
+    public_backend_url: str | None = None
+    public_livekit_url: str | None = None
     livekit_api_key: SecretStr | None = None
     livekit_api_secret: SecretStr | None = None
     livekit_token_ttl_seconds: int = Field(default=300, ge=60, le=900)
@@ -25,12 +27,26 @@ class Settings(BaseSettings):
     question_maintenance_enabled: bool = True
     question_rate_limit_per_minute: int = Field(default=6, ge=1, le=60)
     question_max_pending_per_user: int = Field(default=3, ge=1, le=20)
+    question_processing_deadline_seconds: int = Field(
+        default=86400, ge=300, le=86400,
+    )
+    question_evidence_timeout_seconds: float = Field(
+        default=180, ge=2, le=600,
+    )
+    question_answer_timeout_seconds: float = Field(
+        default=1800, ge=30, le=3600,
+    )
+    question_answer_audio_retention_seconds: int = Field(
+        default=86400, ge=60, le=604800,
+    )
+    question_vlm_model: str = "qwen2.5vl:3b"
+    question_model_directory: str | None = None
 
     question_audio_max_bytes: int = Field(
         default=1048576, ge=1024, le=1048576,
     )
     question_audio_retention_seconds: int = Field(
-        default=900, ge=60, le=3600,
+        default=3600, ge=60, le=3600,
     )
     question_upload_timeout_seconds: float = Field(
         default=15, ge=1, le=60,
@@ -41,7 +57,7 @@ class Settings(BaseSettings):
     session_cleanup_retry_interval_seconds: float = Field(default=5, ge=0.1, le=60)
     session_cleanup_retry_batch_size: int = Field(default=4, ge=1, le=20)
 
-    camera_frame_freshness_seconds: float = Field(default=3, ge=0.1, le=30)
+    camera_frame_freshness_seconds: float = Field(default=120, ge=0.1, le=120)
     worker_credential_renewal_enabled: bool = True
     worker_command: list[str] | None = None
     worker_control_timeout_seconds: float = Field(default=5, ge=0.1, le=30)
@@ -83,6 +99,26 @@ class Settings(BaseSettings):
         if parsed.scheme not in {"ws", "wss"} or not parsed.hostname:
             raise ValueError("LiveKit URL must be a valid ws:// or wss:// URL")
         return value
+
+    @field_validator("public_backend_url")
+    @classmethod
+    def validate_public_backend_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parsed = urlsplit(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("Public backend URL must be a valid HTTP(S) URL")
+        return value.rstrip("/")
+
+    @field_validator("public_livekit_url")
+    @classmethod
+    def validate_public_livekit_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parsed = urlsplit(value)
+        if parsed.scheme not in {"ws", "wss"} or not parsed.hostname:
+            raise ValueError("Public LiveKit URL must be a valid ws:// or wss:// URL")
+        return value.rstrip("/")
 
     @field_validator("model_service_url")
     @classmethod

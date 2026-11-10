@@ -1,26 +1,60 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import "./live-viewer.css";
 import { Room, RoomEvent, RemoteVideoTrack, Track } from "livekit-client";
+import { QRCodeSVG } from "qrcode.react";
 import { apiRequest } from "../../api/client";
-import type { ViewerTokenResponse } from "../../types/api";
+import type { CurrentSessionResponse, LoginResponse, PairingResponse, ServiceStatus, ViewerTokenResponse } from "../../types/api";
+import SessionStatusPanel from "../status/SessionStatusPanel";
+import { useSessionStatus } from "../status/useSessionStatus";
+import { useDashboardSession } from "../../app/DashboardSessionContext";
+import "./live-viewer.css";
 
-// The dashboard is a subscribe-only consumer. The camera keeps publishing from
-// the Android phone, and the vision worker can subscribe independently.
-type ViewerState =
-  | "disconnected"
-  | "authorizing"
-  | "connecting"
-  | "waiting"
-  | "playing"
-  | "failed";
+// The browser is a read-only LiveKit subscriber. It never requests or publishes
+// a browser camera or microphone track.
+type ViewerState = "disconnected" | "authorizing" | "connecting" | "live" | "reconnecting" | "waiting" | "failed";
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function errorText(error: unknown, fallback: string) {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+function PairPhoneCard() {
+  const [pairing, setPairing] = useState<PairingResponse>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    // Keep pairing separate from the authenticated viewer client: it has no
+    // credentials and remains available before a user signs in.
+    void fetch("/api/v1/pairing", { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Pairing unavailable");
+        return response.json() as Promise<PairingResponse>;
+      })
+      .then((value) => { if (active) setPairing(value); })
+      .catch(() => { if (active) setError("Pairing details are unavailable. Start the demo services first."); });
+    return () => { active = false; };
+  }, []);
+
+  if (!pairing && !error) return <aside className="pair-phone-card" aria-busy="true">Loading phone pairing…</aside>;
+  if (error) return <aside className="pair-phone-card"><strong>Pair phone</strong><p>{error}</p></aside>;
+  if (!pairing) return null;
+  const payload = `visionassist://pair?${new URLSearchParams({ backend: pairing.backend_url, livekit: pairing.livekit_url }).toString()}`;
+  return <aside className="pair-phone-card" aria-label="Phone pairing">
+    <div><h2>Pair phone</h2><p>On Android: Settings → Connection → Scan pairing QR code.</p></div>
+    <QRCodeSVG value={payload} size={148} level="M" includeMargin title="VISIONASSIST phone pairing code" />
+    <details><summary>Manual connection addresses</summary><code>{pairing.backend_url}</code><code>{pairing.livekit_url}</code></details>
+    <p className="pair-phone-note">This code contains only network addresses, never a password or access token.</p>
+  </aside>;
+}
 
 export default function LivePage() {
-  const [sessionId, setSessionId] = useState("");
-  const [backendToken, setBackendToken] = useState("");
+  const dashboardSession = useDashboardSession();
+  const [sessionId, setSessionId] = useState(dashboardSession.sessionId ?? "");
+  const [backendToken, setBackendToken] = useState(dashboardSession.accessToken ?? "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [viewingSessionId, setViewingSessionId] = useState<string>();
   const [viewerState, setViewerState] = useState<ViewerState>("disconnected");
   const [errorMessage, setErrorMessage] = useState("");
   const [cameraAvailable, setCameraAvailable] = useState(false);
@@ -28,6 +62,8 @@ export default function LivePage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const requestNumberRef = useRef(0);
   const activeTrackRef = useRef<RemoteVideoTrack | null>(null);
+  const manualDisconnectRef = useRef(false);
+  const status = useSessionStatus(viewingSessionId, backendToken.trim() || undefined);
 
   function clearVideo() {
     const video = videoRef.current;
@@ -38,233 +74,160 @@ export default function LivePage() {
     setCameraAvailable(false);
   }
 
-  function onCameraTrack(track: RemoteVideoTrack) {
+  function attachCameraTrack(track: RemoteVideoTrack) {
     const video = videoRef.current;
     if (!video) return;
     clearVideo();
     activeTrackRef.current = track;
     track.attach(video);
     setCameraAvailable(true);
-    setViewerState("playing");
+    setViewerState("live");
   }
 
   async function disconnectViewer() {
-    // Invalidate an in-flight token request or LiveKit connection first.
+    manualDisconnectRef.current = true;
     requestNumberRef.current += 1;
     const room = roomRef.current;
     roomRef.current = null;
     clearVideo();
+    setViewingSessionId(undefined);
     if (room) {
       room.removeAllListeners();
-      try {
-        await room.disconnect();
-      } catch {
-        // The network may already be gone. Local resources are still released.
-      }
+      try { await room.disconnect(); } catch { /* local cleanup still succeeds */ }
     }
     setViewerState("disconnected");
   }
 
-  useEffect(() => {
-    const video = videoRef.current;
-
-    return () => {
-      requestNumberRef.current += 1;
-      const room = roomRef.current;
-      roomRef.current = null;
-
-      if (activeTrackRef.current && video) {
-        activeTrackRef.current.detach(video);
-      }
-
-      activeTrackRef.current = null;
-      room?.removeAllListeners();
-
-      if (room) void room.disconnect().catch(() => undefined);
-    };
+  useEffect(() => () => {
+    manualDisconnectRef.current = true;
+    requestNumberRef.current += 1;
+    const room = roomRef.current;
+    roomRef.current = null;
+    if (activeTrackRef.current && videoRef.current) activeTrackRef.current.detach(videoRef.current);
+    activeTrackRef.current = null;
+    room?.removeAllListeners();
+    if (room) void room.disconnect().catch(() => undefined);
   }, []);
 
   async function connectViewer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!UUID_PATTERN.test(sessionId.trim())) {
-      setErrorMessage("Enter a valid session UUID.");
-      setViewerState("failed");
-      return;
+    let requestedSessionId = sessionId.trim();
+    if (requestedSessionId && !UUID_PATTERN.test(requestedSessionId)) {
+      setErrorMessage("Enter a valid session UUID."); setViewerState("failed"); return;
     }
-    if (!backendToken.trim()) {
-      setErrorMessage("Enter your backend login access token.");
-      setViewerState("failed");
-      return;
-    }
-
     await disconnectViewer();
+    manualDisconnectRef.current = false;
     const requestNumber = ++requestNumberRef.current;
-    setErrorMessage("");
-    setViewerState("authorizing");
-
+    setErrorMessage(""); setViewerState("authorizing");
     try {
-      // Backend enforces user ownership and issues a short-lived viewer-only JWT.
-      // Do not sign LiveKit tokens or store backend credentials in browser storage.
-      const response = await apiRequest<ViewerTokenResponse>(
-        `/sessions/${sessionId.trim()}/viewer-token`,
-        {
+      let accessToken = backendToken.trim();
+      if (!accessToken) {
+        if (!email.trim() || !password) {
+          throw new Error("Sign in with your VISIONASSIST email and password.");
+        }
+        const login = await apiRequest<LoginResponse>("/auth/login", {
           method: "POST",
-          headers: { Authorization: `Bearer ${backendToken.trim()}` },
-        },
-      );
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        if (login.token_type !== "bearer" || !login.access_token) {
+          throw new Error("The backend returned an invalid sign-in response.");
+        }
+        accessToken = login.access_token;
+        setBackendToken(accessToken);
+        setPassword("");
+      }
+      // A phone creates a new session after the previous one is stopped.  Keep
+      // the dashboard sign-in in memory, but never reconnect its viewer to the
+      // old terminal session: resolve the owner's current live session first.
+      if (requestedSessionId) {
+        const requestedStatus = await apiRequest<ServiceStatus>(`/sessions/${requestedSessionId}/status`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (requestedStatus.status === "stopped" || requestedStatus.status === "failed") {
+          requestedSessionId = "";
+          setSessionId("");
+        }
+      }
+      if (!requestedSessionId) {
+        const currentSession = await apiRequest<CurrentSessionResponse>("/sessions/current", {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        requestedSessionId = currentSession.session_id;
+        setSessionId(requestedSessionId);
+      }
+      const response = await apiRequest<ViewerTokenResponse>(`/sessions/${requestedSessionId}/viewer-token`, {
+        method: "POST", headers: { Authorization: `Bearer ${accessToken}` },
+      });
       if (requestNumber !== requestNumberRef.current) return;
       const { url, access_token: viewerToken } = response.livekit;
-      if (!/^wss?:\/\//i.test(url) || !viewerToken) {
-        throw new Error(
-          "Backend returned incomplete LiveKit viewer credentials.",
-        );
-      }
-
+      if (!/^wss?:\/\//i.test(url) || !viewerToken) throw new Error("Backend returned incomplete LiveKit viewer credentials.");
       const room = new Room({ adaptiveStream: true, dynacast: false });
       roomRef.current = room;
-
       room.on(RoomEvent.TrackSubscribed, (track, publication) => {
-        if (requestNumber !== requestNumberRef.current) return;
-        if (
-          track instanceof RemoteVideoTrack &&
-          publication.source === Track.Source.Camera
-        ) {
-          onCameraTrack(track);
-        }
+        if (requestNumber === requestNumberRef.current && track instanceof RemoteVideoTrack && publication.source === Track.Source.Camera) attachCameraTrack(track);
       });
       room.on(RoomEvent.TrackUnsubscribed, (track) => {
-        if (requestNumber !== requestNumberRef.current) return;
-        if (track === activeTrackRef.current) {
-          clearVideo();
-          setViewerState("waiting");
-        }
+        if (requestNumber === requestNumberRef.current && track === activeTrackRef.current) { clearVideo(); setViewerState("waiting"); }
+      });
+      room.on(RoomEvent.Reconnecting, () => {
+        if (requestNumber === requestNumberRef.current) { clearVideo(); setViewerState("reconnecting"); }
+      });
+      room.on(RoomEvent.Reconnected, () => {
+        if (requestNumber === requestNumberRef.current) setViewerState(activeTrackRef.current ? "live" : "waiting");
       });
       room.on(RoomEvent.Disconnected, () => {
-        if (requestNumber !== requestNumberRef.current) return;
-        clearVideo();
-        roomRef.current = null;
-        setViewerState("disconnected");
+        if (requestNumber !== requestNumberRef.current || manualDisconnectRef.current) return;
+        clearVideo(); roomRef.current = null; setViewerState("disconnected");
+        setErrorMessage("The live viewer disconnected. Request a new viewer token and reconnect.");
       });
-
       setViewerState("connecting");
       await room.connect(url, viewerToken, { autoSubscribe: true });
-      if (requestNumber !== requestNumberRef.current) {
-        await room.disconnect();
-        return;
-      }
-      setViewerState("waiting");
-      // Handle the case where the phone was publishing before the viewer joined.
+      if (requestNumber !== requestNumberRef.current) { await room.disconnect(); return; }
+      setViewingSessionId(requestedSessionId); setViewerState("waiting");
+      dashboardSession.setSession(requestedSessionId, accessToken);
       for (const participant of room.remoteParticipants.values()) {
         for (const publication of participant.videoTrackPublications.values()) {
-          if (
-            publication.source === Track.Source.Camera &&
-            publication.track instanceof RemoteVideoTrack
-          ) {
-            onCameraTrack(publication.track);
-            return;
+          if (publication.source === Track.Source.Camera && publication.track instanceof RemoteVideoTrack) {
+            attachCameraTrack(publication.track); return;
           }
         }
       }
     } catch (error) {
       if (requestNumber !== requestNumberRef.current) return;
-      const room = roomRef.current;
-      roomRef.current = null;
-      room?.removeAllListeners();
+      const room = roomRef.current; roomRef.current = null; room?.removeAllListeners();
       if (room) await room.disconnect().catch(() => undefined);
-      clearVideo();
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Unable to open the authorized live viewer.",
-      );
-      setViewerState("failed");
+      clearVideo(); setErrorMessage(errorText(error, "Unable to open the authorized live viewer.")); setViewerState("failed");
     }
   }
 
-  const busy = viewerState === "authorizing" || viewerState === "connecting";
-  const connected = viewerState === "waiting" || viewerState === "playing";
+  const busy = viewerState === "authorizing" || viewerState === "connecting" || viewerState === "reconnecting";
+  const connected = viewerState === "waiting" || viewerState === "live" || viewerState === "reconnecting";
+  const stateText: Record<ViewerState, string> = {
+    disconnected: "Disconnected", authorizing: "Checking session authorization", connecting: "Connecting", live: "Live", reconnecting: "Reconnecting", waiting: "Connected. Waiting for the phone camera track", failed: "Failed",
+  };
 
-  return (
-    <section aria-labelledby="live-title" className="live-viewer">
-      <h1 id="live-title">Live Stream</h1>
-      <p>
-        View the Android camera through an authorized, subscribe-only LiveKit
-        session.
-      </p>
-
-      <form
-        className="live-viewer-form"
-        onSubmit={(event) => void connectViewer(event)}
-      >
+  return <section aria-labelledby="live-title" className="live-viewer">
+    <h1 id="live-title">Live Stream and Monitoring</h1>
+    <p>View the Android camera through an authorized, subscribe-only LiveKit session.</p>
+    <PairPhoneCard />
+    <div className="live-dashboard-grid"><div>
+      <form className="live-viewer-form" onSubmit={(event) => void connectViewer(event)}>
         <label htmlFor="live-session-id">Session ID (UUID)</label>
-        <input
-          id="live-session-id"
-          value={sessionId}
-          onChange={(event) => setSessionId(event.target.value)}
-          autoComplete="off"
-          placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-          required
-          disabled={connected || busy}
-        />
-        <label htmlFor="live-backend-token">Backend login access token</label>
-        <input
-          id="live-backend-token"
-          type="password"
-          value={backendToken}
-          onChange={(event) => setBackendToken(event.target.value)}
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Paste a token from POST /api/v1/auth/login"
-          required
-          disabled={connected || busy}
-        />
-        <div className="live-viewer-actions">
-          <button type="submit" disabled={connected || busy}>
-            Connect viewer
-          </button>
-          <button
-            type="button"
-            onClick={() => void disconnectViewer()}
-            disabled={!connected && !busy}
-          >
-            Disconnect
-          </button>
-        </div>
+        <input id="live-session-id" value={sessionId} onChange={(event) => setSessionId(event.target.value)} autoComplete="off" placeholder="Leave blank to use your current phone session" disabled={connected || busy} />
+        <label htmlFor="live-email">VISIONASSIST email</label>
+        <input id="live-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" disabled={connected || busy || !!backendToken} />
+        <label htmlFor="live-password">VISIONASSIST password</label>
+        <input id="live-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" disabled={connected || busy || !!backendToken} />
+        <details className="developer-token"><summary>Developer access token (optional)</summary><label htmlFor="live-backend-token">Backend login access token</label><input id="live-backend-token" type="password" value={backendToken} onChange={(event) => setBackendToken(event.target.value)} autoComplete="off" spellCheck={false} placeholder="Only for API debugging" disabled={connected || busy} /></details>
+        <div className="live-viewer-actions"><button type="submit" disabled={connected || busy}>Connect viewer</button><button type="button" onClick={() => void disconnectViewer()} disabled={!connected && !busy}>Disconnect</button></div>
       </form>
-
-      <p role="status" aria-live="polite">
-        {viewerState === "disconnected" && "Viewer disconnected."}
-        {viewerState === "authorizing" && "Checking session authorization…"}
-        {viewerState === "connecting" && "Connecting to LiveKit…"}
-        {viewerState === "waiting" &&
-          "Connected. Waiting for the phone camera track…"}
-        {viewerState === "playing" && "Connected. Receiving live camera video."}
-        {viewerState === "failed" && "Viewer connection failed."}
-      </p>
-      {errorMessage && (
-        <p role="alert" className="live-viewer-error">
-          {errorMessage}
-        </p>
-      )}
-      <div
-        className="live-viewer-video"
-        role="region"
-        aria-label="Camera video area"
-      >
-        <video
-          ref={videoRef}
-          autoPlay
-          playsInline
-          muted
-          aria-label="Live Android camera"
-        />
-        {!cameraAvailable && <p>No live camera video is available yet.</p>}
-      </div>
-      <p className="live-viewer-help">
-        This viewer does not publish audio or video. Keep the Android camera and
-        LiveKit server running while testing. Credentials are kept only in this
-        page's memory; disconnect or close the tab when finished.
-      </p>
-    </section>
-  );
+      <p role="status" aria-live="polite">Stream state: {stateText[viewerState]}</p>
+      {viewingSessionId && <p className="session-identifier">Viewing session: {viewingSessionId}</p>}
+      {errorMessage && <p role="alert" className="live-viewer-error">{errorMessage}</p>}
+      <div className="live-viewer-video" role="region" aria-label="Camera video area"><video ref={videoRef} autoPlay playsInline muted aria-label="Live Android camera" />{!cameraAvailable && <p>{viewerState === "reconnecting" ? "Reconnecting to the live camera..." : "No live camera video is available yet."}</p>}</div>
+      <p className="live-viewer-help">This dashboard never publishes browser audio or video. Viewer and login credentials are kept only in page memory.</p>
+    </div><SessionStatusPanel status={status.data} isLoading={status.isLoading} isFetching={status.isFetching} errorMessage={status.error ? errorText(status.error, "Unable to reach the backend.") : undefined} updatedAt={status.dataUpdatedAt || undefined} /></div>
+  </section>;
 }
+
+

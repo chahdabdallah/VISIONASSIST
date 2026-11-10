@@ -145,6 +145,11 @@ class VisionWorkerAdapter:
             "failed": "error",
             "stopped": "error",
         }.get(connection, "starting")
+        processing_state = health.get("processing_state")
+        if state == "ready" and processing_state == "running":
+            state = "processing"
+        elif state in {"ready", "processing"} and processing_state == "degraded":
+            state = "degraded"
 
         received_at = None
         timestamp = health.get("last_received_at")
@@ -158,7 +163,7 @@ class VisionWorkerAdapter:
 
         publisher = health.get("publisher_identity")
         received = (
-            state == "ready"
+            state in {"ready", "processing", "degraded"}
             and publisher == f"camera_{self.session_id}"
             and health.get("frames_received", 0) > 0
             and received_at is not None
@@ -170,10 +175,20 @@ class VisionWorkerAdapter:
             camera_publisher_identity=publisher if received else None,
             last_received_at=received_at if received else None,
             queue_depth=health.get("queue_depth", 0),
-            # Ingestion is not visual inference.
-            processed_frame_count=0,
-            last_processed_at=None,
+            processed_frame_count=health.get("frames_persisted", 0),
+            last_processed_at=self._processed_at(health),
         )
+
+    @staticmethod
+    def _processed_at(health):
+        timestamp = health.get("last_processed_at")
+        if timestamp is None:
+            return None
+        try:
+            value = datetime.fromisoformat(timestamp)
+        except (TypeError, ValueError):
+            return None
+        return value if value.utcoffset() is not None else None
 
 
 def real_worker_factory(command):
@@ -190,6 +205,7 @@ def real_worker_factory(command):
         raise RuntimeError("Shared worker database configuration is required.")
 
     os.environ["VISION_DATABASE_URL"] = database_url
+    os.environ["DATABASE_URL"] = database_url
     os.environ["VISION_LIVEKIT_URL"] = command.livekit_url
     os.environ["VISION_WORKER_IDENTITY"] = command.participant_identity
     return VisionWorker(VisionSettings.from_env())

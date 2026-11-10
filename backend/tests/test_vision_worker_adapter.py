@@ -22,6 +22,9 @@ class FakeWorker:
         self.frames = 0
         self.publisher = None
         self.fail_stop = False
+        self.processing_state = None
+        self.persisted = 0
+        self.last_processed_at = None
 
     async def start(self):
         self.state.value = "running"
@@ -42,6 +45,9 @@ class FakeWorker:
             "frames_received": self.frames,
             "last_received_at": datetime.now(timezone.utc).isoformat(),
             "queue_depth": 0,
+            "processing_state": self.processing_state,
+            "frames_persisted": self.persisted,
+            "last_processed_at": self.last_processed_at,
         }
 
     async def stop(self):
@@ -90,6 +96,14 @@ def test_start_status_stop_and_restart_denial():
         assert reply.camera_frame_received is True
         assert reply.processed_frame_count == 0
         assert reply.last_processed_at is None
+
+        worker.processing_state = "running"
+        worker.persisted = 3
+        worker.last_processed_at = datetime.now(timezone.utc).isoformat()
+        reply = await adapter.handle(status)
+        assert reply.state == "processing"
+        assert reply.processed_frame_count == 3
+        assert reply.last_processed_at is not None
 
         stop = WorkerControlCommand(
             action="stop", session_id=start.session_id,

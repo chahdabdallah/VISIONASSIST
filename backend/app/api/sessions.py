@@ -62,6 +62,14 @@ class ViewerTokenResponse(BaseModel):
     expires_at: datetime
 
 
+class CameraTokenResponse(BaseModel):
+    """Fresh, owner-scoped publisher credential for resuming a camera session."""
+
+    session_id: uuid.UUID
+    livekit: LiveKitConnection
+    expires_at: datetime
+
+
 def get_token_issuer() -> TokenIssuer:
     settings = get_settings()
     key = settings.livekit_api_key
@@ -163,6 +171,38 @@ def create_session(
         created_at=now,
         livekit=connection_for(credential),
     )
+
+
+@router.post(
+    "/sessions/{session_id}/camera-token",
+    response_model=CameraTokenResponse,
+)
+def camera_token(
+    session_id: uuid.UUID,
+    user: User = Depends(current_user),
+    db: DBSession = Depends(get_session),
+    issue: TokenIssuer = Depends(get_token_issuer),
+):
+    """Rotate an expiring camera credential without creating another session."""
+    try:
+        credential = issue_owned_participant_credential(
+            db, session_id, user.id, role="camera", issue=issue,
+        )
+    except SessionCredentialNotFound:
+        raise HTTPException(status_code=404, detail="Session not found") from None
+    except SessionCredentialDenied:
+        raise HTTPException(
+            status_code=409,
+            detail="Session does not permit new camera credentials.",
+        ) from None
+
+    response = CameraTokenResponse(
+        session_id=session_id,
+        livekit=connection_for(credential),
+        expires_at=credential.expires_at,
+    )
+    db.commit()
+    return response
 
 
 @router.post(

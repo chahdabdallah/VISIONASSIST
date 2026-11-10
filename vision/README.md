@@ -1,6 +1,10 @@
 # VISIONASSIST — Vision Processing Foundation (Member 2)
 
-This folder contains the **Sprint 1 foundation**, not production OCR, detection, video streaming, retrieval or database service implementations. Those services are separate sprint tasks. Unimplemented services must raise explicit not-ready errors rather than simulate success.
+This folder contains the **Sprint 1 vision foundation** plus implemented
+LiveKit ingestion, quality/novelty frame selection and transactional selected-
+frame persistence. OCR, object detection, embeddings and retrieval remain
+separate services and must raise explicit not-ready errors rather than simulate
+success.
 
 ## Verified development platform
 
@@ -33,7 +37,7 @@ See `vision/.env.example` for **placeholder values only**. Supply actual setting
 
 The local test used a PostgreSQL 16 instance on port **5433**, not the example's generic default port. `visionassist_test` is a standalone verification database, not the planned shared application database. Do not hardcode local addresses into source modules.
 
-The verified embedding model is `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, which produces **384-dimensional** vectors. pgvector storage schemas and API evidence identifiers require Member 3 agreement.
+The approved semantic-index model family is `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, which produces **384-dimensional** vectors. Task 1 stores only embeddings generated with an explicitly configured immutable checkpoint revision. Set `VISION_EMBEDDING_ENABLED=true`, `VISION_EMBEDDING_MODEL_REVISION` and a local cached model path before enabling it; ordinary worker startup uses local files only and does not download model weights. See `docs/vision/semantic-retrieval.md` for schema, rebuild and limitation details.
 
 OCR verification used PaddleOCR 3.2.0 with `PP-OCRv5_mobile_det` and `en_PP-OCRv5_mobile_rec` / `latin_PP-OCRv5_mobile_rec`; these are not yet wired into an implemented OCR service. YOLOX verification used **YOLOX-Nano**, not Tiny.
 
@@ -43,8 +47,14 @@ OCR verification used PaddleOCR 3.2.0 with `PP-OCRv5_mobile_det` and `en_PP-OCRv
 - `storage/models.py`, `interfaces.py`: internal frame, OCR, detection, storage and retrieval contracts.
 - `ingestion/frame_buffer.py`: bounded async queue and drop-oldest behavior.
 - `ingestion/livekit_subscriber.py`: future LiveKit track subscriber contract, not a connected production subscriber.
-- `selection/`, `enhancement/`, `ocr/`, `detection/`, `embeddings/`, `retrieval/`, `storage/repository.py`: independent service placeholders for later sprints.
-- `worker.py`: worker startup/shutdown state skeleton; it does not yet run a real processing pipeline.
+- `selection/frame_selector.py`: deterministic sharpness, entropy and scene-
+  novelty selection with duplicate suppression scoped to each session.
+- `storage/repository.py` and `storage/image_store.py`: transactional metadata
+  and JPEG persistence with compensation on database failure.
+- `enhancement/`, `ocr/`, `detection/`, `embeddings/` and `retrieval/`: independent
+  service placeholders for later work.
+- `worker.py`: bounded ingestion plus an asynchronous selection/persistence
+  consumer with truthful evaluated/selected/persisted health counters.
 - `tests/`: unit tests and separately invoked manual smoke scripts.
 
 Details: `docs/vision/architecture.md` and `docs/testing/m2-w1-vision-compatibility.md`.
@@ -59,7 +69,10 @@ Details: `docs/vision/architecture.md` and `docs/testing/m2-w1-vision-compatibil
 
 `smoke_database.py` prompts for an authorized PostgreSQL password; inspect its user, host, port and database before running. It was tested against localhost port 5433. Do not put credentials into tests or Git.
 
-Performance timings and inference evidence are recorded in the compatibility report; they are single-device demonstrations, not production service-level guarantees. LiveKit room connection and actual camera frames remain unverified.
+Performance timings and inference evidence are recorded in the compatibility
+report; they are single-device demonstrations, not production service-level
+guarantees. LiveKit room connection and actual Android camera frames were
+verified on 2026-11-05. See the Sprint 1 live-stream verification report.
 
 ## Source control
 
@@ -68,6 +81,26 @@ Do not commit `.venv/`, actual `.env`, images or model binaries, downloaded YOLO
 ## Checkpoint default
 
 The YOLOX installer saves `yolox_nano.pth` in `%LOCALAPPDATA%\VISIONASSIST`. `VisionSettings` uses the same default unless `VISION_YOLOX_CHECKPOINT` is explicitly configured.
+
+## Accessibility objects beyond COCO
+
+YOLOX-Nano uses the fixed COCO-80 vocabulary, which **does not include doors**.
+For open-vocabulary accessibility labels such as `door`, `stairs`, `elevator`,
+`exit sign`, `crosswalk`, and `curb`, install the local YOLO-World runtime:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File vision\scripts\install_yolo_world.ps1
+# The one-time text encoder is approximately 338 MB:
+powershell -ExecutionPolicy Bypass -File vision\scripts\install_yolo_world.ps1 -IncludeTextEncoder
+```
+
+Then configure `VISION_DETECTION_BACKEND=hybrid` to retain YOLOX's fixed-class
+detections while adding YOLO-World results, or `open_vocabulary` to use only
+YOLO-World. The first command installs the 24.7 MB detector; the second also
+installs the required approximately 338 MB CLIP text encoder. Set `VISION_OPEN_VOCABULARY_CLASSES` to a comma-separated prompt
+list when the built-in accessibility vocabulary is not appropriate. The worker
+does not download model weights during live inference. Open-vocabulary results
+are evidence with confidence scores, not a guarantee of safe navigation.
 
 ## Synthetic test fixtures
 

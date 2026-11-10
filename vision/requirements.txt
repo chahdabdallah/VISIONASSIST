@@ -25,6 +25,12 @@ thop==0.1.1.post2209072238
 tabulate==0.10.0
 pycocotools==2.0.11
 
+# Open-vocabulary accessibility detection (installed by install_yolo_world.ps1)
+# Installed with --no-deps by install_yolo_world.ps1 so it reuses the reviewed
+# opencv-contrib-python package instead of adding a conflicting second cv2 wheel.
+ultralytics==8.4.208
+ultralytics-thop==2.2.5
+
 # Live video streaming
 livekit==1.1.21
 
@@ -33,6 +39,7 @@ psycopg[binary]==3.3.6
 SQLAlchemy==2.1.6
 pgvector==0.5.1
 alembic==1.20.1
+python-dotenv==1.2.4
 
 # Testing
 pytest==8.4.2

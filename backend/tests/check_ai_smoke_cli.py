@@ -1,6 +1,5 @@
 """Local smoke-helper checks. Run with the pinned AI environment on Windows."""
 
-import base64
 import os
 from pathlib import Path
 import subprocess
@@ -16,10 +15,8 @@ class AISmokeCLITests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.folder = Path(self.temp.name)
         self.image = self.folder / "fixture.png"
-        self.image.write_bytes(base64.b64decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwC"
-            "AAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
-        ))
+        from backend.tests.check_ai_inputs import png
+        self.image.write_bytes(png(1, 1))
         self.audio = self.folder / "silence.wav"
         with wave.open(str(self.audio), "wb") as wav:
             wav.setnchannels(1)
@@ -54,6 +51,12 @@ class AISmokeCLITests(unittest.TestCase):
     def test_missing_image(self):
         result = self.run_demo(image=self.folder / "missing.png")
         self.assert_stopped(result, "Input file not found")
+
+    def test_corrupt_image_stops_before_inference(self):
+        self.image.write_bytes(b"Not an image")
+        result = self.run_demo()
+        self.assert_stopped(result, "valid PNG or JPEG")
+        self.assertNotIn("Traceback", result.stderr)
 
     def test_corrupt_audio(self):
         corrupt = self.folder / "corrupt.wav"

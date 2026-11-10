@@ -1,5 +1,6 @@
 import 'dart:async'; // Provides unawaited for asynchronous event cleanup.
 
+import 'package:connectivity_plus/connectivity_plus.dart'; // Reports device network availability.
 import 'package:livekit_client/livekit_client.dart'; // Provides LiveKit rooms, tracks, and events.
 import 'package:permission_handler/permission_handler.dart'; // Handles camera permissions.
 
@@ -14,6 +15,8 @@ enum StreamingStatus {
 class LiveKitStreamingService {
   Room? _room; // Stores the active LiveKit room.
   EventsListener<RoomEvent>? _roomListener; // Listens for LiveKit events.
+  StreamSubscription<List<ConnectivityResult>>?
+  _connectivityListener; // Observes definite Android network loss.
 
   bool _busy = false; // Prevents overlapping Start and Stop operations.
   bool _stopRequested = false; // Remembers a Stop request made during startup.
@@ -67,6 +70,36 @@ class LiveKitStreamingService {
     status = StreamingStatus.connected; // Restores Connected.
     errorMessage = null; // Clears any previous error.
     _notifyStateChanged(); // Refreshes the screen and camera track.
+  }
+
+  void _handleConnectivityChange(List<ConnectivityResult> results) {
+    // Avoids showing Live while Android reports that no network is available.
+    if (_room == null ||
+        _stopRequested ||
+        !results.contains(ConnectivityResult.none)) {
+      return; // Lets LiveKit confirm recovery after connectivity returns.
+    }
+
+    if (status == StreamingStatus.failed ||
+        status == StreamingStatus.disconnected ||
+        status == StreamingStatus.reconnecting) {
+      return; // Avoids duplicate state notifications.
+    }
+
+    status = StreamingStatus.reconnecting; // Reports the loss immediately.
+    errorMessage = null; // Keeps the state distinct from a terminal failure.
+    _notifyStateChanged(); // Lets Riverpod begin its bounded recovery window.
+  }
+
+  Future<void> _startConnectivityMonitoring() async {
+    // Observes device-level network loss in addition to LiveKit room events.
+    await _connectivityListener?.cancel(); // Replaces any stale subscription.
+    _connectivityListener = Connectivity().onConnectivityChanged.listen(
+      _handleConnectivityChange,
+    ); // Reports a definite offline state without requesting a new connection.
+
+    final current = await Connectivity().checkConnectivity();
+    _handleConnectivityChange(current); // Handles a device already offline.
   }
 
   Future<void> _handleUnexpectedDisconnect(Room room) async {
@@ -125,6 +158,8 @@ class LiveKitStreamingService {
 
       final room = Room(); // Creates a new LiveKit room.
       _room = room; // Stores the room for later cleanup.
+
+      await _startConnectivityMonitoring(); // Prevents a false Live state offline.
 
       final listener = room.createListener(); // Creates the event listener.
       _roomListener = listener; // Stores it for cleanup.
@@ -251,11 +286,18 @@ class LiveKitStreamingService {
     // Releases all resources used by the current session.
     final room = _room; // Keeps a local reference to the room.
     final listener = _roomListener; // Keeps a local listener reference.
+    final connectivityListener =
+        _connectivityListener; // Keeps the network subscription for cleanup.
 
     _room = null; // Prevents old room events from affecting a new session.
     _roomListener = null; // Removes the saved listener reference.
+    _connectivityListener = null; // Prevents stale network events after Stop.
 
     try {
+      if (connectivityListener != null) {
+        await connectivityListener
+            .cancel(); // Stops Android network monitoring.
+      }
       if (listener != null) {
         await listener.dispose(); // Stops receiving LiveKit events.
       }

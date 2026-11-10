@@ -32,6 +32,9 @@ class PersistenceError(RuntimeError):
 
 def _orm():
     # Lazy import: streaming should not require Member 3's database package.
+    # Load the FK target into the shared SQLAlchemy metadata before the frame
+    # mapper is used in an isolated vision-worker process.
+    from backend.app.models import identity as _identity_models  # noqa: F401
     from vision.storage.orm_models import (
         VisualFrame,
         FrameOCR,
@@ -452,9 +455,19 @@ class PostgreSQLFrameRepository(FrameRepository):
             db.commit()
             return True
 
-    def set_embedding(self, session_id: UUID, frame_id: UUID, vector, model_name: str, expected_dim: int):
-        if not model_name or expected_dim <= 0:
-            raise ValueError("Valid model name and dimension required")
+    def set_embedding(
+        self,
+        session_id: UUID,
+        frame_id: UUID,
+        vector,
+        *,
+        model_name: str,
+        model_revision: str,
+        expected_dim: int,
+        allow_model_rebuild: bool = False,
+    ):
+        if not model_name or not model_revision or expected_dim <= 0:
+            raise ValueError("Valid embedding model identity, revision and dimension required")
 
         array = np.asarray(vector, dtype=np.float32)
 
@@ -478,14 +491,53 @@ class PostgreSQLFrameRepository(FrameRepository):
             if row is None:
                 return False
 
-            if row.embedding_model is not None and row.embedding_model != model_name:
+            existing_identity = (row.embedding_model, row.embedding_model_revision)
+            requested_identity = (model_name, model_revision)
+            if (
+                row.embedding_model is not None
+                and existing_identity != requested_identity
+                and not allow_model_rebuild
+            ):
                 raise ValueError("Incompatible embedding model")
 
             row.embedding = array.tolist()
             row.embedding_model = model_name
+            row.embedding_model_revision = model_revision
 
             db.commit()
             return True
+
+    def list_embedding_candidates(
+        self,
+        session_id: UUID,
+        *,
+        model_name: str,
+        model_revision: str,
+        limit: int = 100,
+    ) -> list[UUID]:
+        """Return session-scoped frames missing this exact embedding version."""
+        _uuid(session_id, "session_id")
+        if not model_name or not model_revision:
+            raise ValueError("Embedding model identity and revision are required")
+        if not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise ValueError("limit must be 1..500")
+
+        VisualFrame, *_ = _orm()
+        query = (
+            select(VisualFrame.frame_id)
+            .where(
+                VisualFrame.session_id == session_id,
+                or_(
+                    VisualFrame.embedding.is_(None),
+                    VisualFrame.embedding_model != model_name,
+                    VisualFrame.embedding_model_revision != model_revision,
+                ),
+            )
+            .order_by(VisualFrame.captured_at.asc(), VisualFrame.frame_id.asc())
+            .limit(limit)
+        )
+        with self.session_factory() as db:
+            return list(db.scalars(query).all())
 
     def delete_frame(self, session_id: UUID, frame_id: UUID):
         VisualFrame, *_ = _orm()

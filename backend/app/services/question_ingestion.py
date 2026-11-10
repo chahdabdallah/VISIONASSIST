@@ -112,8 +112,11 @@ def ingest_question(
         input_sample_rate=validated.sample_rate,
         input_expires_at=now + timedelta(seconds=retention_seconds),
         available_at=now,
+        # Keep the durable job alive beyond the short-lived uploaded WAV.
+        # Audio expiry protects private input; it must not cancel work after
+        # the speech worker has persisted a transcript.
         deadline_at=now + timedelta(
-            seconds=min(300, retention_seconds)
+            seconds=settings.question_processing_deadline_seconds
         ),
     )
 

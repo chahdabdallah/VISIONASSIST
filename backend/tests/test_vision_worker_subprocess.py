@@ -1,4 +1,4 @@
-﻿"""Cross-environment transport and real M2 lifecycle checks; no network."""
+"""Cross-environment transport and real M2 lifecycle checks; no network."""
 
 import os
 from pathlib import Path
@@ -14,12 +14,17 @@ from test_vision_worker_adapter import command
 
 @pytest.fixture
 def worker_python():
+    configured = os.environ.get("WORKER_TEST_PYTHON")
     executable = (
+        Path(configured) if configured else
         Path(os.environ["LOCALAPPDATA"])
         / "VISIONASSIST" / "worker-venv" / "Scripts" / "python.exe"
     )
     if not executable.is_file():
-        pytest.skip("Install backend/requirements-worker.txt in worker-venv.")
+        pytest.skip(
+            "Set WORKER_TEST_PYTHON to an existing environment with "
+            "backend/requirements-worker.txt installed."
+        )
     return executable
 
 

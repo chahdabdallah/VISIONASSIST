@@ -40,14 +40,16 @@ def record_question_evidence(
         .where(
             VisualFrame.frame_id.in_(requested),
             VisualFrame.session_id == question.session_id,
-            VisualFrame.processing_status == "completed",
+            VisualFrame.processing_status.in_(
+                ("pending", "processing", "completed", "failed")
+            ),
         )
         .order_by(VisualFrame.frame_id)
         .with_for_update(read=True)
     ))
     if len(frames) != len(requested):
         raise QuestionJobError(
-            "Evidence must contain existing completed frames from this session."
+            "Evidence must contain saved frames from this session."
         )
 
     existing = set(db.scalars(
@@ -67,7 +69,7 @@ def record_question_evidence(
 
 
 def question_evidence_ids(db, *, question_id, user_id):
-    """Return only existing, completed, owned-session evidence."""
+    """Return existing, owned-session evidence, even if analysis is pending."""
     from vision.storage.orm_models import VisualFrame
 
     return list(db.scalars(
@@ -81,7 +83,10 @@ def question_evidence_ids(db, *, question_id, user_id):
             Question.id == question_id,
             Question.user_id == user_id,
             VisualFrame.session_id == Question.session_id,
-            VisualFrame.processing_status == "completed",
         )
-        .order_by(QuestionEvidence.created_at, QuestionEvidence.id)
+        .order_by(
+            QuestionEvidence.retrieval_rank.asc().nulls_last(),
+            QuestionEvidence.created_at,
+            QuestionEvidence.id,
+        )
     ))

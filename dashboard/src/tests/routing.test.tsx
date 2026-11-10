@@ -2,6 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import App from "../app/App";
 import OverviewPage from "../features/overview/OverviewPage";
@@ -11,17 +12,22 @@ import QuestionsPage from "../features/questions/QuestionsPage";
 
 // Render the real dashboard layout with an in-memory router.
 function renderDashboard() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
-    <MemoryRouter initialEntries={["/"]}>
-      <Routes>
-        <Route path="/" element={<App />}>
-          <Route index element={<OverviewPage />} />
-          <Route path="live" element={<LivePage />} />
-          <Route path="frames" element={<FramesPage />} />
-          <Route path="questions" element={<QuestionsPage />} />
-        </Route>
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<App />}>
+            <Route index element={<OverviewPage />} />
+            <Route path="live" element={<LivePage />} />
+            <Route path="frames" element={<FramesPage />} />
+            <Route path="questions" element={<QuestionsPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
@@ -46,7 +52,7 @@ describe("Dashboard navigation", () => {
     // Test the Live Stream navigation link.
     await user.click(screen.getByRole("link", { name: "Live Stream" }));
     expect(
-      screen.getByRole("heading", { name: "Live Stream" })
+      screen.getByRole("heading", { name: "Live Stream and Monitoring" })
     ).toBeInTheDocument();
 
     // Test the Frame Timeline navigation link.

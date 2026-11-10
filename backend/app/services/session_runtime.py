@@ -55,10 +55,14 @@ class UnconfiguredObserver:
 
 
 class CoordinatorObserver:
-    def __init__(self, coordinator, room_admin=None, freshness_seconds=3):
+    def __init__(
+        self, coordinator, room_admin=None, freshness_seconds=3,
+        ai_service_state="unavailable",
+    ):
         self.coordinator = coordinator
         self.room_admin = room_admin
         self.freshness_seconds = freshness_seconds
+        self.ai_service_state = ai_service_state
 
     def observe(self, session_id, room_name):
         from datetime import datetime, timezone
@@ -110,6 +114,7 @@ class CoordinatorObserver:
             room_name=room_name,
             stream=stream,
             vision_worker=worker,
+            ai_service=AIStatus(state=self.ai_service_state),
             usable_camera_video=(
                 stream.state == "connected"
                 and stream.camera_publishing
@@ -125,6 +130,7 @@ def get_runtime_observer(request: Request) -> RuntimeObserver:
     # Local import avoids a cycle with the room adapter's status models.
     from backend.app.services.livekit_admin import get_room_admin
     from backend.app.core.config import get_settings
+    from backend.app.ai.question_pipeline import ai_service_state
 
     coordinator = getattr(request.app.state, "worker_coordinator", None)
     room_admin = get_room_admin()
@@ -135,4 +141,5 @@ def get_runtime_observer(request: Request) -> RuntimeObserver:
         coordinator,
         room_admin,
         freshness_seconds=get_settings().camera_frame_freshness_seconds,
+        ai_service_state=ai_service_state(request.app, get_settings()),
     )
