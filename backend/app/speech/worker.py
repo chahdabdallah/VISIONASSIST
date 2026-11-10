@@ -1,6 +1,7 @@
 """Run the private sequential speech worker from repository root."""
 
 import argparse
+import logging
 import os
 from pathlib import Path
 import time
@@ -18,6 +19,10 @@ from database.session import get_engine
 
 def main():
     load_dotenv(".env")
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--model-dir",
@@ -68,7 +73,10 @@ def main():
 
         queue.authorized = authorized
 
-        print("Speech worker started; private audio/transcripts are not logged.")
+        print(
+            "Speech worker started; private audio/transcripts are not logged.",
+            flush=True,
+        )
         try:
             while True:
                 ensure_lock()

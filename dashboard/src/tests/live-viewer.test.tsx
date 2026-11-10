@@ -5,6 +5,15 @@ import LivePage from "../features/live/LivePage";
 import { apiRequest } from "../api/client";
 
 vi.mock("../api/client", () => ({ apiRequest: vi.fn() }));
+vi.mock("../features/status/useSessionStatus", () => ({
+  useSessionStatus: () => ({
+    data: undefined,
+    isLoading: false,
+    isFetching: false,
+    error: undefined,
+    dataUpdatedAt: 0,
+  }),
+}));
 vi.mock("livekit-client", () => {
   class TestRoom {
     remoteParticipants = new Map();
@@ -15,7 +24,7 @@ vi.mock("livekit-client", () => {
   }
   return {
     Room: TestRoom,
-    RoomEvent: { TrackSubscribed: "subscribed", TrackUnsubscribed: "unsubscribed", Disconnected: "disconnected" },
+    RoomEvent: { TrackSubscribed: "subscribed", TrackUnsubscribed: "unsubscribed", Disconnected: "disconnected", Reconnecting: "reconnecting", Reconnected: "reconnected" },
     Track: { Source: { Camera: "camera" } },
     RemoteVideoTrack: class {},
   };
@@ -57,7 +66,7 @@ describe("Authorized React viewer", () => {
       { method: "POST", headers: { Authorization: "Bearer backend-test-jwt" } },
     );
     await user.click(screen.getByRole("button", { name: "Disconnect" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Viewer disconnected");
+    expect(screen.getByRole("status")).toHaveTextContent("Disconnected");
   });
 
   it("refuses an invalid session identifier without contacting the backend", async () => {
@@ -76,6 +85,8 @@ describe("Authorized React viewer", () => {
     const user = await fillFields();
     await user.click(screen.getByRole("button", { name: "Connect viewer" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Session not found"));
-    expect(screen.getByRole("status")).toHaveTextContent("failed");
+    expect(screen.getByRole("status")).toHaveTextContent("Failed");
   });
 });
+
+

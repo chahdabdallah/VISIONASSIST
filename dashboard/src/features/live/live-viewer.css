@@ -12,3 +12,15 @@
 .live-viewer-video video:not([src]) { min-height: 160px; }
 .live-viewer-video p { text-align: center; }
 .live-viewer-help { color: #526779; font-size: 14px; }
+.live-dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, .9fr); gap: 24px; align-items: start; }
+.session-identifier { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.pair-phone-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 20px 0; padding: 16px; border: 1px solid #9aaebd; border-radius: 9px; background: #f7fbfd; }
+.pair-phone-card h2 { margin: 0 0 8px; font-size: 20px; }
+.pair-phone-card p { margin: 4px 0; }
+.pair-phone-card details { display: grid; gap: 6px; min-width: 220px; }
+.pair-phone-card code { display: block; overflow-wrap: anywhere; }
+.pair-phone-note { width: 100%; color: #526779; font-size: 13px; }
+.developer-token { display: grid; gap: 8px; color: #526779; }
+@media (max-width: 860px) { .live-dashboard-grid { grid-template-columns: 1fr; } }
+
+

@@ -114,12 +114,15 @@ def test_missing_frame_rejected(evidence_setup):
         record(evidence_setup, [uuid.uuid4()])
 
 
-def test_incomplete_frame_rejected(evidence_setup):
+def test_saved_frame_can_be_linked_before_analysis_finishes(evidence_setup):
     client, db, question_id, worker_id, frame_id = evidence_setup
     db.get(VisualFrame, frame_id).processing_status = "pending"
     db.commit()
-    with pytest.raises(QuestionJobError):
-        record(evidence_setup)
+    record(evidence_setup)
+    db.commit()
+    assert question_evidence_ids(
+        db, question_id=question_id, user_id=USER_ID,
+    ) == [frame_id]
 
 
 def test_cross_session_frame_rejected(evidence_setup):
@@ -208,7 +211,7 @@ def test_database_rejects_missing_frame(evidence_setup):
             db.flush()
 
 
-def test_invalidated_frame_is_excluded(evidence_setup):
+def test_failed_analysis_does_not_invalidate_saved_image_evidence(evidence_setup):
     client, db, question_id, worker_id, frame_id = evidence_setup
     record(evidence_setup)
     db.commit()
@@ -217,4 +220,4 @@ def test_invalidated_frame_is_excluded(evidence_setup):
 
     assert question_evidence_ids(
         db, question_id=question_id, user_id=USER_ID,
-    ) == []
+    ) == [frame_id]

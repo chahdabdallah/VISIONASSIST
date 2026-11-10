@@ -82,6 +82,26 @@ Do not commit `.venv/`, actual `.env`, images or model binaries, downloaded YOLO
 
 The YOLOX installer saves `yolox_nano.pth` in `%LOCALAPPDATA%\VISIONASSIST`. `VisionSettings` uses the same default unless `VISION_YOLOX_CHECKPOINT` is explicitly configured.
 
+## Accessibility objects beyond COCO
+
+YOLOX-Nano uses the fixed COCO-80 vocabulary, which **does not include doors**.
+For open-vocabulary accessibility labels such as `door`, `stairs`, `elevator`,
+`exit sign`, `crosswalk`, and `curb`, install the local YOLO-World runtime:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File vision\scripts\install_yolo_world.ps1
+# The one-time text encoder is approximately 338 MB:
+powershell -ExecutionPolicy Bypass -File vision\scripts\install_yolo_world.ps1 -IncludeTextEncoder
+```
+
+Then configure `VISION_DETECTION_BACKEND=hybrid` to retain YOLOX's fixed-class
+detections while adding YOLO-World results, or `open_vocabulary` to use only
+YOLO-World. The first command installs the 24.7 MB detector; the second also
+installs the required approximately 338 MB CLIP text encoder. Set `VISION_OPEN_VOCABULARY_CLASSES` to a comma-separated prompt
+list when the built-in accessibility vocabulary is not appropriate. The worker
+does not download model weights during live inference. Open-vocabulary results
+are evidence with confidence scores, not a guarantee of safe navigation.
+
 ## Synthetic test fixtures
 
 The repository includes synthetic, non-personal fixture images in `test-data/vision/`; they are checked by `vision/tests/test_fixtures.py`. They do not benchmark accuracy; model accuracy is a later sprint task.

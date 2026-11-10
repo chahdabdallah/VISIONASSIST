@@ -26,7 +26,7 @@ SAFE_FAILURES = {
     "STT_INFERENCE_FAILED": "Speech recognition could not finish.",
     "STT_INVALID_RESULT": "Speech recognition returned an invalid result.",
     "STT_NO_SPEECH": "No speech was recognized. Please record again.",
-    "STT_TIMEOUT": "Speech recognition exceeded its time limit.",
+    "STT_TIMEOUT": "Speech recognition could not finish within the processing window.",
     "STT_INPUT_UNAVAILABLE": "The question recording is unavailable.",
     "STT_INVALID_AUDIO": "The question recording could not be processed.",
 }

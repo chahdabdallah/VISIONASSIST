@@ -16,3 +16,4 @@ python-multipart==0.0.32
 pgvector==0.5.1
 numpy==2.4.6
 Pillow==12.1.0
+piper-tts==1.8.0

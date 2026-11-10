@@ -37,8 +37,6 @@ def claim_retrieval(db, question_id, worker_id):
         or question.lease_owner is not None
         or question.lease_expires_at is not None
         or question.deadline_at <= now
-        or question.input_expires_at <= now
-        or question.input_deleted_at is not None
         or not question.transcript
         or not question.transcript.strip()
     ):
@@ -48,7 +46,6 @@ def claim_retrieval(db, question_id, worker_id):
     question.lease_expires_at = min(
         now + timedelta(seconds=90),
         question.deadline_at,
-        question.input_expires_at,
     )
     question.retrieval_metadata = {"handoff": "claimed"}
     db.flush()

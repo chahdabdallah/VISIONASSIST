@@ -58,8 +58,13 @@ def persist_selection(
         "intent": intent.kind.value,
         "anchor": intent.anchor.isoformat(),
         "start": intent.start.isoformat() if intent.start else None,
-        "end": intent.end.isoformat() if intent.end else None,
+        "end": (
+            now.isoformat()
+            if intent.kind == IntentKind.CURRENT
+            else intent.end.isoformat() if intent.end else None
+        ),
         "outcome": selection.status,
+        "reason": selection.reason,
         "evaluated_at": now.isoformat(),
     }
 
@@ -96,18 +101,26 @@ def persist_selection(
             item.session_id != question.session_id
             or item.deleted
             or item.expires_at <= now
-            or item.processed_at > now
+            or item.processing_status not in {
+                "pending", "processing", "completed", "failed",
+            }
+            or (
+                item.processed_at is not None
+                and item.processed_at > now
+            )
             or item.captured_at > now
             or not valid_image(item.image_bytes, item.image_mime_type)
         ):
             raise QuestionJobError("Evidence is no longer available.")
-        if intent.kind == IntentKind.CURRENT:
-            if (now - item.captured_at).total_seconds() > 3:
-                raise QuestionJobError("Current evidence became stale.")
-        elif (
-            item.captured_at > intent.anchor
+        if (
+            (item.captured_at > now if intent.kind == IntentKind.CURRENT
+             else item.captured_at > intent.anchor)
             or (intent.start is not None and item.captured_at < intent.start)
-            or (intent.end is not None and item.captured_at > intent.end)
+            or (
+                intent.kind != IntentKind.CURRENT
+                and intent.end is not None
+                and item.captured_at > intent.end
+            )
         ):
             raise QuestionJobError("Evidence is outside the requested time.")
 
@@ -115,13 +128,21 @@ def persist_selection(
             select(VisualFrame).where(
                 VisualFrame.frame_id == item.frame_id,
                 VisualFrame.session_id == question.session_id,
-                VisualFrame.processing_status == "completed",
             ).with_for_update(read=True)
         )
         if (
             frame is None
             or frame.captured_at != item.captured_at
-            or frame.processed_at != item.processed_at
+            or frame.processing_status not in {
+                "pending", "processing", "completed", "failed",
+            }
+            or (
+                item.processing_status == "completed"
+                and (
+                    frame.processing_status != "completed"
+                    or frame.processed_at != item.processed_at
+                )
+            )
         ):
             raise QuestionJobError("Stored evidence changed.")
 

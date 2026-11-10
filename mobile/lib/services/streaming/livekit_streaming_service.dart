@@ -1,7 +1,6 @@
 import 'dart:async'; // Provides unawaited for asynchronous event cleanup.
 
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
-
+import 'package:connectivity_plus/connectivity_plus.dart'; // Reports device network availability.
 import 'package:livekit_client/livekit_client.dart'; // Provides LiveKit rooms, tracks, and events.
 import 'package:permission_handler/permission_handler.dart'; // Handles camera permissions.
 
@@ -16,6 +15,8 @@ enum StreamingStatus {
 class LiveKitStreamingService {
   Room? _room; // Stores the active LiveKit room.
   EventsListener<RoomEvent>? _roomListener; // Listens for LiveKit events.
+  StreamSubscription<List<ConnectivityResult>>?
+  _connectivityListener; // Observes definite Android network loss.
 
   bool _busy = false; // Prevents overlapping Start and Stop operations.
   bool _stopRequested = false; // Remembers a Stop request made during startup.
@@ -60,61 +61,45 @@ class LiveKitStreamingService {
     _notifyStateChanged(); // Updates the Flutter screen.
   }
 
-  Future<void> _handleReconnected(Room room) async {
-    if (!identical(_room, room) || _stopRequested) {
-      return;
+  void _handleReconnected(Room room) {
+    // Handles successful LiveKit reconnection.
+    if (!identical(_room, room)) {
+      return; // Ignores events from an old session.
     }
 
-    // The room has reconnected, but the camera may still be missing.
-    status = StreamingStatus.reconnecting;
-    errorMessage = null;
-    _notifyStateChanged();
+    status = StreamingStatus.connected; // Restores Connected.
+    errorMessage = null; // Clears any previous error.
+    _notifyStateChanged(); // Refreshes the screen and camera track.
+  }
 
-    try {
-      final participant = room.localParticipant;
-
-      if (participant == null) {
-        throw StateError('Camera participant is unavailable.');
-      }
-
-      // LiveKit normally restores tracks automatically.
-      // Only recover the camera if its publication is missing.
-      if (participant.getTrackPublicationBySource(TrackSource.camera) == null) {
-        await participant.setCameraEnabled(
-          true,
-          cameraCaptureOptions: const CameraCaptureOptions(
-            cameraPosition: CameraPosition.back,
-          ),
-        );
-      }
-
-      if (!identical(_room, room) || _stopRequested) {
-        return;
-      }
-
-      if (cameraTrack == null) {
-        throw StateError('Camera track was not restored after reconnection.');
-      }
-
-      status = StreamingStatus.connected;
-      errorMessage = null;
-      _notifyStateChanged();
-    } catch (error) {
-      if (!identical(_room, room) || _stopRequested) {
-        return;
-      }
-
-      // Release a session that cannot restore its camera.
-      try {
-        await _cleanup();
-      } catch (_) {
-        // Preserve the camera restoration error.
-      }
-
-      status = StreamingStatus.failed;
-      errorMessage = 'Camera recovery failed. Please start the camera again.';
-      _notifyStateChanged();
+  void _handleConnectivityChange(List<ConnectivityResult> results) {
+    // Avoids showing Live while Android reports that no network is available.
+    if (_room == null ||
+        _stopRequested ||
+        !results.contains(ConnectivityResult.none)) {
+      return; // Lets LiveKit confirm recovery after connectivity returns.
     }
+
+    if (status == StreamingStatus.failed ||
+        status == StreamingStatus.disconnected ||
+        status == StreamingStatus.reconnecting) {
+      return; // Avoids duplicate state notifications.
+    }
+
+    status = StreamingStatus.reconnecting; // Reports the loss immediately.
+    errorMessage = null; // Keeps the state distinct from a terminal failure.
+    _notifyStateChanged(); // Lets Riverpod begin its bounded recovery window.
+  }
+
+  Future<void> _startConnectivityMonitoring() async {
+    // Observes device-level network loss in addition to LiveKit room events.
+    await _connectivityListener?.cancel(); // Replaces any stale subscription.
+    _connectivityListener = Connectivity().onConnectivityChanged.listen(
+      _handleConnectivityChange,
+    ); // Reports a definite offline state without requesting a new connection.
+
+    final current = await Connectivity().checkConnectivity();
+    _handleConnectivityChange(current); // Handles a device already offline.
   }
 
   Future<void> _handleUnexpectedDisconnect(Room room) async {
@@ -174,6 +159,8 @@ class LiveKitStreamingService {
       final room = Room(); // Creates a new LiveKit room.
       _room = room; // Stores the room for later cleanup.
 
+      await _startConnectivityMonitoring(); // Prevents a false Live state offline.
+
       final listener = room.createListener(); // Creates the event listener.
       _roomListener = listener; // Stores it for cleanup.
 
@@ -185,7 +172,7 @@ class LiveKitStreamingService {
           _handleReconnecting(room); // Handles signaling reconnection.
         })
         ..on<RoomReconnectedEvent>((_) {
-          unawaited(_handleReconnected(room)); // Handles restored connectivity.
+          _handleReconnected(room); // Handles restored connectivity.
         })
         ..on<LocalTrackPublishedEvent>((_) {
           if (identical(_room, room)) {
@@ -235,17 +222,8 @@ class LiveKitStreamingService {
       status = StreamingStatus.connected; // Reports successful streaming.
       errorMessage = null; // Clears errors.
       _notifyStateChanged(); // Displays the camera preview.
-    } catch (error, stackTrace) {
-      // Record the actual startup failure for local debugging.
-      final safeError = error.toString().replaceAll(
-        RegExp(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'),
-        '[REDACTED_TOKEN]',
-      );
-
-      if (kDebugMode) {
-        debugPrint('VISIONASSIST_STREAM_ERROR: ${error.runtimeType}: $safeError');
-        debugPrint('VISIONASSIST_STREAM_STACK: $stackTrace');
-      }
+    } catch (error) {
+      // Handles connection, permission, and publication failures.
       try {
         await _cleanup(); // Releases any partially opened room.
       } catch (_) {
@@ -308,11 +286,18 @@ class LiveKitStreamingService {
     // Releases all resources used by the current session.
     final room = _room; // Keeps a local reference to the room.
     final listener = _roomListener; // Keeps a local listener reference.
+    final connectivityListener =
+        _connectivityListener; // Keeps the network subscription for cleanup.
 
     _room = null; // Prevents old room events from affecting a new session.
     _roomListener = null; // Removes the saved listener reference.
+    _connectivityListener = null; // Prevents stale network events after Stop.
 
     try {
+      if (connectivityListener != null) {
+        await connectivityListener
+            .cancel(); // Stops Android network monitoring.
+      }
       if (listener != null) {
         await listener.dispose(); // Stops receiving LiveKit events.
       }

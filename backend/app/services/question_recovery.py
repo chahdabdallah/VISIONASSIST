@@ -43,7 +43,7 @@ def reconcile_question(db, question_id):
     elif question.deadline_at <= now:
         question.status = "failed"
         failure = ("QUESTION_TIMEOUT", "Question processing exceeded its deadline.")
-    elif (
+    elif question.status in {"queued", "transcribing"} and (
         question.input_expires_at <= now
         or question.input_deleted_at is not None
         or question.input_audio_key is None

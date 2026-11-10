@@ -33,8 +33,8 @@ def serve(connection, config):
 
 
 class SpeechProcess:
-    def __init__(self, config, *, timeout_seconds=90):
-        if not 1 <= timeout_seconds <= 90:
+    def __init__(self, config, *, timeout_seconds=600):
+        if not 1 <= timeout_seconds <= 600:
             raise ValueError("Invalid speech timeout.")
         self.config = config
         self.timeout_seconds = timeout_seconds

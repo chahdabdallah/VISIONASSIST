@@ -69,12 +69,12 @@ def test_fresh_current_frame_selected():
     assert result.evidence == (item,)
     request = adapter.requests[0]
     assert request.session_id == SESSION
-    assert request.start == NOW - timedelta(seconds=3)
+    assert request.start == NOW - timedelta(seconds=120)
     assert request.top_k == 5
     assert request.minimum_score == 0.5
 
 
-@pytest.mark.parametrize("age", [3.001, 10])
+@pytest.mark.parametrize("age", [120.001, 180])
 def test_stale_current_frame_rejected(age):
     result, adapter = select([
         evidence(captured_at=NOW - timedelta(seconds=age)),
@@ -85,9 +85,20 @@ def test_stale_current_frame_rejected(age):
 
 def test_exact_freshness_boundary_accepted():
     result, adapter = select([
-        evidence(captured_at=NOW - timedelta(seconds=3)),
+        evidence(captured_at=NOW - timedelta(seconds=120)),
     ])
     assert result.status == "selected"
+
+
+def test_current_question_accepts_saved_frame_still_being_processed():
+    item = evidence(
+        captured_at=NOW - timedelta(seconds=20),
+        processed_at=None,
+        processing_status="processing",
+    )
+    result, _ = select([item])
+    assert result.status == "selected"
+    assert result.evidence == (item,)
 
 
 def test_historical_sign_not_replaced_with_current_request():
@@ -97,7 +108,7 @@ def test_historical_sign_not_replaced_with_current_request():
     )
     assert result.status == "selected"
     assert adapter.requests[0].kind.value == "recently_passed"
-    assert adapter.requests[0].start is None
+    assert adapter.requests[0].start == NOW - timedelta(minutes=15)
     assert adapter.requests[0].end == NOW
 
 

@@ -1,6 +1,9 @@
 """Persisted retrieval-stage coordination; no search algorithms."""
 
+import asyncio
 from dataclasses import dataclass
+import logging
+import time
 import uuid
 
 from sqlalchemy import select
@@ -14,6 +17,8 @@ from backend.app.services.question_jobs import QuestionJobError
 from backend.app.services.question_recovery import reconcile_question
 from database.base import utc_now
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True)
 class RetrievalJob:
@@ -24,11 +29,19 @@ class RetrievalJob:
 
 
 class RetrievalQueue:
-    def __init__(self, session_factory, adapter, *, minimum_score):
+    def __init__(
+        self, session_factory, adapter, *, minimum_score,
+        timeout_seconds=180, freshness_seconds=120,
+        answer_processor=None,
+    ):
         self.session_factory = session_factory
         self.worker_id = uuid.uuid4()
+        self.answer_processor = answer_processor
         self.orchestrator = EvidenceOrchestrator(
-            adapter, minimum_score=minimum_score,
+            adapter,
+            minimum_score=minimum_score,
+            timeout_seconds=timeout_seconds,
+            freshness_seconds=freshness_seconds,
         )
 
     def prepare(self):
@@ -88,18 +101,47 @@ class RetrievalQueue:
         job = self.prepare()
         if job is None:
             return False
-
-        selection = await self.orchestrator.select(job.session_id, job.intent)
+        retrieval_started = time.monotonic()
+        logger.info(
+            "Question %s entered visual evidence retrieval.", job.question_id,
+        )
+        heartbeat = None
+        if self.answer_processor is not None:
+            heartbeat = asyncio.create_task(
+                self.answer_processor.renew_lease(job),
+            )
         try:
-            with self.session_factory() as db:
-                persist_selection(
-                    db,
-                    question_id=job.question_id,
-                    worker_id=job.worker_id,
-                    intent=job.intent,
-                    selection=selection,
+            selection = await self.orchestrator.select(job.session_id, job.intent)
+            logger.info(
+                "Question %s evidence retrieval finished: outcome=%s items=%d elapsed_seconds=%.1f.",
+                job.question_id,
+                selection.status,
+                len(selection.evidence),
+                time.monotonic() - retrieval_started,
+            )
+            try:
+                with self.session_factory() as db:
+                    persist_selection(
+                        db,
+                        question_id=job.question_id,
+                        worker_id=job.worker_id,
+                        intent=job.intent,
+                        selection=selection,
+                    )
+                    db.commit()
+            except QuestionJobError:
+                self.reject_changed_result(job)
+                return True
+            if selection.status == "selected" and self.answer_processor is not None:
+                logger.info(
+                    "Question %s entered answer generation.", job.question_id,
                 )
-                db.commit()
-        except QuestionJobError:
-            self.reject_changed_result(job)
+                await self.answer_processor.process(job, selection)
+        finally:
+            if heartbeat is not None:
+                heartbeat.cancel()
+                try:
+                    await heartbeat
+                except asyncio.CancelledError:
+                    pass
         return True

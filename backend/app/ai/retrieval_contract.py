@@ -30,7 +30,7 @@ class VisualEvidence:
     frame_id: UUID
     session_id: UUID
     captured_at: datetime
-    processed_at: datetime
+    processed_at: datetime | None
     expires_at: datetime
     score: float
     image_bytes: bytes = field(repr=False)
@@ -38,13 +38,14 @@ class VisualEvidence:
     ocr: tuple = field(default=(), repr=False)
     objects: tuple = field(default=(), repr=False)
     deleted: bool = False
+    processing_status: str = "completed"
 
 
 class RetrievalPort(Protocol):
     async def retrieve(
         self, request: RetrievalRequest,
     ) -> tuple[VisualEvidence, ...]:
-        """Return processed, available evidence and actual protected image bytes."""
+        """Return session-scoped saved images and any analysis already available."""
         ...
 
 

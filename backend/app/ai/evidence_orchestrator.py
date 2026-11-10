@@ -27,15 +27,15 @@ def aware(value):
 class EvidenceOrchestrator:
     def __init__(
         self, adapter, *, minimum_score, top_k=5,
-        freshness_seconds=3, timeout_seconds=2, clock=None,
+        freshness_seconds=120, timeout_seconds=180, clock=None,
     ):
         if not math.isfinite(minimum_score) or not 0 <= minimum_score <= 1:
             raise ValueError("Invalid relevance threshold.")
         if not 1 <= top_k <= 10:
             raise ValueError("Invalid evidence count.")
-        if not 0 < freshness_seconds <= 3:
+        if not 0 < freshness_seconds <= 120:
             raise ValueError("Invalid current-evidence freshness.")
-        if not 0 < timeout_seconds <= 2:
+        if not 0 < timeout_seconds <= 600:
             raise ValueError("Invalid retrieval timeout.")
         self.adapter = adapter
         self.minimum_score = minimum_score
@@ -59,6 +59,9 @@ class EvidenceOrchestrator:
         start, end = intent.start, intent.end
         if intent.kind == IntentKind.CURRENT:
             start = now - timedelta(seconds=self.freshness_seconds)
+            # Frames can arrive while the user is finishing the spoken
+            # question. For a current-view request, use the newest saved frame
+            # available now, while retaining the short freshness bound.
             end = now
         request = RetrievalRequest(
             session_id=session_id,
@@ -72,17 +75,51 @@ class EvidenceOrchestrator:
             minimum_score=self.minimum_score,
         )
 
-        try:
-            candidates = await asyncio.wait_for(
-                self.adapter.retrieve(request),
-                timeout=self.timeout_seconds,
-            )
-        except asyncio.TimeoutError:
-            return EvidenceSelection("unavailable", reason="RETRIEVAL_TIMEOUT")
-        except RetrievalUnavailable:
-            return EvidenceSelection("unavailable", reason="RETRIEVAL_UNAVAILABLE")
-        except Exception:
-            return EvidenceSelection("unavailable", reason="RETRIEVAL_FAILED")
+        loop = asyncio.get_running_loop()
+        # If no saved image exists, wait briefly for the next camera frame;
+        # do not leave a voice question appearing to process for minutes.
+        deadline = loop.time() + self.timeout_seconds
+        current_frame_deadline = loop.time() + min(self.timeout_seconds, 5.0)
+        candidates = ()
+        retrieval_error = None
+        while True:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return EvidenceSelection(
+                    "unavailable",
+                    reason=retrieval_error or "NO_VALID_EVIDENCE",
+                )
+            try:
+                candidates = await asyncio.wait_for(
+                    self.adapter.retrieve(request), timeout=remaining,
+                )
+                retrieval_error = None
+            except asyncio.TimeoutError:
+                return EvidenceSelection("unavailable", reason="RETRIEVAL_TIMEOUT")
+            except RetrievalUnavailable:
+                retrieval_error = "RETRIEVAL_UNAVAILABLE"
+            except Exception:
+                retrieval_error = "RETRIEVAL_FAILED"
+            if candidates:
+                break
+            if intent.kind != IntentKind.CURRENT:
+                return EvidenceSelection(
+                    "unavailable",
+                    reason=retrieval_error or "NO_VALID_EVIDENCE",
+                )
+            if loop.time() >= current_frame_deadline:
+                return EvidenceSelection(
+                    "unavailable",
+                    reason=retrieval_error or "NO_VALID_EVIDENCE",
+                )
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return EvidenceSelection(
+                    "unavailable",
+                    reason=retrieval_error or "NO_VALID_EVIDENCE",
+                )
+            # Selected frames may still be waiting for OCR/object processing.
+            await asyncio.sleep(min(1.0, remaining))
 
         if not isinstance(candidates, (tuple, list)) or len(candidates) > self.top_k:
             return EvidenceSelection("unavailable", reason="INVALID_RETRIEVAL_RESULT")
@@ -97,9 +134,19 @@ class EvidenceOrchestrator:
                 or not isinstance(item.frame_id, UUID)
                 or not isinstance(item.session_id, UUID)
                 or item.session_id != session_id
-                or not all(aware(value) for value in (
-                    item.captured_at, item.processed_at, item.expires_at,
-                ))
+                or not aware(item.captured_at)
+                or not aware(item.expires_at)
+                or (
+                    item.processed_at is not None
+                    and not aware(item.processed_at)
+                )
+                or item.processing_status not in {
+                    "pending", "processing", "completed", "failed",
+                }
+                or (
+                    item.processing_status == "completed"
+                    and item.processed_at is None
+                )
                 or not isinstance(item.score, (float, int))
                 or not math.isfinite(item.score)
                 or not 0 <= item.score <= 1
@@ -111,8 +158,11 @@ class EvidenceOrchestrator:
             if (
                 item.deleted
                 or item.expires_at <= now
-                or item.processed_at < item.captured_at
-                or item.processed_at > now
+                or (
+                    item.processed_at is not None
+                    and item.processed_at < item.captured_at
+                )
+                or (item.processed_at is not None and item.processed_at > now)
                 or item.captured_at > now
                 or not isinstance(item.image_bytes, bytes)
                 or not item.image_bytes
@@ -121,16 +171,12 @@ class EvidenceOrchestrator:
                 or item.score < self.minimum_score
             ):
                 continue
-            if intent.kind == IntentKind.CURRENT:
-                if (now - item.captured_at).total_seconds() > self.freshness_seconds:
-                    continue
-            else:
-                if item.captured_at > intent.anchor:
-                    continue
-                if start is not None and item.captured_at < start:
-                    continue
-                if end is not None and item.captured_at > end:
-                    continue
+            if item.captured_at > end:
+                continue
+            if start is not None and item.captured_at < start:
+                continue
+            if end is not None and item.captured_at > end:
+                continue
 
             if not valid_image(item.image_bytes, item.image_mime_type):
                 continue

@@ -2,14 +2,17 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
+import '../state/runtime_connection_config_controller.dart';
 
 class ApiClient {
   final Dio dio;
 
-  ApiClient()
+  ApiClient([String? backendBaseUrl])
     : dio = Dio(
         BaseOptions(
-          baseUrl: AppConfig.backendBaseUrl,
+          // The optional fallback keeps isolated service tests compatible;
+          // production always supplies the saved runtime value through Riverpod.
+          baseUrl: backendBaseUrl ?? AppConfig.backendBaseUrl,
           connectTimeout: const Duration(seconds: 10),
           receiveTimeout: const Duration(seconds: 10),
           headers: {'Content-Type': 'application/json'},
@@ -52,5 +55,6 @@ class ApiClient {
 }
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  return ApiClient();
+  final config = ref.watch(runtimeConnectionConfigProvider);
+  return ApiClient(config.backendBaseUrl);
 });

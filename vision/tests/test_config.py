@@ -84,6 +84,31 @@ def test_invalid_detection_confidence(valid_environment):
         VisionSettings.from_env()
 
 
+def test_open_vocabulary_detection_configuration(valid_environment):
+    valid_environment.setenv("VISION_DETECTION_BACKEND", "hybrid")
+    valid_environment.setenv("VISION_OPEN_VOCABULARY_CLASSES", "door, stairs, elevator")
+
+    settings = VisionSettings.from_env()
+
+    assert settings.detection_backend == "hybrid"
+    assert settings.open_vocabulary_classes == ("door", "stairs", "elevator")
+
+
+@pytest.mark.parametrize("value", ("unknown", "", "yolo-world"))
+def test_invalid_detection_backend_is_rejected(valid_environment, value):
+    valid_environment.setenv("VISION_DETECTION_BACKEND", value)
+
+    with pytest.raises(ConfigurationError, match="VISION_DETECTION_BACKEND"):
+        VisionSettings.from_env()
+
+
+def test_duplicate_open_vocabulary_classes_are_rejected(valid_environment):
+    valid_environment.setenv("VISION_OPEN_VOCABULARY_CLASSES", "door,Door")
+
+    with pytest.raises(ConfigurationError, match="must not contain duplicates"):
+        VisionSettings.from_env()
+
+
 def test_invalid_inference_device(valid_environment):
     valid_environment.setenv("VISION_INFERENCE_DEVICE", "unknown")
 

@@ -103,7 +103,10 @@ def leased_question(db, question_id, worker_id):
         or question.lease_expires_at is None
         or question.lease_expires_at <= now
         or question.deadline_at <= now
-        or question.input_expires_at <= now
+        or (
+            question.status in {"queued", "transcribing"}
+            and question.input_expires_at <= now
+        )
         or question.status not in NEXT_STATE
     ):
         raise QuestionJobError("Question lease is unavailable.")
@@ -119,7 +122,6 @@ def renew_question_lease(
     question.lease_expires_at = min(
         utc_now() + timedelta(seconds=lease_seconds),
         question.deadline_at,
-        question.input_expires_at,
     )
     db.flush()
     return question

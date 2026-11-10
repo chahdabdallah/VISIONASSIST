@@ -10,6 +10,10 @@ NOW = datetime(2026, 11, 3, 12, tzinfo=timezone.utc)
 
 @pytest.mark.parametrize("text,language,expected", [
     ("What is in front of me?", "en", IntentKind.CURRENT),
+    ("What object is that?", "en", IntentKind.CURRENT),
+    ("What text do you see?", "en", IntentKind.CURRENT),
+    ("What is in a front of me?", "en", IntentKind.CURRENT),
+    ("What is written here?", "en", IntentKind.CURRENT),
     ("What do you see right now?", "en", IntentKind.CURRENT),
     ("Que vois-tu devant moi ?", "fr", IntentKind.CURRENT),
     ("Que vois-tu maintenant ?", "fr", IntentKind.CURRENT),
@@ -32,6 +36,20 @@ def test_intent_cases(text, language, expected):
     assert result.transcript == text
     if expected == IntentKind.CLARIFY:
         assert result.clarification
+
+
+def test_recent_memory_is_bounded_to_fifteen_minutes():
+    result = interpret_question("What did the door I just passed say?", "en", NOW)
+    assert result.kind == IntentKind.RECENT
+    assert result.start == NOW - timedelta(minutes=15)
+    assert result.end == NOW
+
+
+def test_historical_memory_is_bounded_to_retention_window():
+    result = interpret_question("What was written on that door earlier?", "en", NOW)
+    assert result.kind == IntentKind.HISTORY
+    assert result.start == NOW - timedelta(hours=24)
+    assert result.end == NOW
 
 
 @pytest.mark.parametrize("text,language", [

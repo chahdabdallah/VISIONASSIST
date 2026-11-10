@@ -1,18 +1,26 @@
 """Persisted queue coordination for one sequential speech worker."""
 
 import uuid
+import time
+import logging
 
 from sqlalchemy import or_, select
 
 from backend.app.models.identity import Session
 from backend.app.models.questions import Question
-from backend.app.services.question_jobs import QuestionJobError, leased_question
+from backend.app.services.question_jobs import (
+    QuestionJobError,
+    leased_question,
+    renew_question_lease,
+)
 from backend.app.services.question_recovery import reconcile_question
 from backend.app.speech.engine import SpeechError
 from backend.app.speech.jobs import (
     prepare_speech_job, finish_speech_job, fail_speech_job,
 )
 from database.base import utc_now
+
+logger = logging.getLogger(__name__)
 
 
 class SpeechQueue:
@@ -21,6 +29,7 @@ class SpeechQueue:
         self.process = process
         self.store = store
         self.worker_id = uuid.uuid4()
+        self._last_lease_renewal = {}
 
     def authorized(self, job):
         with self.session_factory() as db:
@@ -34,6 +43,14 @@ class SpeechQueue:
                     and question.input_audio_key == job.audio_key
                     and question.input_sha256 == job.audio_sha256
                 )
+                now = time.monotonic()
+                previous = self._last_lease_renewal.get(job.question_id, 0)
+                if allowed and now - previous >= 20:
+                    renew_question_lease(
+                        db, job.question_id, job.worker_id,
+                        lease_seconds=120,
+                    )
+                    self._last_lease_renewal[job.question_id] = now
                 db.commit()
                 return allowed
             except QuestionJobError:
@@ -72,6 +89,8 @@ class SpeechQueue:
         if job is None:
             return False
 
+        started = time.monotonic()
+        logger.info("Question %s speech transcription started.", job.question_id)
         try:
             transcript = self.process.transcribe_job(
                 job,
@@ -81,11 +100,19 @@ class SpeechQueue:
             with self.session_factory() as db:
                 finish_speech_job(db, job, transcript)
                 db.commit()
+            logger.info(
+                "Question %s speech transcription completed in %.1f seconds; retrieval handoff is queued.",
+                job.question_id, time.monotonic() - started,
+            )
         except QuestionJobError:
             with self.session_factory() as db:
                 reconcile_question(db, job.question_id)
                 db.commit()
         except SpeechError as error:
+            logger.warning(
+                "Question %s speech transcription failed: %s after %.1f seconds.",
+                job.question_id, error.code, time.monotonic() - started,
+            )
             with self.session_factory() as db:
                 fail_speech_job(db, job, error.code)
                 db.commit()
@@ -93,6 +120,8 @@ class SpeechQueue:
             # Database failures propagate for restart/reconciliation.
             # They must not be disguised as successful processing.
             raise
+        finally:
+            self._last_lease_renewal.pop(job.question_id, None)
 
         return True
 

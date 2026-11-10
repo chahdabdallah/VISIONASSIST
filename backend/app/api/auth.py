@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session as DBSession
 
 from backend.app.core.security import (
@@ -37,6 +37,13 @@ class SessionResponse(BaseModel):
     user_id: uuid.UUID
     status: str
     room_name: str
+
+
+class CurrentSessionResponse(BaseModel):
+    """The caller's newest joinable phone session, without LiveKit credentials."""
+
+    session_id: uuid.UUID
+    status: str
 
 
 def unauthorized() -> HTTPException:
@@ -75,6 +82,29 @@ def login(payload: LoginRequest, db: DBSession = Depends(get_session)):
         raise unauthorized()
 
     return LoginResponse(access_token=create_access_token(user.id))
+
+
+@router.get(
+    "/sessions/current",
+    response_model=CurrentSessionResponse,
+    tags=["Sessions"],
+)
+def get_current_owned_session(
+    user: User = Depends(current_user),
+    db: DBSession = Depends(get_session),
+):
+    """Find the owner's newest created or active phone session for the dashboard."""
+    session = db.scalar(
+        select(Session)
+        .where(
+            Session.user_id == user.id,
+            Session.status.in_(("created", "active")),
+        )
+        .order_by(desc(Session.updated_at))
+    )
+    if session is None:
+        raise HTTPException(status_code=404, detail="No active phone session")
+    return CurrentSessionResponse(session_id=session.id, status=session.status)
 
 
 @router.get(

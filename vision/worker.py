@@ -103,12 +103,50 @@ class VisionWorker:
     def _ensure_detector(self):
         if self.detector is None and getattr(self.settings, "detection_enabled", False):
             from vision.detection.object_detector import YOLOXObjectDetector
-
-            self.detector = YOLOXObjectDetector(
-                checkpoint=self.settings.yolox_checkpoint,
-                confidence=getattr(self.settings, "detection_confidence", 0.4),
-            )
+            confidence = getattr(self.settings, "detection_confidence", 0.4)
+            backend = getattr(self.settings, "detection_backend", "yolox")
+            if backend == "yolox":
+                self.detector = YOLOXObjectDetector(
+                    checkpoint=self.settings.yolox_checkpoint, confidence=confidence,
+                )
+            else:
+                from vision.detection.open_vocabulary_detector import (
+                    DEFAULT_ACCESSIBILITY_CLASSES, YOLOWorldDetector,
+                )
+                classes = getattr(self.settings, "open_vocabulary_classes", ())
+                open_detector = YOLOWorldDetector(
+                    checkpoint=self.settings.yolo_world_checkpoint,
+                    classes=classes or DEFAULT_ACCESSIBILITY_CLASSES,
+                    confidence=confidence,
+                )
+                if backend == "open_vocabulary":
+                    self.detector = open_detector
+                else:
+                    from vision.detection.hybrid_detector import HybridAccessibilityDetector
+                    self.detector = HybridAccessibilityDetector(
+                        YOLOXObjectDetector(
+                            checkpoint=self.settings.yolox_checkpoint, confidence=confidence,
+                        ),
+                        open_detector,
+                    )
         return self.detector
+
+    def _analysis_image(self, image):
+        if not getattr(self.settings, "enhancement_enabled", False):
+            return image
+        try:
+            from vision.enhancement.image_enhancer import OpenCVImageEnhancer
+
+            if not hasattr(self, "image_enhancer"):
+                self.image_enhancer = OpenCVImageEnhancer()
+            return self.image_enhancer.enhance(image)
+        except Exception as exc:
+            # Enhancement is an optional aid. A failure must never discard a
+            # valid frame or prevent the primary OCR/detector from running.
+            logger.warning(
+                "Conditional image enhancement skipped: %s", type(exc).__name__,
+            )
+            return image
 
     def _ensure_embeddings(self):
         if self.embedding_service is None and getattr(self.settings, "embedding_enabled", False):
@@ -171,10 +209,11 @@ class VisionWorker:
                     embedding_failed = False
                     ocr_items = ()
                     detection_items = ()
+                    analysis_image = self._analysis_image(selected.image)
                     ocr = self._ensure_ocr()
                     if ocr is not None:
                         try:
-                            ocr_items = await asyncio.to_thread(ocr.recognize, selected.image)
+                            ocr_items = await asyncio.to_thread(ocr.recognize, analysis_image)
                             if not await asyncio.to_thread(
                                 repository.add_ocr,
                                 selected.session_id, selected.frame_id, ocr_items,
@@ -189,7 +228,7 @@ class VisionWorker:
                     if detector is not None:
                         try:
                             detection_items = await asyncio.to_thread(
-                                detector.detect, selected.image
+                                detector.detect, analysis_image
                             )
                             if not await asyncio.to_thread(
                                 repository.add_objects,

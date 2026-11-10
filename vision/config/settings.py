@@ -69,6 +69,9 @@ class VisionSettings:
     image_storage_directory: Path
     paddleocr_model: str
     yolox_checkpoint: str
+    detection_backend: str
+    yolo_world_checkpoint: str
+    open_vocabulary_classes: tuple[str, ...]
     embedding_model: str
     embedding_model_revision: str | None
     embedding_model_path: Path | None
@@ -93,6 +96,7 @@ class VisionSettings:
     retention_hours: int
     log_level: str
     inference_device: str
+    enhancement_enabled: bool = False
 
     @classmethod
     def from_env(cls):
@@ -122,6 +126,20 @@ class VisionSettings:
 
         if confidence > 1:
             raise ConfigurationError("Detection confidence cannot exceed 1")
+
+        detection_backend = os.getenv("VISION_DETECTION_BACKEND", "yolox").strip().lower()
+        if detection_backend not in ("yolox", "open_vocabulary", "hybrid"):
+            raise ConfigurationError(
+                "VISION_DETECTION_BACKEND must be yolox, open_vocabulary, or hybrid"
+            )
+
+        open_vocabulary_classes = tuple(
+            item.strip().casefold()
+            for item in os.getenv("VISION_OPEN_VOCABULARY_CLASSES", "").split(",")
+            if item.strip()
+        )
+        if len(set(open_vocabulary_classes)) != len(open_vocabulary_classes):
+            raise ConfigurationError("VISION_OPEN_VOCABULARY_CLASSES must not contain duplicates")
 
         selection_novelty = get_float(
             "VISION_SELECTION_MIN_NOVELTY", 0.06
@@ -188,6 +206,12 @@ class VisionSettings:
                 "VISION_YOLOX_CHECKPOINT",
                 str(local_data / "yolox_nano.pth"),
             ),
+            detection_backend=detection_backend,
+            yolo_world_checkpoint=os.getenv(
+                "VISION_YOLO_WORLD_CHECKPOINT",
+                str(local_data / "yolov8s-worldv2.pt"),
+            ),
+            open_vocabulary_classes=open_vocabulary_classes,
             embedding_model=os.getenv(
                 "VISION_EMBEDDING_MODEL",
                 "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
@@ -233,6 +257,10 @@ class VisionSettings:
             retention_hours=get_integer("VISION_RETENTION_HOURS", 24),
             log_level=log_level,
             inference_device=device,
+            enhancement_enabled=(
+                os.getenv("VISION_IMAGE_ENHANCEMENT_ENABLED", "false").lower()
+                == "true"
+            ),
         )
 
 
