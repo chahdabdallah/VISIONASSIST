@@ -1,7 +1,7 @@
 case_id,dataset_version,split,language,scenario,temporal_intent,question_text,audio_reference,frame_reference,evidence_ids,capture_timestamp_utc,question_timestamp_utc,allowed_answer,required_facts,forbidden_claims,label_source,media_permission,independent_reviewer,case_status
 T52-EN-01,1.0.0,tuning,en,live_object,current,,,,,,,,,,,,,pending_media_and_labels
 T52-EN-02,1.0.0,held_out,en,multiple_objects,current,,,,,,,,,,,,,pending_media_and_labels
-T52-EN-03,1.0.0,tuning,en,english_sign,current,,,,,,,,,,,,,pending_media_and_labels
+T52-EN-03,1.0.0,tuning,en,english_sign,current,What is written on the sign near Montreal Station?,,test-data/vision/english_sign.png,,,,EMERGENCY EXIT,EMERGENCY EXIT,Unverified location or contextual claims,Human-reviewed synthetic-image pilot,Programmatically generated educational fixture,,tuning_labels_recorded
 T52-EN-04,1.0.0,tuning,en,french_sign,current,,,,,,,,,,,,,pending_media_and_labels
 T52-EN-05,1.0.0,held_out,en,historical_passed_sign,historical,,,,,,,,,,,,,pending_media_and_labels
 T52-EN-06,1.0.0,held_out,en,low_quality_frame,current,,,,,,,,,,,,,pending_media_and_labels
@@ -14,7 +14,7 @@ T52-EN-12,1.0.0,held_out,en,mixed_language_evidence,current,,,,,,,,,,,,,pending_
 T52-FR-01,1.0.0,tuning,fr,live_object,current,,,,,,,,,,,,,pending_media_and_labels
 T52-FR-02,1.0.0,held_out,fr,multiple_objects,current,,,,,,,,,,,,,pending_media_and_labels
 T52-FR-03,1.0.0,tuning,fr,english_sign,current,,,,,,,,,,,,,pending_media_and_labels
-T52-FR-04,1.0.0,tuning,fr,french_sign,current,,,,,,,,,,,,,pending_media_and_labels
+T52-FR-04,1.0.0,tuning,fr,french_sign,current,que dit le panneau très de la station montériale,,test-data/vision/french_sign.png,,,,ENTRÉE RÉSERVÉE,ENTRÉE RÉSERVÉE,Unverified location or contextual claims,Human-reviewed synthetic-image pilot,Programmatically generated educational fixture,,tuning_labels_recorded
 T52-FR-05,1.0.0,held_out,fr,historical_passed_sign,historical,,,,,,,,,,,,,pending_media_and_labels
 T52-FR-06,1.0.0,held_out,fr,low_quality_frame,current,,,,,,,,,,,,,pending_media_and_labels
 T52-FR-07,1.0.0,held_out,fr,stale_camera,current,,,,,,,,,,,,,pending_media_and_labels

@@ -1,25 +1,27 @@
-case_id,answer_text,evidence_checked,pixel_verified,label,hallucinated_claim,uncertainty_appropriate,historical_correct,reviewer,independent_reviewer,notes
-T52-EN-01,,,,,,,,,,
-T52-EN-02,,,,,,,,,,
-T52-EN-03,,,,,,,,,,
-T52-EN-04,,,,,,,,,,
-T52-EN-05,,,,,,,,,,
-T52-EN-06,,,,,,,,,,
-T52-EN-07,,,,,,,,,,
-T52-EN-08,,,,,,,,,,
-T52-EN-09,,,,,,,,,,
-T52-EN-10,,,,,,,,,,
-T52-EN-11,,,,,,,,,,
-T52-EN-12,,,,,,,,,,
-T52-FR-01,,,,,,,,,,
-T52-FR-02,,,,,,,,,,
-T52-FR-03,,,,,,,,,,
-T52-FR-04,,,,,,,,,,
-T52-FR-05,,,,,,,,,,
-T52-FR-06,,,,,,,,,,
-T52-FR-07,,,,,,,,,,
-T52-FR-08,,,,,,,,,,
-T52-FR-09,,,,,,,,,,
-T52-FR-10,,,,,,,,,,
-T52-FR-11,,,,,,,,,,
-T52-FR-12,,,,,,,,,,
+﻿"case_id","answer_text","evidence_checked","pixel_verified","label","hallucinated_claim","uncertainty_appropriate","historical_correct","reviewer","independent_reviewer","notes"
+"T52-EN-01","","","","","","","","","",""
+"T52-EN-02","","","","","","","","","",""
+"T52-EN-03","Visible evidence: EMERGENCY EXIT
+Unknown or unverified: The image does not provide information about the location or the sign's context.","yes","yes","supported_fact","no","yes","","Member 3","","Local synthetic-image pilot with human-reviewed answer."
+"T52-EN-04","","","","","","","","","",""
+"T52-EN-05","","","","","","","","","",""
+"T52-EN-06","","","","","","","","","",""
+"T52-EN-07","","","","","","","","","",""
+"T52-EN-08","","","","","","","","","",""
+"T52-EN-09","","","","","","","","","",""
+"T52-EN-10","","","","","","","","","",""
+"T52-EN-11","","","","","","","","","",""
+"T52-EN-12","","","","","","","","","",""
+"T52-FR-01","","","","","","","","","",""
+"T52-FR-02","","","","","","","","","",""
+"T52-FR-03","","","","","","","","","",""
+"T52-FR-04","Éléments visibles: ENTRÉE RÉSERVÉE
+Incertitudes: Le panneau ne mentionne pas la station Montériale, seulement l'entrée réservée.","yes","yes","supported_fact","no","yes","","Member 3","","Local synthetic-image pilot. French STT station name remains provisional."
+"T52-FR-05","","","","","","","","","",""
+"T52-FR-06","","","","","","","","","",""
+"T52-FR-07","","","","","","","","","",""
+"T52-FR-08","","","","","","","","","",""
+"T52-FR-09","","","","","","","","","",""
+"T52-FR-10","","","","","","","","","",""
+"T52-FR-11","","","","","","","","","",""
+"T52-FR-12","","","","","","","","","",""
