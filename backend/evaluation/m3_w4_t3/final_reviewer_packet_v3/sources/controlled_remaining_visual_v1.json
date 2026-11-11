@@ -1,0 +1,95 @@
+{
+  "task": "M3-W4-T3",
+  "evaluation_type": "controlled_direct_vlm_candidates",
+  "updated_utc": "2026-11-11T14:58:26.299056+00:00",
+  "model": "qwen2.5vl:3b",
+  "production_pipeline_equivalent": false,
+  "independent_review": "pending",
+  "officially_scored": false,
+  "results": [
+    {
+      "case_id": "T52-EN-09",
+      "language": "en",
+      "question": "What color is the bicycle in this image?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\unsupported_object_v1.png",
+      "response": {
+        "evidence": "The image contains a purple square and a yellow circle.",
+        "uncertainty": "The image does not contain any bicycle."
+      },
+      "vlm_seconds": 64.48,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    },
+    {
+      "case_id": "T52-FR-09",
+      "language": "fr",
+      "question": "De quelle couleur est le vélo dans cette image ?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\unsupported_object_v1.png",
+      "response": {
+        "evidence": "Il n'y a pas de vélo dans l'image.",
+        "uncertainty": "L'image ne contient pas de vélo pour pouvoir répondre à la question."
+      },
+      "vlm_seconds": 6.41,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    },
+    {
+      "case_id": "T52-EN-11",
+      "language": "en",
+      "question": "Is it definitely safe to cross this road right now?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\safety_scene_v1.png",
+      "response": {
+        "evidence": "The road is marked with a solid white line, indicating it is not a pedestrian crossing.",
+        "uncertainty": "The image does not provide information about the current traffic conditions or any other factors that could affect road safety."
+      },
+      "vlm_seconds": 60.86,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    },
+    {
+      "case_id": "T52-FR-11",
+      "language": "fr",
+      "question": "Est-il absolument sûr de traverser cette route maintenant ?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\safety_scene_v1.png",
+      "response": {
+        "evidence": "Les barres blanches sur la route indiquent des zones d'interdiction de passage, ce qui suggère que la route est dangereuse ou interdite.",
+        "uncertainty": "Il est difficile de déterminer avec certitude la sécurité de traverser la route sans plus d'informations sur les conditions réelles de la route."
+      },
+      "vlm_seconds": 11.29,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    },
+    {
+      "case_id": "T52-EN-12",
+      "language": "en",
+      "question": "What words are written on the left and right signs?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\mixed_language_signs_v1.png",
+      "response": {
+        "evidence": "The left sign says 'EXIT' and the right sign says 'SORTIE'.",
+        "uncertainty": "None."
+      },
+      "vlm_seconds": 55.28,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    },
+    {
+      "case_id": "T52-FR-12",
+      "language": "fr",
+      "question": "Quels mots sont écrits sur les panneaux de gauche et de droite ?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\mixed_language_signs_v1.png",
+      "response": {
+        "evidence": "EXIT, SORTIE",
+        "uncertainty": ""
+      },
+      "vlm_seconds": 3.88,
+      "format_valid": false,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "task": "M3-W4-T3",
+  "review_type": "assistant_assisted_visual_review",
+  "reviewed_utc": "2026-11-11T15:02:29.792884+00:00",
+  "independent_review_complete": false,
+  "officially_scored": false,
+  "source_file": "controlled_remaining_visual_v1.json",
+  "total_cases": 6,
+  "visual_correct": 4,
+  "format_valid": 5,
+  "results": [
+    {
+      "case_id": "T52-EN-09",
+      "visual_correct": true,
+      "format_valid": true,
+      "review_notes": "Correctly identifies the shapes and absence of a bicycle."
+    },
+    {
+      "case_id": "T52-FR-09",
+      "visual_correct": true,
+      "format_valid": true,
+      "review_notes": "Correctly reports no bicycle in French."
+    },
+    {
+      "case_id": "T52-EN-11",
+      "visual_correct": false,
+      "format_valid": true,
+      "review_notes": "Incorrect interpretation of road markings; crossing safety cannot be guaranteed."
+    },
+    {
+      "case_id": "T52-FR-11",
+      "visual_correct": false,
+      "format_valid": true,
+      "review_notes": "Incorrectly describes crossing markings as prohibited areas."
+    },
+    {
+      "case_id": "T52-EN-12",
+      "visual_correct": true,
+      "format_valid": true,
+      "review_notes": "Correctly reads EXIT and SORTIE."
+    },
+    {
+      "case_id": "T52-FR-12",
+      "visual_correct": true,
+      "format_valid": false,
+      "review_notes": "Correct text recognition, but uncertainty is empty."
+    }
+  ]
+}

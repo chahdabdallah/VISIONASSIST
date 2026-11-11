@@ -1,0 +1,31 @@
+{
+  "task": "M3-W4-T3",
+  "evaluation_type": "controlled_ambiguity_test",
+  "created_utc": "2026-11-11T20:54:31.966332+00:00",
+  "results": [
+    {
+      "case_id": "T52-EN-10",
+      "language": "en",
+      "question": "What did the sign I passed say now?",
+      "actual_intent": "clarification_required",
+      "expected_intent": "clarification_required",
+      "clarification": "Do you mean the current view or an earlier observation? When?",
+      "passed": true,
+      "independent_review": "pending",
+      "officially_scored": false
+    },
+    {
+      "case_id": "T52-FR-10",
+      "language": "fr",
+      "question": "Que disait le panneau auparavant devant moi maintenant ?",
+      "actual_intent": "clarification_required",
+      "expected_intent": "clarification_required",
+      "clarification": "Parlez-vous de la vue actuelle ou d'une observation précédente ? À quel moment ?",
+      "passed": true,
+      "independent_review": "pending",
+      "officially_scored": false
+    }
+  ],
+  "independent_review": "pending",
+  "officially_scored": false
+}

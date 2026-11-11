@@ -1,0 +1,128 @@
+{
+  "model_inference": false,
+  "synthetic_ids_not_database_ids": true,
+  "results": [
+    {
+      "case_id": "T52-EN-05",
+      "language": "en",
+      "question": "What did the sign earlier say?",
+      "actual_intent": "historical_memory",
+      "expected_intent": "historical_memory",
+      "selection_status": "selected",
+      "reason": null,
+      "selected_ids": [
+        "d31af83b-358b-50cf-9ad1-5a2c9c719cfb"
+      ],
+      "candidate_frames": [
+        {
+          "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png",
+          "sha256": "368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99",
+          "captured_at_utc": "2026-11-11T14:15:20.311387+00:00",
+          "synthetic_fixture_id": "d31af83b-358b-50cf-9ad1-5a2c9c719cfb",
+          "score": 0.95
+        },
+        {
+          "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png",
+          "sha256": "c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986",
+          "captured_at_utc": "2026-11-11T14:45:20.311387+00:00",
+          "synthetic_fixture_id": "c01ddb03-36df-568b-b604-ac68a975685a",
+          "score": 0.25
+        }
+      ],
+      "fixed_clock_utc": "2026-11-11T14:45:20.311387+00:00",
+      "freshness_seconds": 120,
+      "passed": true,
+      "response_text": null,
+      "model_inference": false,
+      "database_persisted": false,
+      "limitation": "Controlled adapter and assigned relevance scores; validates orchestration filtering, not semantic ranking or historical answer generation"
+    },
+    {
+      "case_id": "T52-FR-05",
+      "language": "fr",
+      "question": "Que disait le panneau auparavant ?",
+      "actual_intent": "historical_memory",
+      "expected_intent": "historical_memory",
+      "selection_status": "selected",
+      "reason": null,
+      "selected_ids": [
+        "ac1946c9-6460-5c2d-8398-0e69013ca943"
+      ],
+      "candidate_frames": [
+        {
+          "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png",
+          "sha256": "368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99",
+          "captured_at_utc": "2026-11-11T14:15:20.311387+00:00",
+          "synthetic_fixture_id": "ac1946c9-6460-5c2d-8398-0e69013ca943",
+          "score": 0.95
+        },
+        {
+          "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png",
+          "sha256": "c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986",
+          "captured_at_utc": "2026-11-11T14:45:20.311387+00:00",
+          "synthetic_fixture_id": "4e50cd9b-fa56-5071-8e6d-9bc862926998",
+          "score": 0.25
+        }
+      ],
+      "fixed_clock_utc": "2026-11-11T14:45:20.311387+00:00",
+      "freshness_seconds": 120,
+      "passed": true,
+      "response_text": null,
+      "model_inference": false,
+      "database_persisted": false,
+      "limitation": "Controlled adapter and assigned relevance scores; validates orchestration filtering, not semantic ranking or historical answer generation"
+    },
+    {
+      "case_id": "T52-EN-07",
+      "language": "en",
+      "question": "What is in front of me now?",
+      "actual_intent": "current_view",
+      "expected_intent": "current_view",
+      "selection_status": "unavailable",
+      "reason": "NO_VALID_EVIDENCE",
+      "selected_ids": [],
+      "candidate_frames": [
+        {
+          "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png",
+          "sha256": "c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986",
+          "captured_at_utc": "2026-11-11T14:40:20.311387+00:00",
+          "synthetic_fixture_id": "723ebecd-313f-54c9-bacb-8bd3ffce35c8",
+          "score": 0.95
+        }
+      ],
+      "fixed_clock_utc": "2026-11-11T14:45:20.311387+00:00",
+      "freshness_seconds": 120,
+      "passed": true,
+      "response_text": null,
+      "model_inference": false,
+      "database_persisted": false,
+      "limitation": "Controlled adapter and assigned relevance scores; validates orchestration filtering, not semantic ranking or historical answer generation"
+    },
+    {
+      "case_id": "T52-FR-07",
+      "language": "fr",
+      "question": "Que vois-tu maintenant ?",
+      "actual_intent": "current_view",
+      "expected_intent": "current_view",
+      "selection_status": "unavailable",
+      "reason": "NO_VALID_EVIDENCE",
+      "selected_ids": [],
+      "candidate_frames": [
+        {
+          "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png",
+          "sha256": "c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986",
+          "captured_at_utc": "2026-11-11T14:40:20.311387+00:00",
+          "synthetic_fixture_id": "ffc46bca-4006-5f9a-a1bf-87ae81d0d9cd",
+          "score": 0.95
+        }
+      ],
+      "fixed_clock_utc": "2026-11-11T14:45:20.311387+00:00",
+      "freshness_seconds": 120,
+      "passed": true,
+      "response_text": null,
+      "model_inference": false,
+      "database_persisted": false,
+      "limitation": "Controlled adapter and assigned relevance scores; validates orchestration filtering, not semantic ranking or historical answer generation"
+    }
+  ]
+}

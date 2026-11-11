@@ -1,0 +1,40 @@
+{
+  "evaluation_type": "controlled_synthetic_visual_test",
+  "held_out_status": "not_accepted_as_independent_held_out",
+  "image_filename": "m3-w4-t3-new-multiple-objects.png",
+  "image_sha256": "caf09ae33058ae3ebcee36f3b54647a3a1dc6045f50e13314e47c578ec025d3e",
+  "image_provenance": "programmatically_generated_for_task_52",
+  "ground_truth": {
+    "left": "red triangle",
+    "middle": "green circle",
+    "right": "blue rectangle"
+  },
+  "ground_truth_basis": "generated_geometry_and_visual_inspection",
+  "review_status": "preliminary_observation",
+  "results": [
+    {
+      "language": "en",
+      "question": "What shapes and colors are visible, from left to right?",
+      "evidence": "red triangle, green circle, blue square",
+      "uncertainty": "none",
+      "vlm_seconds": 73.43,
+      "status": "completed",
+      "observed_error": "blue_rectangle_misclassified_as_square"
+    },
+    {
+      "language": "fr",
+      "question": "Quelles formes et couleurs sont visibles, de gauche à droite ?",
+      "evidence": "triangle rouge, cercle vert, carré bleu",
+      "uncertainty": "aucune",
+      "vlm_seconds": 9.7,
+      "status": "completed",
+      "observed_error": "blue_rectangle_misclassified_as_square"
+    }
+  ],
+  "limitations": [
+    "Both languages use the same synthetic image.",
+    "This tests direct VLM inference, not retrieval or mobile integration.",
+    "No independent second reviewer has signed off.",
+    "Two runs cannot establish overall accuracy or latency percentiles."
+  ]
+}

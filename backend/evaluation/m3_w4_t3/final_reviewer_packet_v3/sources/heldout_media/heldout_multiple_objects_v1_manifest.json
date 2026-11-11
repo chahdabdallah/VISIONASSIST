@@ -1,0 +1,17 @@
+{
+  "evidence_type": "controlled_synthetic_heldout_candidate",
+  "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\heldout_multiple_objects_v1.png",
+  "sha256": "23043ad48f959f500943f4956aeab804a17dba75627aa00b840a4b08233a6395",
+  "ground_truth": {
+    "left": "green circle",
+    "middle": "blue rectangle",
+    "right": "red triangle"
+  },
+  "ground_truth_basis": "Programmatically generated geometry",
+  "cases": [
+    "T52-EN-02",
+    "T52-FR-02"
+  ],
+  "independent_review": "pending",
+  "officially_scored": false
+}

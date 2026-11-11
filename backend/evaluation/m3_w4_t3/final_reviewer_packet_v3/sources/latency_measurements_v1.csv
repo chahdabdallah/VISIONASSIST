@@ -1,0 +1,1 @@
+run_id,case_id,split,language,hardware_id,measurement_source,real_components_verified,status,upload_ms,stt_ms,retrieval_ms,vlm_ms,tts_ms,playback_ms,queue_ms,total_response_ms,peak_cpu_percent,peak_ram_mib,peak_system_ram_mib,queue_depth,playback_completed,failure_reason,notes

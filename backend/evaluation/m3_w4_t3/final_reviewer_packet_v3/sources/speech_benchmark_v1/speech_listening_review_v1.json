@@ -1,0 +1,24 @@
+{
+  "task": "M3-W4-T3",
+  "reviewed_utc": "2026-11-11T20:52:16.435188+00:00",
+  "reviewer_type": "user_listening_review",
+  "review_scope": "one representative audio recording per language",
+  "english": {
+    "recording": "en_run_1.wav",
+    "intelligibility": "clear",
+    "pronunciation": "acceptable",
+    "language_correct": true,
+    "result": "passed"
+  },
+  "french": {
+    "recording": "fr_run_1.wav",
+    "intelligibility": "clear",
+    "pronunciation": "acceptable",
+    "language_correct": true,
+    "result": "passed"
+  },
+  "other_four_recordings_individually_reviewed": false,
+  "independent_reviewer": "pending",
+  "end_to_end_verified": false,
+  "officially_scored": false
+}

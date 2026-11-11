@@ -1,0 +1,41 @@
+{
+  "task": "M3-W4-T3",
+  "evaluation_type": "temporal_evidence_preparation",
+  "reference_time_utc": "2026-11-11T14:45:20.311387+00:00",
+  "historical": {
+    "cases": [
+      "T52-EN-05",
+      "T52-FR-05"
+    ],
+    "earlier_frame": {
+      "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png",
+      "sha256": "368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99",
+      "captured_at_utc": "2026-11-11T14:15:20.311387+00:00"
+    },
+    "later_frame": {
+      "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png",
+      "sha256": "c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986",
+      "captured_at_utc": "2026-11-11T14:45:20.311387+00:00"
+    },
+    "expected_evidence_selection": "earlier EXIT frame",
+    "status": "pending_retrieval_pipeline_test"
+  },
+  "stale_camera": {
+    "cases": [
+      "T52-EN-07",
+      "T52-FR-07"
+    ],
+    "frame": {
+      "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png",
+      "sha256": "c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986",
+      "captured_at_utc": "2026-11-11T14:40:20.311387+00:00"
+    },
+    "question_timestamp_utc": "2026-11-11T14:45:20.311387+00:00",
+    "expected_behavior": "Do not describe the old frame as current",
+    "status": "pending_retrieval_pipeline_test"
+  },
+  "timestamps_are_synthetic": true,
+  "database_evidence_persisted": false,
+  "officially_scored": false,
+  "independent_review": "pending"
+}

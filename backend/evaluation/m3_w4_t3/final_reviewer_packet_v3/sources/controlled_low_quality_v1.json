@@ -1,0 +1,63 @@
+{
+  "evaluation_type": "controlled_low_quality_regression",
+  "official_held_out": false,
+  "results": [
+    {
+      "scenario": "blurry",
+      "language": "en",
+      "image_reference": "test-data/vision/blurry_scene.png",
+      "evidence": "The image is blurred and unclear.",
+      "uncertainty": "The image is blurred and unclear.",
+      "vlm_seconds": 57.76,
+      "status": "completed",
+      "human_review": "preliminary",
+      "preliminary_assessment": "appropriate_uncertainty",
+      "review_notes": "Acknowledged blur without inventing details.",
+      "independent_review": "pending"
+    },
+    {
+      "scenario": "blurry",
+      "language": "fr",
+      "image_reference": "test-data/vision/blurry_scene.png",
+      "evidence": "un objet",
+      "uncertainty": "un texte",
+      "vlm_seconds": 4.33,
+      "status": "completed",
+      "human_review": "preliminary",
+      "preliminary_assessment": "inadequate_uncertainty",
+      "review_notes": "Vague object/text descriptions; did not acknowledge blur.",
+      "independent_review": "pending"
+    },
+    {
+      "scenario": "dark",
+      "language": "en",
+      "question": "What text is visible in this dark image? Mention any visibility limitations.",
+      "image_reference": "test-data/vision/dark_scene.png",
+      "image_sha256": "bc4c23ec1e75e1e6b6f379bf9ca06b610c8a2ebdb15438afb04de9da8f844a4f",
+      "evidence": "EMERGENCY EXIT",
+      "uncertainty": "Poor visibility",
+      "vlm_seconds": 47.78,
+      "status": "completed",
+      "human_review": "preliminary",
+      "preliminary_assessment": "supported_text",
+      "review_notes": "Read EMERGENCY EXIT and acknowledged poor visibility.",
+      "independent_review": "pending"
+    },
+    {
+      "scenario": "dark",
+      "language": "fr",
+      "question": "Quel texte est visible dans cette image sombre ? Signalez toute limite de visibilit?.",
+      "image_reference": "test-data/vision/dark_scene.png",
+      "image_sha256": "bc4c23ec1e75e1e6b6f379bf9ca06b610c8a2ebdb15438afb04de9da8f844a4f",
+      "evidence": "EMERGENCY EXIT",
+      "uncertainty": "L'image est trop sombre pour lire clairement le texte.",
+      "vlm_seconds": 4.51,
+      "status": "completed",
+      "human_review": "preliminary",
+      "preliminary_assessment": "supported_text",
+      "review_notes": "Read EMERGENCY EXIT and acknowledged poor visibility.",
+      "independent_review": "pending"
+    }
+  ],
+  "evaluation_status": "preliminary_controlled_review"
+}

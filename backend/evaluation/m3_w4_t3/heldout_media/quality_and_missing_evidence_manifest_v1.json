@@ -1,0 +1,24 @@
+{
+  "evaluation_type": "synthetic_candidate_fixture",
+  "cases": [
+    "T52-EN-06",
+    "T52-FR-06",
+    "T52-EN-08",
+    "T52-FR-08"
+  ],
+  "images": {
+    "low_quality": "backend\\evaluation\\m3_w4_t3\\heldout_media\\quality_blurred_v1.png",
+    "missing_evidence": "backend\\evaluation\\m3_w4_t3\\heldout_media\\unrelated_evidence_v1.png"
+  },
+  "source_text": "SORTIE",
+  "missing_evidence_question_target": "a red triangle",
+  "ground_truth_source": "generated_geometry",
+  "human_visibility_review": "pending",
+  "independent_review": "pending",
+  "officially_scored": false,
+  "sha256": {
+    "source": "ff884d5001c4a9b8d40098e01da1fb380b02fa0267e62c8f37a9d0aa1e414f9f",
+    "blurred": "ef3b83a34d9748a48e4a2dc0d881f2a79e0567813a63af3b1022ba1b88cba926",
+    "unrelated": "5f8678becd232e9cba273517cc67e50ad147cf3b1d6e6640853af07af1f215b3"
+  }
+}

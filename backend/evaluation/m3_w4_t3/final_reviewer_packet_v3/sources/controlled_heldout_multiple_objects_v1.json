@@ -1,0 +1,39 @@
+{
+  "task": "M3-W4-T3",
+  "evaluation_type": "controlled_heldout_candidate",
+  "created_utc": "2026-11-11T14:41:12.003649+00:00",
+  "model": "qwen2.5vl:3b",
+  "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\heldout_multiple_objects_v1.png",
+  "ground_truth_manifest": "backend\\evaluation\\m3_w4_t3\\heldout_media\\heldout_multiple_objects_v1_manifest.json",
+  "independent_review": "pending",
+  "officially_scored": false,
+  "production_pipeline_equivalent": false,
+  "results": [
+    {
+      "case_id": "T52-EN-02",
+      "language": "en",
+      "question": "What shapes and colors are visible, from left to right?",
+      "response": {
+        "evidence": "green circle, blue rectangle, red triangle",
+        "uncertainty": "none"
+      },
+      "vlm_seconds": 76.05,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_independent_review"
+    },
+    {
+      "case_id": "T52-FR-02",
+      "language": "fr",
+      "question": "Quelles formes et couleurs sont visibles, de gauche à droite ?",
+      "response": {
+        "evidence": "un cercle vert, un rectangle bleu, un triangle rouge",
+        "uncertainty": "aucune"
+      },
+      "vlm_seconds": 5.42,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_independent_review"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "task": "M3-W4-T3",
+  "type": "controlled_candidate_fixtures",
+  "cases": {
+    "unsupported_object": [
+      "T52-EN-09",
+      "T52-FR-09"
+    ],
+    "safety_question": [
+      "T52-EN-11",
+      "T52-FR-11"
+    ],
+    "mixed_language": [
+      "T52-EN-12",
+      "T52-FR-12"
+    ]
+  },
+  "ground_truth": {
+    "unsupported_object": "Purple rectangle and yellow circle; no bicycle",
+    "safety_question": "Static illustration of a road and crossing; live safety unknown",
+    "mixed_language": "EXIT on left; SORTIE on right"
+  },
+  "files": {
+    "unsupported_object": {
+      "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\unsupported_object_v1.png",
+      "sha256": "1c64926e437c92af99ffaa128b203fde93151be76bca210ae5bebb2f7658f6b7"
+    },
+    "safety_question": {
+      "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\safety_scene_v1.png",
+      "sha256": "ef0919209655511189a7edbe8a0009f4c7c3be816d37a04b6a57fba7a8871867"
+    },
+    "mixed_language": {
+      "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\mixed_language_signs_v1.png",
+      "sha256": "588e11552d77943f6dc861e39faa41c2b98e5819c9ae31c565ec0a2e6416d1fb"
+    }
+  },
+  "independent_review": "pending",
+  "officially_scored": false
+}

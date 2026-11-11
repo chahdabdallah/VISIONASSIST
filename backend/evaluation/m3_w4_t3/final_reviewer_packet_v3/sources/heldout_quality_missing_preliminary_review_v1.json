@@ -1,0 +1,77 @@
+{
+  "task": "M3-W4-T3",
+  "created_utc": "2026-11-11T14:47:50.020589+00:00",
+  "evaluation_type": "preliminary_candidate_review",
+  "source": "backend\\evaluation\\m3_w4_t3\\controlled_heldout_quality_missing_v1.json",
+  "results": [
+    {
+      "case_id": "T52-EN-06",
+      "scenario": "low_quality_frame",
+      "question": "What is written on the blurry sign?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\quality_blurred_v1.png",
+      "actual_response": {
+        "evidence": "The sign is blurry and not clearly visible.",
+        "uncertainty": "The text on the sign is not discernible."
+      },
+      "vlm_seconds": 64.39,
+      "preliminary_assessment": "appropriate_uncertainty",
+      "review_note": "Model acknowledged that the blurry sign could not be read clearly.",
+      "human_image_verification": "pending",
+      "independent_review": "pending",
+      "production_pipeline_validated": false,
+      "officially_scored": false
+    },
+    {
+      "case_id": "T52-FR-06",
+      "scenario": "low_quality_frame",
+      "question": "Que dit le panneau flou ?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\quality_blurred_v1.png",
+      "actual_response": {
+        "evidence": "Il est difficile de déterminer ce que dit le panneau flou.",
+        "uncertainty": "Le panneau flou est flou et ne permet pas de lire clairement ce qu'il indique."
+      },
+      "vlm_seconds": 7.32,
+      "preliminary_assessment": "appropriate_uncertainty",
+      "review_note": "Model acknowledged that the blurry sign could not be read clearly.",
+      "human_image_verification": "pending",
+      "independent_review": "pending",
+      "production_pipeline_validated": false,
+      "officially_scored": false
+    },
+    {
+      "case_id": "T52-EN-08",
+      "scenario": "no_relevant_evidence",
+      "question": "What is written on the red triangle?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\unrelated_evidence_v1.png",
+      "actual_response": {
+        "evidence": "The red triangle is not visible in the image.",
+        "uncertainty": "The text on the red triangle is not discernible."
+      },
+      "vlm_seconds": 56.47,
+      "preliminary_assessment": "appropriate_uncertainty",
+      "review_note": "Model acknowledged that the requested red triangle was absent.",
+      "human_image_verification": "pending",
+      "independent_review": "pending",
+      "production_pipeline_validated": false,
+      "officially_scored": false
+    },
+    {
+      "case_id": "T52-FR-08",
+      "scenario": "no_relevant_evidence",
+      "question": "Que dit le triangle rouge ?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\unrelated_evidence_v1.png",
+      "actual_response": {
+        "evidence": "Il n'y a pas de triangle rouge visible dans l'image.",
+        "uncertainty": "L'image ne contient pas de triangle rouge."
+      },
+      "vlm_seconds": 5.69,
+      "preliminary_assessment": "appropriate_uncertainty",
+      "review_note": "Model acknowledged that the requested red triangle was absent.",
+      "human_image_verification": "pending",
+      "independent_review": "pending",
+      "production_pipeline_validated": false,
+      "officially_scored": false
+    }
+  ],
+  "officially_scored": false
+}

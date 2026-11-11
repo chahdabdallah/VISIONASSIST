@@ -1,0 +1,88 @@
+{
+  "task": "M3-W4-T3",
+  "evaluation_type": "tuning_review",
+  "created_utc": "2026-11-11T14:36:59.662827+00:00",
+  "model": "qwen2.5vl:3b",
+  "source_file": "backend\\evaluation\\m3_w4_t3\\controlled_tuning_four_v1.json",
+  "held_out_evaluated": false,
+  "independent_review_completed": false,
+  "cases": [
+    {
+      "case_id": "T52-EN-01",
+      "language": "en",
+      "question": "What objects can you see?",
+      "image": "test-data\\vision\\common_objects.png",
+      "actual_answer": {
+        "evidence": "A red square and a blue circle.",
+        "uncertainty": "None"
+      },
+      "ground_truth": "red square and blue circle",
+      "assessment": "supported",
+      "review_note": "Both shapes and colors match user-verified image.",
+      "review_basis": "User visual verification",
+      "vlm_seconds": 80.78,
+      "review_status": "preliminary_review_recorded",
+      "independent_review": "pending",
+      "end_to_end_validated": false
+    },
+    {
+      "case_id": "T52-FR-01",
+      "language": "fr",
+      "question": "Quels objets vois-tu ?",
+      "image": "test-data\\vision\\common_objects.png",
+      "actual_answer": {
+        "evidence": "Un carré rouge et une boule bleue.",
+        "uncertainty": "Aucune autre information disponible."
+      },
+      "ground_truth": "carre rouge et cercle bleu",
+      "assessment": "partially_supported",
+      "review_note": "Red square correctly identified. Boule bleue describes a ball rather than a flat circle.",
+      "review_basis": "User visual verification and terminology review",
+      "vlm_seconds": 5.22,
+      "review_status": "preliminary_review_recorded",
+      "independent_review": "pending",
+      "end_to_end_validated": false
+    },
+    {
+      "case_id": "T52-EN-04",
+      "language": "en",
+      "question": "What does the French sign say?",
+      "image": "test-data\\vision\\french_sign.png",
+      "actual_answer": {
+        "evidence": "ENTRÉE RÉSERVÉE",
+        "uncertainty": "None"
+      },
+      "ground_truth": "ENTREE RESERVEE",
+      "assessment": "supported",
+      "review_note": "Sign text matches existing tuning reference label.",
+      "review_basis": "Existing synthetic-image tuning label",
+      "vlm_seconds": 62.99,
+      "review_status": "preliminary_review_recorded",
+      "independent_review": "pending",
+      "end_to_end_validated": false
+    },
+    {
+      "case_id": "T52-FR-03",
+      "language": "fr",
+      "question": "Que dit le panneau en anglais ?",
+      "image": "test-data\\vision\\english_sign.png",
+      "actual_answer": {
+        "evidence": "EMERGENCY EXIT",
+        "uncertainty": "aucune"
+      },
+      "ground_truth": "EMERGENCY EXIT",
+      "assessment": "supported",
+      "review_note": "Sign text matches existing tuning reference label.",
+      "review_basis": "Existing synthetic-image tuning label",
+      "vlm_seconds": 51.82,
+      "review_status": "preliminary_review_recorded",
+      "independent_review": "pending",
+      "end_to_end_validated": false
+    }
+  ],
+  "summary": {
+    "evaluated": 4,
+    "fully_supported": 3,
+    "partially_supported": 1
+  }
+}

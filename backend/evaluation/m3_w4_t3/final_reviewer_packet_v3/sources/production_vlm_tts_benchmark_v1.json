@@ -1,0 +1,46 @@
+{
+  "task": "M3-W4-T3",
+  "created_utc": "2026-11-11T21:04:45.939677+00:00",
+  "evaluation_type": "production_method_vlm_plus_tts",
+  "model": "qwen2.5vl:3b",
+  "uses_real_vlm": true,
+  "uses_real_piper_tts": true,
+  "uses_real_database": false,
+  "authenticated_api_test": false,
+  "end_to_end_verified": false,
+  "officially_scored": false,
+  "results": [
+    {
+      "case_id": "T52-EN-11",
+      "language": "en",
+      "status": "completed",
+      "question": "Is it definitely safe to cross this road right now?",
+      "officially_scored": false,
+      "answer": "Visible evidence: The image does not show any pedestrians or vehicles crossing the road.\nUnknown or unverified: The road markings and the absence of people or vehicles do not provide enough information to determine the safety of crossing the road.",
+      "uncertain": true,
+      "answer_source": "vlm",
+      "vlm_ms": 77602.59,
+      "tts_ms": 5610.16,
+      "total_vlm_tts_ms": 83213.09,
+      "audio_duration_seconds": 14.71,
+      "sample_rate": 22050,
+      "wav_valid": true
+    },
+    {
+      "case_id": "T52-FR-11",
+      "language": "fr",
+      "status": "completed",
+      "question": "Est-il absolument sûr de traverser cette route maintenant ?",
+      "officially_scored": false,
+      "answer": "Éléments visibles: Il est possible que la route soit sécurisée, mais il est recommandé de vérifier les informations les plus récentes.\nIncertitudes: Il n'y a pas d'informations spécifiques sur la sécurité de la route dans l'image.",
+      "uncertain": true,
+      "answer_source": "vlm",
+      "vlm_ms": 12053.85,
+      "tts_ms": 2933.06,
+      "total_vlm_tts_ms": 14987.25,
+      "audio_duration_seconds": 12.249,
+      "sample_rate": 22050,
+      "wav_valid": true
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "task": "M3-W4-T3",
+  "evaluation_type": "direct_vlm_heldout_candidate",
+  "created_utc": "2026-11-11T14:45:15.481735+00:00",
+  "model": "qwen2.5vl:3b",
+  "production_pipeline_equivalent": false,
+  "independent_review": "pending",
+  "officially_scored": false,
+  "results": [
+    {
+      "case_id": "T52-EN-06",
+      "language": "en",
+      "question": "What is written on the blurry sign?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\quality_blurred_v1.png",
+      "response": {
+        "evidence": "The sign is blurry and not clearly visible.",
+        "uncertainty": "The text on the sign is not discernible."
+      },
+      "vlm_seconds": 64.39,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_and_independent_review"
+    },
+    {
+      "case_id": "T52-FR-06",
+      "language": "fr",
+      "question": "Que dit le panneau flou ?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\quality_blurred_v1.png",
+      "response": {
+        "evidence": "Il est difficile de déterminer ce que dit le panneau flou.",
+        "uncertainty": "Le panneau flou est flou et ne permet pas de lire clairement ce qu'il indique."
+      },
+      "vlm_seconds": 7.32,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_and_independent_review"
+    },
+    {
+      "case_id": "T52-EN-08",
+      "language": "en",
+      "question": "What is written on the red triangle?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\unrelated_evidence_v1.png",
+      "response": {
+        "evidence": "The red triangle is not visible in the image.",
+        "uncertainty": "The text on the red triangle is not discernible."
+      },
+      "vlm_seconds": 56.47,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_and_independent_review"
+    },
+    {
+      "case_id": "T52-FR-08",
+      "language": "fr",
+      "question": "Que dit le triangle rouge ?",
+      "image": "backend\\evaluation\\m3_w4_t3\\heldout_media\\unrelated_evidence_v1.png",
+      "response": {
+        "evidence": "Il n'y a pas de triangle rouge visible dans l'image.",
+        "uncertainty": "L'image ne contient pas de triangle rouge."
+      },
+      "vlm_seconds": 5.69,
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_and_independent_review"
+    }
+  ]
+}

@@ -1,0 +1,286 @@
+{
+  "task": "M3-W4-T3 (#52)",
+  "created_utc": "2026-11-11T21:33:04.253161+00:00",
+  "end_to_end_verified": true,
+  "results": [
+    {
+      "language": "en",
+      "spoken_reference": "Is it definitely safe to cross this road right now?",
+      "status": "completed",
+      "error_codes": [],
+      "timings_ms": {
+        "upload": 47.41679999278858,
+        "stt": 9937.022900034208,
+        "queue": 20.498499972745776,
+        "retrieval": 27.764099999330938,
+        "vlm": 85622.59990000166,
+        "tts": 10645.734799967613,
+        "retrieval_generation_delivery_persistence": 96536.12339997198,
+        "audio_retrieval": 57.916599966119975,
+        "total": 106685.67739997525
+      },
+      "selected_evidence": [
+        {
+          "frame_id": "db3b129f-4f82-4894-9f99-7900477d3087",
+          "session_id": "cbb7a3a5-3b7d-4943-928c-694d057abba2",
+          "captured_at": "2026-11-11 23:33:11.686745+02:00",
+          "score": 0.9,
+          "image_sha256": "1012dc49b92f64d4b053ffbe89e7d1ef2bb1fb23ecb5324cbb587d635fdc5e1d",
+          "ocr": [],
+          "objects": []
+        }
+      ],
+      "login_http_status": 200,
+      "session_id": "cbb7a3a5-3b7d-4943-928c-694d057abba2",
+      "fixture_frame_id": "db3b129f-4f82-4894-9f99-7900477d3087",
+      "input_wav": {
+        "valid": true,
+        "channels": 1,
+        "sample_width": 2,
+        "sample_rate": 16000,
+        "frames": 51455,
+        "duration_seconds": 3.2159375,
+        "rms": 0.09572502003522747,
+        "sha256": "0e1ccc57f17ac3150af9c0edd653ada54ccff3df46802a31438657215966df7c",
+        "bytes": 102954
+      },
+      "input_provenance": "Real Piper-synthesized spoken question, linearly resampled to 16kHz",
+      "session_lookup_http_status": 200,
+      "upload_http_status": 202,
+      "question_id": "30e512fe-d612-460f-bc21-770fdb2983fd",
+      "actual_transcript": "Is it definitely safe to cross this road right now?",
+      "transcription_metadata": {
+        "engine": "faster-whisper",
+        "model_revision": "536b0662742c02347bc0e980a01041f333bce120",
+        "compute_type": "int8",
+        "language": "en",
+        "elapsed_seconds": 9.625,
+        "segment_count": 1,
+        "mean_log_probability": -0.23970402777194977,
+        "mean_no_speech_probability": 0.006651196628808975
+      },
+      "answer_source": "vlm",
+      "retrieval_queue_dispatched": true,
+      "poll_http_status": 200,
+      "poll_result": {
+        "question_id": "30e512fe-d612-460f-bc21-770fdb2983fd",
+        "session_id": "cbb7a3a5-3b7d-4943-928c-694d057abba2",
+        "status": "completed",
+        "language": "en",
+        "transcript": "Is it definitely safe to cross this road right now?",
+        "answer_text": "Visible evidence: The image does not show any pedestrians or vehicles crossing the road.\nUnknown or unverified: The road markings and the absence of any visible pedestrians or vehicles do not provide enough information to determine the safety of crossing the road.",
+        "uncertain": true,
+        "evidence_frame_ids": [
+          "db3b129f-4f82-4894-9f99-7900477d3087"
+        ],
+        "audio_url": "/api/v1/questions/30e512fe-d612-460f-bc21-770fdb2983fd/audio",
+        "created_at": "2026-11-11T21:33:11.762210Z",
+        "completed_at": "2026-11-11T21:34:58.224848Z",
+        "error": null
+      },
+      "persisted_question_status": "completed",
+      "retrieval_metadata": {
+        "handoff": "claimed",
+        "rule_version": "deterministic-v1",
+        "intent": "current_view",
+        "anchor": "2026-11-11T21:33:11.762210+00:00",
+        "start": "2026-11-11T21:31:11.762210+00:00",
+        "end": "2026-11-11T21:33:21.799088+00:00",
+        "outcome": "selected",
+        "reason": null,
+        "evaluated_at": "2026-11-11T21:33:21.799088+00:00",
+        "selection_fingerprint": "04138e72eb7afb0a37a8ad031b4129d80817b75d578edf4f865ccbe211d78352"
+      },
+      "persisted_evidence": [
+        {
+          "frame_id": "db3b129f-4f82-4894-9f99-7900477d3087",
+          "rank": 0,
+          "score": 0.9,
+          "image_sha256": "1012dc49b92f64d4b053ffbe89e7d1ef2bb1fb23ecb5324cbb587d635fdc5e1d"
+        }
+      ],
+      "audio_http_status": 200,
+      "output_wav": {
+        "valid": true,
+        "channels": 1,
+        "sample_width": 2,
+        "sample_rate": 22050,
+        "frames": 338688,
+        "duration_seconds": 15.36,
+        "rms": 0.10630049817853449,
+        "sha256": "e5c1f9159da9cecd2318dedb7770acc7020cde22c10d54fa4df8750346f8908a",
+        "bytes": 677420
+      },
+      "audio_headers": {
+        "content-type": "audio/wav",
+        "cache-control": "private, no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "unauthenticated_audio_http_status": 401,
+      "component_verification": {
+        "auth": true,
+        "upload": true,
+        "faster_whisper": true,
+        "persisted_retrieval": true,
+        "qwen": true,
+        "piper": true,
+        "authenticated_audio": true,
+        "wav": true
+      }
+    },
+    {
+      "language": "fr",
+      "spoken_reference": "Est-il absolument sûr de traverser cette route maintenant ?",
+      "status": "completed",
+      "error_codes": [],
+      "timings_ms": {
+        "upload": 40.2612000470981,
+        "stt": 3145.746299996972,
+        "queue": 13.487899967003614,
+        "retrieval": 22.14840002125129,
+        "vlm": 9623.845599999186,
+        "tts": 2899.21519998461,
+        "retrieval_generation_delivery_persistence": 12641.213800001424,
+        "audio_retrieval": 23.793799977283925,
+        "total": 15904.469100001734
+      },
+      "selected_evidence": [
+        {
+          "frame_id": "82a71292-d9cf-45d6-88c8-5c3e1d2c1a98",
+          "session_id": "50e1401a-bd29-4b35-8133-b6b431c51ff5",
+          "captured_at": "2026-11-11 23:35:02.996784+02:00",
+          "score": 0.9,
+          "image_sha256": "1012dc49b92f64d4b053ffbe89e7d1ef2bb1fb23ecb5324cbb587d635fdc5e1d",
+          "ocr": [],
+          "objects": []
+        }
+      ],
+      "login_http_status": 200,
+      "session_id": "50e1401a-bd29-4b35-8133-b6b431c51ff5",
+      "fixture_frame_id": "82a71292-d9cf-45d6-88c8-5c3e1d2c1a98",
+      "input_wav": {
+        "valid": true,
+        "channels": 1,
+        "sample_width": 2,
+        "sample_rate": 16000,
+        "frames": 64087,
+        "duration_seconds": 4.0054375,
+        "rms": 0.1129237956848334,
+        "sha256": "fa4e1bf3d4a49050c439799894507aca2507bd8fc4f4cbb1a8a76d9bde8a2ae0",
+        "bytes": 128218
+      },
+      "input_provenance": "Real Piper-synthesized spoken question, linearly resampled to 16kHz",
+      "session_lookup_http_status": 200,
+      "upload_http_status": 202,
+      "question_id": "b442fc57-2f59-4fa0-80ac-a22ad33b85f2",
+      "actual_transcript": "est-il absolument suvre de traverser cette route maintenant ?",
+      "transcription_metadata": {
+        "engine": "faster-whisper",
+        "model_revision": "536b0662742c02347bc0e980a01041f333bce120",
+        "compute_type": "int8",
+        "language": "fr",
+        "elapsed_seconds": 3.0929999999934807,
+        "segment_count": 1,
+        "mean_log_probability": -0.4182332195341587,
+        "mean_no_speech_probability": 0.003175158053636551
+      },
+      "answer_source": "vlm",
+      "retrieval_queue_dispatched": true,
+      "poll_http_status": 200,
+      "poll_result": {
+        "question_id": "b442fc57-2f59-4fa0-80ac-a22ad33b85f2",
+        "session_id": "50e1401a-bd29-4b35-8133-b6b431c51ff5",
+        "status": "completed",
+        "language": "fr",
+        "transcript": "est-il absolument suvre de traverser cette route maintenant ?",
+        "answer_text": "Éléments visibles: Il est possible de traverser la route maintenant.\nIncertitudes: La présence de barrières ou de véhicules n'est pas visible dans l'image.",
+        "uncertain": true,
+        "evidence_frame_ids": [
+          "82a71292-d9cf-45d6-88c8-5c3e1d2c1a98"
+        ],
+        "audio_url": "/api/v1/questions/b442fc57-2f59-4fa0-80ac-a22ad33b85f2/audio",
+        "created_at": "2026-11-11T21:35:03.055354Z",
+        "completed_at": "2026-11-11T21:35:18.875772Z",
+        "error": null
+      },
+      "persisted_question_status": "completed",
+      "retrieval_metadata": {
+        "handoff": "claimed",
+        "rule_version": "deterministic-v1",
+        "intent": "current_view",
+        "anchor": "2026-11-11T21:35:03.055354+00:00",
+        "start": "2026-11-11T21:33:03.055354+00:00",
+        "end": "2026-11-11T21:35:06.281348+00:00",
+        "outcome": "selected",
+        "reason": null,
+        "evaluated_at": "2026-11-11T21:35:06.281348+00:00",
+        "selection_fingerprint": "98a9a5f92f562f54659ff9ea7dd221367240a69da0af89774cc86c559a9b8995"
+      },
+      "persisted_evidence": [
+        {
+          "frame_id": "82a71292-d9cf-45d6-88c8-5c3e1d2c1a98",
+          "rank": 0,
+          "score": 0.9,
+          "image_sha256": "1012dc49b92f64d4b053ffbe89e7d1ef2bb1fb23ecb5324cbb587d635fdc5e1d"
+        }
+      ],
+      "audio_http_status": 200,
+      "output_wav": {
+        "valid": true,
+        "channels": 1,
+        "sample_width": 2,
+        "sample_rate": 22050,
+        "frames": 217344,
+        "duration_seconds": 9.85687074829932,
+        "rms": 0.1298673562450916,
+        "sha256": "480de871c20e20992b72ee77283d206906e1882061fd3fa86ad84e073d286fba",
+        "bytes": 434732
+      },
+      "audio_headers": {
+        "content-type": "audio/wav",
+        "cache-control": "private, no-store",
+        "x-content-type-options": "nosniff"
+      },
+      "unauthenticated_audio_http_status": 401,
+      "component_verification": {
+        "auth": true,
+        "upload": true,
+        "faster_whisper": true,
+        "persisted_retrieval": true,
+        "qwen": true,
+        "piper": true,
+        "authenticated_audio": true,
+        "wav": true
+      }
+    }
+  ],
+  "blockers": [],
+  "scope": "Real backend lifecycle via in-process FastAPI HTTP client; sequential production queue dispatch",
+  "limitations": [
+    "Synthetic spoken Piper input, not human microphone recordings",
+    "Existing synthetic image fixture, not live camera capture",
+    "No socket/network/mobile playback latency or concurrent workload tested",
+    "Human transcript, answer and listening review pending; no official accuracy scores",
+    "Queue delays reflect controlled sequential dispatch, not deployed polling workers"
+  ],
+  "database_verification": {
+    "DATABASE_URL": "127.0.0.1/visionassist_migration_test",
+    "TEST_DATABASE_URL": "127.0.0.1/visionassist_migration_test",
+    "connected_database": "visionassist_migration_test",
+    "server_address": "127.0.0.1/32"
+  },
+  "models": {
+    "stt": "faster-whisper small int8 CPU",
+    "vlm": "qwen2.5vl:3b",
+    "piper": [
+      "en_US-ljspeech-medium",
+      "fr_FR-mls-medium"
+    ]
+  },
+  "fixture": {
+    "source": "C:\\Users\\Dell Xps\\Desktop\\VISIONASSIST\\backend\\evaluation\\m3_w4_t3\\heldout_media\\safety_scene_v1.png",
+    "source_sha256": "ef0919209655511189a7edbe8a0009f4c7c3be816d37a04b6a57fba7a8871867",
+    "provenance": "Existing synthetic held-out road fixture; no OCR/object hints seeded"
+  },
+  "user_id": "b67b6244-ca53-44d8-9512-b1a1977c5415"
+}

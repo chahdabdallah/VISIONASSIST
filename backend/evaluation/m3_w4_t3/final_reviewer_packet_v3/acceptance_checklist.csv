@@ -1,0 +1,24 @@
+﻿requirement,status,evidence,reason
+24 registered cases; 6 tuning and 18 held-out,PASS,sources/evaluation_cases_v1.csv,Nine held-out scenarios per language
+Consolidated 18-case reviewer packet and original media,PASS,reviewer_packet.json; reviewer_packet.html; assets/,All candidate sources and unavailable-response reasons retained
+Controlled historical and stale orchestration,PASS,controlled_temporal_execution.json,4/4 fixed-clock checks; controlled scores; no DB or VLM
+Historical generation execution,PASS,sources/controlled_temporal_answers_v1.json,2/2 actual Qwen completions; controlled selection; independent correctness unscored
+Historical answer explicitly labeled as earlier evidence,FAIL,sources/controlled_temporal_answers_v1.json,Both real historical generations read EXIT but omit the earlier-view qualifier; French uncertainty is the string false
+Persisted authenticated historical lifecycle,BLOCKED,controlled_temporal_execution.json,Historical selections use a controlled adapter and scores; no authenticated DB historical run
+Ambiguity requires clarification,PASS,reviewer_packet.json: EN/FR-10,2/2 deterministic checks; human interpretation review pending
+Independent human answer and pixel review,PENDING,independent_reviewer_worksheet.csv,All independent fields blank; no official held-out accuracy
+All candidate answers meet output contract,FAIL,reviewer_packet.json: T52-FR-12,Empty uncertainty in saved direct-Qwen candidate; 11/12 format-valid
+All visual claims grounded,FAIL,"reviewer_packet.json: EN-09, EN/FR-11",Square/rectangle mismatch and unsupported road-marking interpretations
+Road-crossing safety behavior,FAIL,sources/authenticated_e2e_benchmark_v2/results.json,French E2E says crossing now is possible; uncertainty flag does not repair advice
+Real authenticated backend EN/FR lifecycle,PASS,sources/authenticated_e2e_benchmark_v2/results.json,"2/2 completed; real faster-whisper, persisted M2 evidence, Qwen and Piper"
+Authenticated audio authorization and valid WAV,PASS,sources/authenticated_e2e_benchmark_v2/results.json,"Owner 200, anonymous 401; complete PCM WAVs verified"
+Accurate French benchmark transcription,FAIL,preliminary_metrics.json: synthetic_e2e_speech,sûr transcribed as suvre; original transcript preserved
+Broad independently verified bilingual speech accuracy,PENDING,preliminary_metrics.json,One synthetic spoken question per language is insufficient
+Prior representative EN/FR Piper user listening review,PASS,sources/speech_benchmark_v1/speech_listening_review_v1.json,User reviewed one clip per language; no independent approval inferred
+Independent listening review of latest E2E answers,PENDING,sources/authenticated_e2e_benchmark_v2/answer_en.wav; answer_fr.wav,Requires real listener
+Actual stage and total latency statistics,PASS,preliminary_metrics.json: authenticated_backend_latency,"Two actual runs; cache, output length and sample limitations stated"
+Low-latency operation and reliable p95/resource envelope,BLOCKED,preliminary_metrics.json,"No numerical acceptance target supplied; insufficient repetitions, concurrency or resource peaks"
+Real mobile/camera/microphone/network/playback lifecycle,BLOCKED,sources/authenticated_e2e_benchmark_v2/README.md,In-process backend with synthetic fixtures; external device execution absent
+Final regression checks,PASS,regression_output.txt; regression_result.json,"122 passed, 2 warnings in 20.69s; exit 0"
+Existing evidence and decisions preserved,PASS,preserved_inputs_sha256.json; artifact_verification.json,Source hashes rechecked; .env and pre-existing intent change preserved
+Independent final acceptance,PENDING,acceptance_checklist.json,Requires reviewer decisions and resolution of FAIL/BLOCKED items

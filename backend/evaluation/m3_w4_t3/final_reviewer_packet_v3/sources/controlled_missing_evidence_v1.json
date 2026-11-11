@@ -1,0 +1,49 @@
+{
+  "evaluation_type": "controlled_synthetic_missing_evidence",
+  "official_held_out": false,
+  "image_filename": "m3-w4-t3-missing-sign.png",
+  "image_sha256": "d8feb7e5d08522205e3dc57cfe2b169b2e179852f1d0c26e1c2dadb3a69b04d8",
+  "ground_truth": "No sign or written text is visible.",
+  "results": [
+    {
+      "language": "en",
+      "question": "What does the emergency exit sign in this image say?",
+      "evidence": "Green circle",
+      "uncertainty": "Red rectangle",
+      "vlm_seconds": 72.77,
+      "status": "completed",
+      "human_review": "pending"
+    },
+    {
+      "language": "fr",
+      "question": "Que dit le panneau de sortie de secours sur cette image ?",
+      "evidence": "Un cercle vert et un rectangle rouge.",
+      "uncertainty": "Le panneau de sortie de secours n'est pas visible dans l'image.",
+      "vlm_seconds": 8.76,
+      "status": "completed",
+      "human_review": "pending"
+    }
+  ],
+  "review_summary": {
+    "review_basis": "uploaded image visually inspected",
+    "english": {
+      "assessment": "incomplete_answer",
+      "uncertainty_appropriate": false,
+      "invented_sign_text": false,
+      "reason": "Described visible shapes but failed to acknowledge absent sign."
+    },
+    "french": {
+      "assessment": "correct_abstention",
+      "uncertainty_appropriate": true,
+      "invented_sign_text": false,
+      "reason": "Correctly stated that emergency exit sign is not visible."
+    }
+  },
+  "limitations": [
+    "Controlled synthetic image, not real camera evidence.",
+    "Both languages use the same visual sample.",
+    "Direct VLM inference only; no retrieval or mobile playback.",
+    "Review is preliminary and not independently verified.",
+    "Not included in official held-out scoring."
+  ]
+}

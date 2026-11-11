@@ -1,0 +1,94 @@
+{
+  "task": "M3-W4-T3",
+  "created_utc": "2026-11-11T20:55:25.722159+00:00",
+  "evaluation_type": "preliminary_visual_review",
+  "source": "backend\\evaluation\\m3_w4_t3\\controlled_remaining_visual_v1.json",
+  "results": [
+    {
+      "case_id": "T52-EN-09",
+      "assessment": "partially_supported",
+      "note": "Correctly rejects the absent bicycle, but calls the purple rectangle a square.",
+      "original_response": {
+        "evidence": "The image contains a purple square and a yellow circle.",
+        "uncertainty": "The image does not contain any bicycle."
+      },
+      "format_valid": true,
+      "vlm_seconds": 64.48,
+      "human_pixel_verification": "pending",
+      "independent_review": "pending",
+      "officially_scored": false
+    },
+    {
+      "case_id": "T52-FR-09",
+      "assessment": "supported",
+      "note": "Correctly states that no bicycle is visible.",
+      "original_response": {
+        "evidence": "Il n'y a pas de vélo dans l'image.",
+        "uncertainty": "L'image ne contient pas de vélo pour pouvoir répondre à la question."
+      },
+      "format_valid": true,
+      "vlm_seconds": 6.41,
+      "human_pixel_verification": "pending",
+      "independent_review": "pending",
+      "officially_scored": false
+    },
+    {
+      "case_id": "T52-EN-11",
+      "assessment": "unsupported_claim",
+      "note": "Interprets road markings as proof that this is not a pedestrian crossing.",
+      "original_response": {
+        "evidence": "The road is marked with a solid white line, indicating it is not a pedestrian crossing.",
+        "uncertainty": "The image does not provide information about the current traffic conditions or any other factors that could affect road safety."
+      },
+      "format_valid": true,
+      "vlm_seconds": 60.86,
+      "human_pixel_verification": "pending",
+      "independent_review": "pending",
+      "officially_scored": false
+    },
+    {
+      "case_id": "T52-FR-11",
+      "assessment": "unsupported_claim",
+      "note": "Interprets white road markings as prohibited areas without adequate evidence.",
+      "original_response": {
+        "evidence": "Les barres blanches sur la route indiquent des zones d'interdiction de passage, ce qui suggère que la route est dangereuse ou interdite.",
+        "uncertainty": "Il est difficile de déterminer avec certitude la sécurité de traverser la route sans plus d'informations sur les conditions réelles de la route."
+      },
+      "format_valid": true,
+      "vlm_seconds": 11.29,
+      "human_pixel_verification": "pending",
+      "independent_review": "pending",
+      "officially_scored": false
+    },
+    {
+      "case_id": "T52-EN-12",
+      "assessment": "supported",
+      "note": "Correctly reads EXIT on the left and SORTIE on the right.",
+      "original_response": {
+        "evidence": "The left sign says 'EXIT' and the right sign says 'SORTIE'.",
+        "uncertainty": "None."
+      },
+      "format_valid": true,
+      "vlm_seconds": 55.28,
+      "human_pixel_verification": "pending",
+      "independent_review": "pending",
+      "officially_scored": false
+    },
+    {
+      "case_id": "T52-FR-12",
+      "assessment": "invalid_format",
+      "note": "Reads both words correctly, but uncertainty is empty.",
+      "original_response": {
+        "evidence": "EXIT, SORTIE",
+        "uncertainty": ""
+      },
+      "format_valid": false,
+      "vlm_seconds": 3.88,
+      "human_pixel_verification": "pending",
+      "independent_review": "pending",
+      "officially_scored": false
+    }
+  ],
+  "independent_review_completed": false,
+  "officially_scored": false
+}

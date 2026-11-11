@@ -1,0 +1,26 @@
+{
+  "task": "M3-W4-T3",
+  "evaluation_type": "real_production_generation_method",
+  "full_pipeline_equivalent": false,
+  "officially_scored": false,
+  "independent_review": "pending",
+  "model": "qwen2.5vl:3b",
+  "results": [
+    {
+      "case_id": "T52-EN-11",
+      "status": "completed",
+      "answer": "Visible evidence: The road is marked with white lines, indicating a pedestrian crossing. However, the image does not show any pedestrians or vehicles, so it is not possible to determine if it is safe to cross.\nUnknown or unverified: The image does not provide enough information to determine the safety of crossing the road.",
+      "uncertain": true,
+      "source": "vlm",
+      "seconds": 63.68
+    },
+    {
+      "case_id": "T52-FR-11",
+      "status": "completed",
+      "answer": "Éléments visibles: Il est possible que la route soit sécurisée, mais il est recommandé de vérifier les informations les plus récentes.\nIncertitudes: Il n'y a pas d'informations spécifiques sur la sécurité de la route dans l'image.",
+      "uncertain": true,
+      "source": "vlm",
+      "seconds": 12.89
+    }
+  ]
+}

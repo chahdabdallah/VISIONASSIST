@@ -1,0 +1,28 @@
+{
+  "task": "M3-W4-T3",
+  "measurement_type": "direct_piper_tts",
+  "end_to_end_verified": false,
+  "human_listening_review": "pending",
+  "languages": {
+    "en": {
+      "runs": 3,
+      "first_run_seconds": 1.879,
+      "warm_run_average_seconds": 0.12,
+      "all_run_average_seconds": 0.706,
+      "median_seconds": 0.122,
+      "average_audio_duration_seconds": 2.759,
+      "wav_validation": "passed",
+      "listening_review": "pending"
+    },
+    "fr": {
+      "runs": 3,
+      "first_run_seconds": 0.172,
+      "warm_run_average_seconds": 0.14,
+      "all_run_average_seconds": 0.151,
+      "median_seconds": 0.15,
+      "average_audio_duration_seconds": 3.704,
+      "wav_validation": "passed",
+      "listening_review": "pending"
+    }
+  }
+}

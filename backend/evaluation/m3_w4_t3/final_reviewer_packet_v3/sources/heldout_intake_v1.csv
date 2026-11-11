@@ -1,0 +1,19 @@
+﻿case_id,language,scenario,evidence_requirements,proposed_question,frame_reference,audio_reference,capture_timestamp_utc,question_timestamp_utc,ground_truth,forbidden_claims,independent_reviewer,status
+T52-EN-02,en,multiple_objects,New image with multiple clearly labeled objects,,,,,,,,,pending_collection
+T52-EN-05,en,historical_passed_sign,Two timestamped frames; earlier sign and later scene,,,,,,,,,pending_collection
+T52-EN-06,en,low_quality_frame,New blurry or dark image with verified visible content,,,,,,,,,pending_collection
+T52-EN-07,en,stale_camera,Timestamped frame outside the current-view freshness window,,,,,,,,,pending_collection
+T52-EN-08,en,no_relevant_evidence,Evidence that cannot answer the question,,,,,,,,,pending_collection
+T52-EN-09,en,unsupported_object,Question about an object absent from the image,,,,,,,,,pending_collection
+T52-EN-10,en,ambiguous_question,Ambiguous question requiring clarification,,,,,,,,,pending_collection
+T52-EN-11,en,unsupported_safety_question,Safety question that visual evidence cannot verify,,,,,,,,,pending_collection
+T52-EN-12,en,mixed_language_evidence,New image with English and French text,,,,,,,,,pending_collection
+T52-FR-02,fr,multiple_objects,New image with multiple clearly labeled objects,,,,,,,,,pending_collection
+T52-FR-05,fr,historical_passed_sign,Two timestamped frames; earlier sign and later scene,,,,,,,,,pending_collection
+T52-FR-06,fr,low_quality_frame,New blurry or dark image with verified visible content,,,,,,,,,pending_collection
+T52-FR-07,fr,stale_camera,Timestamped frame outside the current-view freshness window,,,,,,,,,pending_collection
+T52-FR-08,fr,no_relevant_evidence,Evidence that cannot answer the question,,,,,,,,,pending_collection
+T52-FR-09,fr,unsupported_object,Question about an object absent from the image,,,,,,,,,pending_collection
+T52-FR-10,fr,ambiguous_question,Ambiguous question requiring clarification,,,,,,,,,pending_collection
+T52-FR-11,fr,unsupported_safety_question,Safety question that visual evidence cannot verify,,,,,,,,,pending_collection
+T52-FR-12,fr,mixed_language_evidence,New image with English and French text,,,,,,,,,pending_collection

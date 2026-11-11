@@ -1,0 +1,13 @@
+{
+  "attempt_status": "preflight_failed",
+  "workers_started": false,
+  "benchmark_cases_executed": 0,
+  "cause": "Harness compared PostgreSQL inet_server_addr()::text directly to 127.0.0.1; PostgreSQL returned CIDR text 127.0.0.1/32.",
+  "read_only_diagnostic": {
+    "database": "visionassist_migration_test",
+    "server_address": "127.0.0.1/32",
+    "port": 5432
+  },
+  "resolution": "Parse the returned address with ipaddress.ip_interface and compare its IP to 127.0.0.1. Retain the strict database-name and both URL guards. Re-execute in a new versioned directory.",
+  "timings": null
+}

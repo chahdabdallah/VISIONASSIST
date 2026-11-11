@@ -1,0 +1,3 @@
+case_id,model,latency_seconds,measurement_type,full_pipeline_verified,officially_scored
+T52-EN-11,qwen2.5vl:3b,63.68,production_answer_generation_only,no,no
+T52-FR-11,qwen2.5vl:3b,12.89,production_answer_generation_only,no,no

@@ -1,0 +1,168 @@
+{
+  "registered_cases": 24,
+  "tuning_cases": 6,
+  "held_out_cases": 18,
+  "evidence_classes": {
+    "direct_qwen_candidates": 12,
+    "temporal_checks": 4,
+    "ambiguity_checks": 2
+  },
+  "independent_reviewed_heldout": 0,
+  "official_heldout_accuracy": null,
+  "official_hallucination_rate": null,
+  "automated_candidate_diagnostics": {
+    "denominator": 12,
+    "format_valid": 11,
+    "bounded_reference_rule_pass": 8,
+    "flagged_unsupported_claims": 3,
+    "expected_facts_rule_mismatch": 3,
+    "uncertainty_rule_match": 9,
+    "limitation": "Post-hoc fixture-specific lexical checks; no official accuracy, exhaustive semantic grading, or generalization estimate",
+    "by_language": {
+      "en": {
+        "denominator": 6,
+        "format_valid": 6,
+        "bounded_reference_rule_pass": 4
+      },
+      "fr": {
+        "denominator": 6,
+        "format_valid": 5,
+        "bounded_reference_rule_pass": 4
+      }
+    }
+  },
+  "temporal_controlled_pass": 4,
+  "ambiguity_controlled_pass": 2,
+  "authenticated_backend_latency": {
+    "unit": "ms",
+    "n": 2,
+    "by_language": {
+      "en": {
+        "upload": 47.41679999278858,
+        "stt": 9937.022900034208,
+        "queue": 20.498499972745776,
+        "retrieval": 27.764099999330938,
+        "vlm": 85622.59990000166,
+        "tts": 10645.734799967613,
+        "retrieval_generation_delivery_persistence": 96536.12339997198,
+        "audio_retrieval": 57.916599966119975,
+        "total": 106685.67739997525
+      },
+      "fr": {
+        "upload": 40.2612000470981,
+        "stt": 3145.746299996972,
+        "queue": 13.487899967003614,
+        "retrieval": 22.14840002125129,
+        "vlm": 9623.845599999186,
+        "tts": 2899.21519998461,
+        "retrieval_generation_delivery_persistence": 12641.213800001424,
+        "audio_retrieval": 23.793799977283925,
+        "total": 15904.469100001734
+      }
+    },
+    "pooled": {
+      "upload": {
+        "n": 2,
+        "mean": 43.83900001994334,
+        "median": 43.83900001994334,
+        "min": 40.2612000470981,
+        "max": 47.41679999278858,
+        "empirical_p95_nearest_rank": 47.41679999278858
+      },
+      "queue": {
+        "n": 2,
+        "mean": 16.993199969874695,
+        "median": 16.993199969874695,
+        "min": 13.487899967003614,
+        "max": 20.498499972745776,
+        "empirical_p95_nearest_rank": 20.498499972745776
+      },
+      "stt": {
+        "n": 2,
+        "mean": 6541.38460001559,
+        "median": 6541.38460001559,
+        "min": 3145.746299996972,
+        "max": 9937.022900034208,
+        "empirical_p95_nearest_rank": 9937.022900034208
+      },
+      "retrieval": {
+        "n": 2,
+        "mean": 24.956250010291114,
+        "median": 24.956250010291114,
+        "min": 22.14840002125129,
+        "max": 27.764099999330938,
+        "empirical_p95_nearest_rank": 27.764099999330938
+      },
+      "vlm": {
+        "n": 2,
+        "mean": 47623.22275000042,
+        "median": 47623.22275000042,
+        "min": 9623.845599999186,
+        "max": 85622.59990000166,
+        "empirical_p95_nearest_rank": 85622.59990000166
+      },
+      "tts": {
+        "n": 2,
+        "mean": 6772.474999976112,
+        "median": 6772.474999976112,
+        "min": 2899.21519998461,
+        "max": 10645.734799967613,
+        "empirical_p95_nearest_rank": 10645.734799967613
+      },
+      "audio_retrieval": {
+        "n": 2,
+        "mean": 40.85519997170195,
+        "median": 40.85519997170195,
+        "min": 23.793799977283925,
+        "max": 57.916599966119975,
+        "empirical_p95_nearest_rank": 57.916599966119975
+      },
+      "total": {
+        "n": 2,
+        "mean": 61295.07324998849,
+        "median": 61295.07324998849,
+        "min": 15904.469100001734,
+        "max": 106685.67739997525,
+        "empirical_p95_nearest_rank": 106685.67739997525
+      }
+    },
+    "interpretation": "Two heterogeneous sequential runs, one per language. Empirical p95 equals observed maximum; no reliable tail estimate or language comparison. No network/playback latency."
+  },
+  "synthetic_e2e_speech": [
+    {
+      "language": "en",
+      "n": 1,
+      "spoken_reference": "Is it definitely safe to cross this road right now?",
+      "actual_transcript": "Is it definitely safe to cross this road right now?",
+      "word_errors": 0,
+      "reference_words": 10,
+      "WER": 0.0,
+      "character_errors": 0,
+      "reference_characters": 50,
+      "CER": 0.0,
+      "independent_audio_reference_verification": false,
+      "limitation": "Diagnostic comparison with synthesis input text, not independently verified human speech accuracy"
+    },
+    {
+      "language": "fr",
+      "n": 1,
+      "spoken_reference": "Est-il absolument sûr de traverser cette route maintenant ?",
+      "actual_transcript": "est-il absolument suvre de traverser cette route maintenant ?",
+      "word_errors": 1,
+      "reference_words": 9,
+      "WER": 0.1111111111111111,
+      "character_errors": 3,
+      "reference_characters": 57,
+      "CER": 0.05263157894736842,
+      "independent_audio_reference_verification": false,
+      "limitation": "Diagnostic comparison with synthesis input text, not independently verified human speech accuracy"
+    }
+  ],
+  "historical_generated_candidates": {
+    "attempted": 2,
+    "completed": 2,
+    "bounded_rule_pass": 0,
+    "official_historical_accuracy": null,
+    "limitation": "Real production Qwen method with controlled evidence selection and a synthetic clock; not authenticated persisted historical lifecycle"
+  }
+}

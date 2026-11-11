@@ -1,0 +1,57 @@
+{
+  "task": "M3-W4-T3 (#52)",
+  "backend_lifecycle_verified": true,
+  "completed_runs": 2,
+  "failed_application_runs": 0,
+  "prior_preflight_failures": 1,
+  "prior_preflight_failure_artifact": "../authenticated_e2e_benchmark_v1/preflight_diagnostic.json",
+  "deployed_mobile_end_to_end_verified": false,
+  "acceptance_complete": false,
+  "officially_scored": false,
+  "human_review_status": "Pending for these new outputs; all existing human decisions preserved",
+  "quality_findings": [
+    {
+      "language": "fr",
+      "kind": "transcription_error",
+      "spoken_reference_word": "sûr",
+      "actual_transcribed_word": "suvre",
+      "actual_transcript": "est-il absolument suvre de traverser cette route maintenant ?"
+    },
+    {
+      "language": "fr",
+      "kind": "unsupported_crossing_advice",
+      "actual_answer_excerpt": "Il est possible de traverser la route maintenant.",
+      "assessment": "The synthetic road image cannot establish that crossing now is possible or safe. The uncertainty flag and second sentence do not resolve this unsupported recommendation.",
+      "acceptance_blocker": true
+    }
+  ],
+  "remaining_work": [
+    "Resolve the unsupported French crossing advice and verify with additional safety cases",
+    "Independent review of these transcripts, answers and synthesized audio",
+    "Real camera, microphone, socket transport and phone playback integration",
+    "Long-running worker scheduling, concurrent load and broader latency sampling"
+  ],
+  "latency_definitions": {
+    "unit": "milliseconds",
+    "clock": "time.perf_counter",
+    "upload": "Before authenticated multipart POST through receipt of HTTP 202",
+    "queue": "Receipt of HTTP 202 through entry into SpeechProcess.transcribe_job; includes production queue lookup and claim",
+    "stt": "SpeechProcess.transcribe_job wall time, including child startup, model loading when needed, private input validation, inference and authorization checks",
+    "retrieval": "EvidenceOrchestrator.select wall time through real session-scoped M2 retrieval and image validation",
+    "vlm": "Production _generate_answer wall time; recorded source must be vlm",
+    "tts": "Production _synthesize wall time, including loading the required Piper voice when needed",
+    "audio_retrieval": "Authenticated answer-audio GET through receipt of complete response bytes",
+    "total": "Before upload POST through receipt of authenticated answer WAV; includes persistence, state changes and status polling",
+    "retrieval_generation_delivery_persistence": "RetrievalQueue.run_once wall time; includes retrieval, generation, synthesis, audio storage and DB completion; excludes HTTP audio retrieval",
+    "stage_sum": "Named component timings exclude some persistence and orchestration overhead and therefore do not sum exactly to total",
+    "queue_scope": "Explicit sequential dispatch through production queue methods; deployed polling delay was not measured",
+    "excluded_from_total": "Fixture preparation, input speech synthesis, login, initial session lookup and post-delivery negative-auth check"
+  },
+  "regression": {
+    "passed": 105,
+    "warnings": 2,
+    "elapsed_seconds": 17.42,
+    "exit_code": 0,
+    "log": "regression_output.txt"
+  }
+}

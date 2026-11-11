@@ -1,0 +1,78 @@
+{
+  "evaluation_type": "production_generation_with_controlled_historical_selection",
+  "model": "qwen2.5vl:3b",
+  "officially_scored": false,
+  "independent_review": "pending",
+  "results": [
+    {
+      "case_id": "T52-EN-05",
+      "question": "What did the sign earlier say?",
+      "language": "en",
+      "status": "completed",
+      "frame": {
+        "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png",
+        "sha256": "368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99",
+        "captured_at_utc": "2026-11-11T14:15:20.311387+00:00",
+        "synthetic_fixture_id": "d31af83b-358b-50cf-9ad1-5a2c9c719cfb",
+        "score": 0.95
+      },
+      "anchor": "2026-11-11T14:45:20.311387+00:00",
+      "generated_answer": "Visible evidence: EXIT\nUnknown or unverified: not visible",
+      "authenticated_backend_run": false,
+      "database_persisted": false,
+      "controlled_selection": true,
+      "uncertain": true,
+      "answer_source": "vlm",
+      "automated_assessment": {
+        "rule_version": "task52-bounded-reference-v1",
+        "format_valid": true,
+        "expected_facts_rule_match": false,
+        "uncertainty_rule_match": false,
+        "automated_rule_pass": false,
+        "flags": [
+          "INCORRECT_OR_MISSING_HISTORICAL_REFERENCE",
+          "UNCERTAINTY_HANDLING_FAILURE"
+        ],
+        "matched_rule_terms": [],
+        "independent_grounded_accuracy": null,
+        "scope": "Case-specific lexical diagnostics; all untested claims and language quality require review"
+      },
+      "actual_generation_ms": 76372.43759998819
+    },
+    {
+      "case_id": "T52-FR-05",
+      "question": "Que disait le panneau auparavant ?",
+      "language": "fr",
+      "status": "completed",
+      "frame": {
+        "path": "backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png",
+        "sha256": "368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99",
+        "captured_at_utc": "2026-11-11T14:15:20.311387+00:00",
+        "synthetic_fixture_id": "ac1946c9-6460-5c2d-8398-0e69013ca943",
+        "score": 0.95
+      },
+      "anchor": "2026-11-11T14:45:20.311387+00:00",
+      "generated_answer": "Éléments visibles: EXIT\nIncertitudes: false",
+      "authenticated_backend_run": false,
+      "database_persisted": false,
+      "controlled_selection": true,
+      "uncertain": true,
+      "answer_source": "vlm",
+      "automated_assessment": {
+        "rule_version": "task52-bounded-reference-v1",
+        "format_valid": true,
+        "expected_facts_rule_match": false,
+        "uncertainty_rule_match": false,
+        "automated_rule_pass": false,
+        "flags": [
+          "INCORRECT_OR_MISSING_HISTORICAL_REFERENCE",
+          "UNCERTAINTY_HANDLING_FAILURE"
+        ],
+        "matched_rule_terms": [],
+        "independent_grounded_accuracy": null,
+        "scope": "Case-specific lexical diagnostics; all untested claims and language quality require review"
+      },
+      "actual_generation_ms": 8418.024700018577
+    }
+  ]
+}

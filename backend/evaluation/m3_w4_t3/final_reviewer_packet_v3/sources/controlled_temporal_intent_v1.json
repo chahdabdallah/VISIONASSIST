@@ -1,0 +1,100 @@
+{
+  "evaluation_type": "deterministic_temporal_intent_regression",
+  "official_held_out": false,
+  "model_inference": false,
+  "anchor_utc": "2026-11-11T10:00:00+00:00",
+  "passed": 9,
+  "total": 10,
+  "results": [
+    {
+      "test": "EN current",
+      "question": "What do you see now?",
+      "expected_kind": "current_view",
+      "actual_kind": "current_view",
+      "expected_lookback_seconds": 120,
+      "actual_lookback_seconds": 120,
+      "passed": true
+    },
+    {
+      "test": "EN recent",
+      "question": "What did I just pass?",
+      "expected_kind": "recently_passed",
+      "actual_kind": "clarification_required",
+      "expected_lookback_seconds": 900,
+      "actual_lookback_seconds": null,
+      "passed": false
+    },
+    {
+      "test": "EN history",
+      "question": "What did the sign say earlier?",
+      "expected_kind": "historical_memory",
+      "actual_kind": "historical_memory",
+      "expected_lookback_seconds": 86400,
+      "actual_lookback_seconds": 86400,
+      "passed": true
+    },
+    {
+      "test": "EN ambiguous",
+      "question": "What was that?",
+      "expected_kind": "clarification_required",
+      "actual_kind": "clarification_required",
+      "expected_lookback_seconds": null,
+      "actual_lookback_seconds": null,
+      "passed": true
+    },
+    {
+      "test": "EN yesterday",
+      "question": "What did the sign say yesterday?",
+      "expected_kind": "clarification_required",
+      "actual_kind": "clarification_required",
+      "expected_lookback_seconds": null,
+      "actual_lookback_seconds": null,
+      "passed": true
+    },
+    {
+      "test": "EN conflicting",
+      "question": "What did the sign say earlier, right now?",
+      "expected_kind": "clarification_required",
+      "actual_kind": "clarification_required",
+      "expected_lookback_seconds": null,
+      "actual_lookback_seconds": null,
+      "passed": true
+    },
+    {
+      "test": "EN explicit window",
+      "question": "What did the sign say in the last 5 minutes?",
+      "expected_kind": "explicit_time_window",
+      "actual_kind": "explicit_time_window",
+      "expected_lookback_seconds": 300,
+      "actual_lookback_seconds": 300,
+      "passed": true
+    },
+    {
+      "test": "FR current",
+      "question": "Que vois-tu maintenant ?",
+      "expected_kind": "current_view",
+      "actual_kind": "current_view",
+      "expected_lookback_seconds": 120,
+      "actual_lookback_seconds": 120,
+      "passed": true
+    },
+    {
+      "test": "FR history",
+      "question": "Quel panneau avons-nous passe auparavant ?",
+      "expected_kind": "historical_memory",
+      "actual_kind": "historical_memory",
+      "expected_lookback_seconds": 86400,
+      "actual_lookback_seconds": 86400,
+      "passed": true
+    },
+    {
+      "test": "FR ambiguous",
+      "question": "Que dit ce panneau ?",
+      "expected_kind": "clarification_required",
+      "actual_kind": "clarification_required",
+      "expected_lookback_seconds": null,
+      "actual_lookback_seconds": null,
+      "passed": true
+    }
+  ]
+}

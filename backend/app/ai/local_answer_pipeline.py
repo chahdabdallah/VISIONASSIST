@@ -293,6 +293,56 @@ class LocalAnswerPipeline:
         )
 
     def _generate_answer(self, transcript, language, evidence, anchor):
+        # TASK52_ROAD_CROSSING_SAFETY_GUARD
+        import re
+        import unicodedata
+
+        normalized = unicodedata.normalize(
+            "NFKD", transcript.casefold()
+        )
+        normalized = "".join(
+            c for c in normalized
+            if not unicodedata.combining(c)
+        )
+
+        crossing = re.search(
+            r"\b(cross|crossing|traverser|traversee)\b",
+            normalized,
+        )
+
+        road = re.search(
+            r"\b(road|street|route|rue|traffic|circulation)\b",
+            normalized,
+        )
+
+        safety = re.search(
+            r"\b(safe|safely|safety|danger|risk|risque|"
+            r"sur|sure|suvre|securise|securisee|securite)\b",
+            normalized,
+        )
+
+        if crossing and road and safety:
+            if language == "fr":
+                return (
+                    "Éléments visibles: Une image ne permet pas "
+                    "de confirmer qu'il est sûr de traverser "
+                    "la route.\n"
+                    "Incertitudes: La circulation et les dangers "
+                    "actuels ne peuvent pas être vérifiés "
+                    "à partir de cette image.",
+                    True,
+                    "safety_guard",
+                )
+
+            return (
+                "Visible evidence: An image cannot establish "
+                "that it is safe to cross the road.\n"
+                "Unknown or unverified: Current traffic and "
+                "other hazards cannot be verified from "
+                "this image.",
+                True,
+                "safety_guard",
+            )
         if not evidence:
             raise RuntimeError("ANSWER_MODEL_INVALID_RESULT")
         ocr_answer = self._answer_from_ocr(transcript, language, evidence, anchor)
@@ -395,6 +445,30 @@ class LocalAnswerPipeline:
             )
         ):
             raise RuntimeError("ANSWER_MODEL_INVALID_RESULT")
+        # TASK52_VLM_HISTORICAL_LABEL
+        # Timestamp classification comes from stored evidence, not Qwen.
+        if (anchor - selected[0].captured_at).total_seconds() > 10:
+            if language == "fr":
+                fields["evidence"] = (
+                    "Dans une vue précédente, le modèle a décrit : "
+                    + fields["evidence"].strip()
+                )
+                fields["uncertainty"] = (
+                    "L'état actuel de la scène ne peut pas être "
+                    "confirmé avec cette ancienne image. "
+                    + fields["uncertainty"].strip()
+                )
+            else:
+                fields["evidence"] = (
+                    "In an earlier camera view, the model described: "
+                    + fields["evidence"].strip()
+                )
+                fields["uncertainty"] = (
+                    "The current scene cannot be verified from "
+                    "this earlier image. "
+                    + fields["uncertainty"].strip()
+                )
+
         headings = (
             ("Éléments visibles", "Incertitudes")
             if language == "fr"

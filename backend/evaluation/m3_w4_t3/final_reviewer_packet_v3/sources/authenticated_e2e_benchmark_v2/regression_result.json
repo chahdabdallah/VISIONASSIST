@@ -1,0 +1,18 @@
+{
+  "exit_code": 0,
+  "arguments": [
+    "backend/tests/test_m3_w4_t3_dataset.py",
+    "backend/tests/test_m3_w4_t3_scoring.py",
+    "backend/tests/test_m3_w4_t3_speech.py",
+    "backend/tests/test_m3_w4_t3_performance.py",
+    "backend/tests/test_m3_w4_t3_ambiguous_intent.py",
+    "backend/tests/test_m3_w4_t3_vlm_validation.py",
+    "backend/tests/test_auth_api.py",
+    "backend/tests/test_question_upload_api.py",
+    "backend/tests/test_question_audio_api.py",
+    "-v",
+    "-rs",
+    "--tb=short",
+    "--basetemp=C:\\Users\\Dell Xps\\Desktop\\VISIONASSIST\\backend\\evaluation\\m3_w4_t3\\authenticated_e2e_benchmark_v2\\pytest_tmp"
+  ]
+}

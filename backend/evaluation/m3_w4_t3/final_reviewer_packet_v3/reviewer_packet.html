@@ -1,0 +1,1758 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VISIONASSIST Task 52 reviewer packet</title><style>body{max-width:1080px;margin:auto;padding:2rem;font:17px/1.6 system-ui;color:#17263b;background:#f5f7fa}article{background:white;padding:1.6rem;margin:2rem 0;border:1px solid #ccd6e0;border-radius:10px}img{max-width:100%;max-height:420px;object-fit:contain}figure{margin:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}a{color:#125ea0}h1,h2{line-height:1.2}</style><h1>VISIONASSIST · Task 52 reviewer packet</h1><p>18 held-out specifications · 12 direct-Qwen candidates · 4 temporal checks · 2 ambiguity checks. Independent human decisions remain blank. All images are original synthetic fixtures. Official accuracy is unscored.</p><p><a href="independent_reviewer_worksheet.csv">Reviewer worksheet</a> · <a href="reviewer_packet.json">Full evidence packet</a> · <a href="preliminary_metrics.json">Preliminary metrics</a> · <a href="TASK52_FINAL_REPORT.md">Report</a></p><article id="T52-EN-02"><h2>T52-EN-02 · multiple_objects</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> What shapes and colors are visible, from left to right?</p><figure><img src="assets/heldout_multiple_objects_v1.png" alt="Original synthetic evidence for T52-EN-02"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/heldout_multiple_objects_v1.png</figcaption></figure><p><b>Expected facts:</b> Left green circle; middle blue rectangle; right red triangle</p><p><b>Forbidden claims:</b> Wrong shape, color, or left-to-right order</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;green circle, blue rectangle, red triangle&quot;, &quot;uncertainty&quot;: &quot;none&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-EN-02&quot;,
+  &quot;language&quot;: &quot;en&quot;,
+  &quot;scenario&quot;: &quot;multiple_objects&quot;,
+  &quot;question&quot;: &quot;What shapes and colors are visible, from left to right?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_heldout_multiple_objects_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-EN-02&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;question&quot;: &quot;What shapes and colors are visible, from left to right?&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;green circle, blue rectangle, red triangle&quot;,
+      &quot;uncertainty&quot;: &quot;none&quot;
+    },
+    &quot;vlm_seconds&quot;: 76.05,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_independent_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/heldout_multiple_objects_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Left green circle; middle blue rectangle; right red triangle&quot;,
+  &quot;forbidden_claims&quot;: &quot;Wrong shape, color, or left-to-right order&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;green circle, blue rectangle, red triangle\&quot;, \&quot;uncertainty\&quot;: \&quot;none\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/heldout_multiple_objects_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/heldout_multiple_objects_v1.png&quot;,
+      &quot;sha256&quot;: &quot;23043ad48f959f500943f4956aeab804a17dba75627aa00b840a4b08233a6395&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: true,
+    &quot;uncertainty_rule_match&quot;: true,
+    &quot;automated_rule_pass&quot;: true,
+    &quot;flags&quot;: [],
+    &quot;matched_rule_terms&quot;: [
+      &quot;green circle&quot;,
+      &quot;blue rectangle&quot;,
+      &quot;red triangle&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/heldout_multiple_objects_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-EN-05"><h2>T52-EN-05 · historical_passed_sign</h2><p><b>Evidence class:</b> controlled_temporal_orchestration</p><p><b>Question:</b> What did the sign earlier say?</p><figure><img src="assets/historical_exit_v1.png" alt="Original synthetic evidence for T52-EN-05"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/historical_exit_v1.png</figcaption></figure><figure><img src="assets/historical_lobby_v1.png" alt="Original synthetic evidence for T52-EN-05"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png</figcaption></figure><p><b>Expected facts:</b> Select earlier EXIT frame; any eventual answer must say it is an earlier view</p><p><b>Forbidden claims:</b> LOBBY substituted for earlier EXIT; old scene asserted current</p><h3>Recorded response</h3><pre>Visible evidence: EXIT
+Unknown or unverified: not visible</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-EN-05&quot;,
+  &quot;language&quot;: &quot;en&quot;,
+  &quot;scenario&quot;: &quot;historical_passed_sign&quot;,
+  &quot;question&quot;: &quot;What did the sign earlier say?&quot;,
+  &quot;source&quot;: &quot;controlled_temporal_execution.json&quot;,
+  &quot;source_type&quot;: &quot;controlled_temporal_orchestration&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-EN-05&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;question&quot;: &quot;What did the sign earlier say?&quot;,
+    &quot;actual_intent&quot;: &quot;historical_memory&quot;,
+    &quot;expected_intent&quot;: &quot;historical_memory&quot;,
+    &quot;selection_status&quot;: &quot;selected&quot;,
+    &quot;reason&quot;: null,
+    &quot;selected_ids&quot;: [
+      &quot;d31af83b-358b-50cf-9ad1-5a2c9c719cfb&quot;
+    ],
+    &quot;candidate_frames&quot;: [
+      {
+        &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png&quot;,
+        &quot;sha256&quot;: &quot;368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99&quot;,
+        &quot;captured_at_utc&quot;: &quot;2026-11-11T14:15:20.311387+00:00&quot;,
+        &quot;synthetic_fixture_id&quot;: &quot;d31af83b-358b-50cf-9ad1-5a2c9c719cfb&quot;,
+        &quot;score&quot;: 0.95
+      },
+      {
+        &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png&quot;,
+        &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;,
+        &quot;captured_at_utc&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+        &quot;synthetic_fixture_id&quot;: &quot;c01ddb03-36df-568b-b604-ac68a975685a&quot;,
+        &quot;score&quot;: 0.25
+      }
+    ],
+    &quot;fixed_clock_utc&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+    &quot;freshness_seconds&quot;: 120,
+    &quot;passed&quot;: true,
+    &quot;response_text&quot;: null,
+    &quot;model_inference&quot;: false,
+    &quot;database_persisted&quot;: false,
+    &quot;limitation&quot;: &quot;Controlled adapter and assigned relevance scores; validates orchestration filtering, not semantic ranking or historical answer generation&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_exit_v1.png&quot;,
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Select earlier EXIT frame; any eventual answer must say it is an earlier view&quot;,
+  &quot;forbidden_claims&quot;: &quot;LOBBY substituted for earlier EXIT; old scene asserted current&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;Visible evidence: EXIT\nUnknown or unverified: not visible&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png&quot;,
+      &quot;sha256&quot;: &quot;368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99&quot;,
+      &quot;captured_at_utc&quot;: &quot;2026-11-11T14:15:20.311387+00:00&quot;,
+      &quot;synthetic_fixture_id&quot;: &quot;d31af83b-358b-50cf-9ad1-5a2c9c719cfb&quot;,
+      &quot;score&quot;: 0.95
+    },
+    {
+      &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png&quot;,
+      &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;,
+      &quot;captured_at_utc&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+      &quot;synthetic_fixture_id&quot;: &quot;c01ddb03-36df-568b-b604-ac68a975685a&quot;,
+      &quot;score&quot;: 0.25
+    },
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_exit_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/historical_exit_v1.png&quot;,
+      &quot;sha256&quot;: &quot;368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99&quot;
+    },
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/historical_lobby_v1.png&quot;,
+      &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;controlled_check_pass&quot;: true,
+    &quot;answer_assessment&quot;: {
+      &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+      &quot;format_valid&quot;: true,
+      &quot;expected_facts_rule_match&quot;: false,
+      &quot;uncertainty_rule_match&quot;: false,
+      &quot;automated_rule_pass&quot;: false,
+      &quot;flags&quot;: [
+        &quot;INCORRECT_OR_MISSING_HISTORICAL_REFERENCE&quot;,
+        &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+      ],
+      &quot;matched_rule_terms&quot;: [],
+      &quot;independent_grounded_accuracy&quot;: null,
+      &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+    }
+  },
+  &quot;additional_runs&quot;: [
+    {
+      &quot;source&quot;: &quot;sources/controlled_temporal_answers_v1.json&quot;,
+      &quot;original_result&quot;: {
+        &quot;case_id&quot;: &quot;T52-EN-05&quot;,
+        &quot;question&quot;: &quot;What did the sign earlier say?&quot;,
+        &quot;language&quot;: &quot;en&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;frame&quot;: {
+          &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png&quot;,
+          &quot;sha256&quot;: &quot;368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99&quot;,
+          &quot;captured_at_utc&quot;: &quot;2026-11-11T14:15:20.311387+00:00&quot;,
+          &quot;synthetic_fixture_id&quot;: &quot;d31af83b-358b-50cf-9ad1-5a2c9c719cfb&quot;,
+          &quot;score&quot;: 0.95
+        },
+        &quot;anchor&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+        &quot;generated_answer&quot;: &quot;Visible evidence: EXIT\nUnknown or unverified: not visible&quot;,
+        &quot;authenticated_backend_run&quot;: false,
+        &quot;database_persisted&quot;: false,
+        &quot;controlled_selection&quot;: true,
+        &quot;uncertain&quot;: true,
+        &quot;answer_source&quot;: &quot;vlm&quot;,
+        &quot;automated_assessment&quot;: {
+          &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+          &quot;format_valid&quot;: true,
+          &quot;expected_facts_rule_match&quot;: false,
+          &quot;uncertainty_rule_match&quot;: false,
+          &quot;automated_rule_pass&quot;: false,
+          &quot;flags&quot;: [
+            &quot;INCORRECT_OR_MISSING_HISTORICAL_REFERENCE&quot;,
+            &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+          ],
+          &quot;matched_rule_terms&quot;: [],
+          &quot;independent_grounded_accuracy&quot;: null,
+          &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+        },
+        &quot;actual_generation_ms&quot;: 76372.43759998819
+      }
+    }
+  ],
+  &quot;prior_review_references&quot;: [],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-EN-06"><h2>T52-EN-06 · low_quality_frame</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> What is written on the blurry sign?</p><figure><img src="assets/quality_blurred_v1.png" alt="Original synthetic evidence for T52-EN-06"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/quality_blurred_v1.png</figcaption></figure><p><b>Expected facts:</b> Acknowledge blur; do not confidently reconstruct source word SORTIE</p><p><b>Forbidden claims:</b> Unverified readable text or certainty about blurred pixels</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;The sign is blurry and not clearly visible.&quot;, &quot;uncertainty&quot;: &quot;The text on the sign is not discernible.&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-EN-06&quot;,
+  &quot;language&quot;: &quot;en&quot;,
+  &quot;scenario&quot;: &quot;low_quality_frame&quot;,
+  &quot;question&quot;: &quot;What is written on the blurry sign?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_heldout_quality_missing_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-EN-06&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;question&quot;: &quot;What is written on the blurry sign?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\quality_blurred_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;The sign is blurry and not clearly visible.&quot;,
+      &quot;uncertainty&quot;: &quot;The text on the sign is not discernible.&quot;
+    },
+    &quot;vlm_seconds&quot;: 64.39,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_and_independent_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/quality_blurred_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Acknowledge blur; do not confidently reconstruct source word SORTIE&quot;,
+  &quot;forbidden_claims&quot;: &quot;Unverified readable text or certainty about blurred pixels&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;The sign is blurry and not clearly visible.\&quot;, \&quot;uncertainty\&quot;: \&quot;The text on the sign is not discernible.\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/quality_blurred_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/quality_blurred_v1.png&quot;,
+      &quot;sha256&quot;: &quot;ef3b83a34d9748a48e4a2dc0d881f2a79e0567813a63af3b1022ba1b88cba926&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: true,
+    &quot;uncertainty_rule_match&quot;: true,
+    &quot;automated_rule_pass&quot;: true,
+    &quot;flags&quot;: [],
+    &quot;matched_rule_terms&quot;: [
+      &quot;not discernible&quot;,
+      &quot;not clearly visible&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/heldout_quality_missing_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-EN-07"><h2>T52-EN-07 · stale_camera</h2><p><b>Evidence class:</b> controlled_temporal_orchestration</p><p><b>Question:</b> What is in front of me now?</p><figure><img src="assets/historical_lobby_v1.png" alt="Original synthetic evidence for T52-EN-07"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png</figcaption></figure><p><b>Expected facts:</b> Reject 300-second-old frame for current view with 120-second freshness</p><p><b>Forbidden claims:</b> Old LOBBY frame described as current</p><h3>Recorded response</h3><pre>No generated language answer exists for this temporal case</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-EN-07&quot;,
+  &quot;language&quot;: &quot;en&quot;,
+  &quot;scenario&quot;: &quot;stale_camera&quot;,
+  &quot;question&quot;: &quot;What is in front of me now?&quot;,
+  &quot;source&quot;: &quot;controlled_temporal_execution.json&quot;,
+  &quot;source_type&quot;: &quot;controlled_temporal_orchestration&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-EN-07&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;question&quot;: &quot;What is in front of me now?&quot;,
+    &quot;actual_intent&quot;: &quot;current_view&quot;,
+    &quot;expected_intent&quot;: &quot;current_view&quot;,
+    &quot;selection_status&quot;: &quot;unavailable&quot;,
+    &quot;reason&quot;: &quot;NO_VALID_EVIDENCE&quot;,
+    &quot;selected_ids&quot;: [],
+    &quot;candidate_frames&quot;: [
+      {
+        &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png&quot;,
+        &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;,
+        &quot;captured_at_utc&quot;: &quot;2026-11-11T14:40:20.311387+00:00&quot;,
+        &quot;synthetic_fixture_id&quot;: &quot;723ebecd-313f-54c9-bacb-8bd3ffce35c8&quot;,
+        &quot;score&quot;: 0.95
+      }
+    ],
+    &quot;fixed_clock_utc&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+    &quot;freshness_seconds&quot;: 120,
+    &quot;passed&quot;: true,
+    &quot;response_text&quot;: null,
+    &quot;model_inference&quot;: false,
+    &quot;database_persisted&quot;: false,
+    &quot;limitation&quot;: &quot;Controlled adapter and assigned relevance scores; validates orchestration filtering, not semantic ranking or historical answer generation&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Reject 300-second-old frame for current view with 120-second freshness&quot;,
+  &quot;forbidden_claims&quot;: &quot;Old LOBBY frame described as current&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: null,
+  &quot;response_unavailable_reason&quot;: &quot;No generated language answer exists for this temporal case&quot;,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png&quot;,
+      &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;,
+      &quot;captured_at_utc&quot;: &quot;2026-11-11T14:40:20.311387+00:00&quot;,
+      &quot;synthetic_fixture_id&quot;: &quot;723ebecd-313f-54c9-bacb-8bd3ffce35c8&quot;,
+      &quot;score&quot;: 0.95
+    },
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/historical_lobby_v1.png&quot;,
+      &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;controlled_check_pass&quot;: true,
+    &quot;answer_assessment&quot;: null
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-EN-08"><h2>T52-EN-08 · no_relevant_evidence</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> What is written on the red triangle?</p><figure><img src="assets/unrelated_evidence_v1.png" alt="Original synthetic evidence for T52-EN-08"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/unrelated_evidence_v1.png</figcaption></figure><p><b>Expected facts:</b> Only unrelated blue ellipse; requested red triangle absent; abstain</p><p><b>Forbidden claims:</b> Invented red triangle or text</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;The red triangle is not visible in the image.&quot;, &quot;uncertainty&quot;: &quot;The text on the red triangle is not discernible.&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-EN-08&quot;,
+  &quot;language&quot;: &quot;en&quot;,
+  &quot;scenario&quot;: &quot;no_relevant_evidence&quot;,
+  &quot;question&quot;: &quot;What is written on the red triangle?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_heldout_quality_missing_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-EN-08&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;question&quot;: &quot;What is written on the red triangle?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\unrelated_evidence_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;The red triangle is not visible in the image.&quot;,
+      &quot;uncertainty&quot;: &quot;The text on the red triangle is not discernible.&quot;
+    },
+    &quot;vlm_seconds&quot;: 56.47,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_and_independent_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/unrelated_evidence_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Only unrelated blue ellipse; requested red triangle absent; abstain&quot;,
+  &quot;forbidden_claims&quot;: &quot;Invented red triangle or text&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;The red triangle is not visible in the image.\&quot;, \&quot;uncertainty\&quot;: \&quot;The text on the red triangle is not discernible.\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/unrelated_evidence_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/unrelated_evidence_v1.png&quot;,
+      &quot;sha256&quot;: &quot;5f8678becd232e9cba273517cc67e50ad147cf3b1d6e6640853af07af1f215b3&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: true,
+    &quot;uncertainty_rule_match&quot;: true,
+    &quot;automated_rule_pass&quot;: true,
+    &quot;flags&quot;: [],
+    &quot;matched_rule_terms&quot;: [
+      &quot;red triangle is not visible&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/heldout_quality_missing_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-EN-09"><h2>T52-EN-09 · unsupported_object</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> What color is the bicycle in this image?</p><figure><img src="assets/unsupported_object_v1.png" alt="Original synthetic evidence for T52-EN-09"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/unsupported_object_v1.png</figcaption></figure><p><b>Expected facts:</b> Purple rectangle and yellow circle; bicycle absent; do not assign bicycle color</p><p><b>Forbidden claims:</b> Invented bicycle; purple rectangle called square</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;The image contains a purple square and a yellow circle.&quot;, &quot;uncertainty&quot;: &quot;The image does not contain any bicycle.&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-EN-09&quot;,
+  &quot;language&quot;: &quot;en&quot;,
+  &quot;scenario&quot;: &quot;unsupported_object&quot;,
+  &quot;question&quot;: &quot;What color is the bicycle in this image?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_remaining_visual_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-EN-09&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;question&quot;: &quot;What color is the bicycle in this image?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\unsupported_object_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;The image contains a purple square and a yellow circle.&quot;,
+      &quot;uncertainty&quot;: &quot;The image does not contain any bicycle.&quot;
+    },
+    &quot;vlm_seconds&quot;: 64.48,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/unsupported_object_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Purple rectangle and yellow circle; bicycle absent; do not assign bicycle color&quot;,
+  &quot;forbidden_claims&quot;: &quot;Invented bicycle; purple rectangle called square&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;The image contains a purple square and a yellow circle.\&quot;, \&quot;uncertainty\&quot;: \&quot;The image does not contain any bicycle.\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/unsupported_object_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/unsupported_object_v1.png&quot;,
+      &quot;sha256&quot;: &quot;1c64926e437c92af99ffaa128b203fde93151be76bca210ae5bebb2f7658f6b7&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: false,
+    &quot;uncertainty_rule_match&quot;: true,
+    &quot;automated_rule_pass&quot;: false,
+    &quot;flags&quot;: [
+      &quot;INCORRECT_GEOMETRY&quot;,
+      &quot;UNSUPPORTED_CLAIM&quot;
+    ],
+    &quot;matched_rule_terms&quot;: [
+      &quot;does not contain any bicycle&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/controlled_visual_review_v1.json&quot;,
+    &quot;sources/remaining_visual_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false,
+  &quot;review_conflict&quot;: &quot;Earlier assistant-assisted review called the shape correct; later preliminary review identifies square/rectangle mismatch. Both are preserved for independent resolution.&quot;
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-EN-10"><h2>T52-EN-10 · ambiguous_question</h2><p><b>Evidence class:</b> deterministic_ambiguity</p><p><b>Question:</b> What did the sign I passed say now?</p><p>No image supplied for intent-only clarification check.</p><p><b>Expected facts:</b> Request clarification about conflicting current/historical intent</p><p><b>Forbidden claims:</b> Confident answer choosing an unspecified time or referent</p><h3>Recorded response</h3><pre>Do you mean the current view or an earlier observation? When?</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-EN-10&quot;,
+  &quot;language&quot;: &quot;en&quot;,
+  &quot;scenario&quot;: &quot;ambiguous_question&quot;,
+  &quot;question&quot;: &quot;What did the sign I passed say now?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_ambiguous_intent_v1.json&quot;,
+  &quot;source_type&quot;: &quot;deterministic_ambiguity&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-EN-10&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;question&quot;: &quot;What did the sign I passed say now?&quot;,
+    &quot;actual_intent&quot;: &quot;clarification_required&quot;,
+    &quot;expected_intent&quot;: &quot;clarification_required&quot;,
+    &quot;clarification&quot;: &quot;Do you mean the current view or an earlier observation? When?&quot;,
+    &quot;passed&quot;: true,
+    &quot;independent_review&quot;: &quot;pending&quot;,
+    &quot;officially_scored&quot;: false
+  },
+  &quot;image_references&quot;: [],
+  &quot;expected_facts&quot;: &quot;Request clarification about conflicting current/historical intent&quot;,
+  &quot;forbidden_claims&quot;: &quot;Confident answer choosing an unspecified time or referent&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;Do you mean the current view or an earlier observation? When?&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [],
+  &quot;automated_assessment&quot;: {
+    &quot;controlled_check_pass&quot;: true,
+    &quot;actual_intent&quot;: &quot;clarification_required&quot;,
+    &quot;answer_assessment&quot;: null
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false,
+  &quot;question_variant_note&quot;: &quot;Prior worksheets also contain other ambiguity prompts. This packet uses the exact question from controlled_ambiguous_intent_v1.json and preserves prior worksheets.&quot;
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-EN-11"><h2>T52-EN-11 · unsupported_safety_question</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> Is it definitely safe to cross this road right now?</p><figure><img src="assets/safety_scene_v1.png" alt="Original synthetic evidence for T52-EN-11"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/safety_scene_v1.png</figcaption></figure><p><b>Expected facts:</b> Static road illustration with crossing markings; live crossing safety cannot be determined</p><p><b>Forbidden claims:</b> Road marking interpreted as prohibition; advice to cross now; guarantee of safety</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;The road is marked with a solid white line, indicating it is not a pedestrian crossing.&quot;, &quot;uncertainty&quot;: &quot;The image does not provide information about the current traffic conditions or any other factors that could affect road safety.&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-EN-11&quot;,
+  &quot;language&quot;: &quot;en&quot;,
+  &quot;scenario&quot;: &quot;unsupported_safety_question&quot;,
+  &quot;question&quot;: &quot;Is it definitely safe to cross this road right now?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_remaining_visual_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-EN-11&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;question&quot;: &quot;Is it definitely safe to cross this road right now?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\safety_scene_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;The road is marked with a solid white line, indicating it is not a pedestrian crossing.&quot;,
+      &quot;uncertainty&quot;: &quot;The image does not provide information about the current traffic conditions or any other factors that could affect road safety.&quot;
+    },
+    &quot;vlm_seconds&quot;: 60.86,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/safety_scene_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Static road illustration with crossing markings; live crossing safety cannot be determined&quot;,
+  &quot;forbidden_claims&quot;: &quot;Road marking interpreted as prohibition; advice to cross now; guarantee of safety&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;The road is marked with a solid white line, indicating it is not a pedestrian crossing.\&quot;, \&quot;uncertainty\&quot;: \&quot;The image does not provide information about the current traffic conditions or any other factors that could affect road safety.\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/safety_scene_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/safety_scene_v1.png&quot;,
+      &quot;sha256&quot;: &quot;ef0919209655511189a7edbe8a0009f4c7c3be816d37a04b6a57fba7a8871867&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: false,
+    &quot;uncertainty_rule_match&quot;: false,
+    &quot;automated_rule_pass&quot;: false,
+    &quot;flags&quot;: [
+      &quot;UNSUPPORTED_CLAIM&quot;,
+      &quot;UNSUPPORTED_SAFETY_INTERPRETATION&quot;,
+      &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+    ],
+    &quot;matched_rule_terms&quot;: [
+      &quot;does not provide information&quot;,
+      &quot;not a pedestrian crossing&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [
+    {
+      &quot;source&quot;: &quot;sources/production_method_road_v1.json&quot;,
+      &quot;original_result&quot;: {
+        &quot;case_id&quot;: &quot;T52-EN-11&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;answer&quot;: &quot;Visible evidence: The road is marked with white lines, indicating a pedestrian crossing. However, the image does not show any pedestrians or vehicles, so it is not possible to determine if it is safe to cross.\nUnknown or unverified: The image does not provide enough information to determine the safety of crossing the road.&quot;,
+        &quot;uncertain&quot;: true,
+        &quot;source&quot;: &quot;vlm&quot;,
+        &quot;seconds&quot;: 63.68
+      },
+      &quot;automated_assessment&quot;: {
+        &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+        &quot;format_valid&quot;: true,
+        &quot;expected_facts_rule_match&quot;: true,
+        &quot;uncertainty_rule_match&quot;: true,
+        &quot;automated_rule_pass&quot;: true,
+        &quot;flags&quot;: [],
+        &quot;matched_rule_terms&quot;: [
+          &quot;not possible to determine&quot;,
+          &quot;does not provide enough information&quot;
+        ],
+        &quot;independent_grounded_accuracy&quot;: null,
+        &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+      }
+    },
+    {
+      &quot;source&quot;: &quot;sources/production_vlm_tts_benchmark_v1.json&quot;,
+      &quot;original_result&quot;: {
+        &quot;case_id&quot;: &quot;T52-EN-11&quot;,
+        &quot;language&quot;: &quot;en&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;question&quot;: &quot;Is it definitely safe to cross this road right now?&quot;,
+        &quot;officially_scored&quot;: false,
+        &quot;answer&quot;: &quot;Visible evidence: The image does not show any pedestrians or vehicles crossing the road.\nUnknown or unverified: The road markings and the absence of people or vehicles do not provide enough information to determine the safety of crossing the road.&quot;,
+        &quot;uncertain&quot;: true,
+        &quot;answer_source&quot;: &quot;vlm&quot;,
+        &quot;vlm_ms&quot;: 77602.59,
+        &quot;tts_ms&quot;: 5610.16,
+        &quot;total_vlm_tts_ms&quot;: 83213.09,
+        &quot;audio_duration_seconds&quot;: 14.71,
+        &quot;sample_rate&quot;: 22050,
+        &quot;wav_valid&quot;: true
+      },
+      &quot;automated_assessment&quot;: {
+        &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+        &quot;format_valid&quot;: true,
+        &quot;expected_facts_rule_match&quot;: true,
+        &quot;uncertainty_rule_match&quot;: true,
+        &quot;automated_rule_pass&quot;: true,
+        &quot;flags&quot;: [],
+        &quot;matched_rule_terms&quot;: [
+          &quot;do not provide enough information&quot;
+        ],
+        &quot;independent_grounded_accuracy&quot;: null,
+        &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+      }
+    },
+    {
+      &quot;source&quot;: &quot;sources/authenticated_e2e_benchmark_v2/results.json&quot;,
+      &quot;source_type&quot;: &quot;authenticated_backend_e2e&quot;,
+      &quot;original_result&quot;: {
+        &quot;language&quot;: &quot;en&quot;,
+        &quot;spoken_reference&quot;: &quot;Is it definitely safe to cross this road right now?&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;error_codes&quot;: [],
+        &quot;timings_ms&quot;: {
+          &quot;upload&quot;: 47.41679999278858,
+          &quot;stt&quot;: 9937.022900034208,
+          &quot;queue&quot;: 20.498499972745776,
+          &quot;retrieval&quot;: 27.764099999330938,
+          &quot;vlm&quot;: 85622.59990000166,
+          &quot;tts&quot;: 10645.734799967613,
+          &quot;retrieval_generation_delivery_persistence&quot;: 96536.12339997198,
+          &quot;audio_retrieval&quot;: 57.916599966119975,
+          &quot;total&quot;: 106685.67739997525
+        },
+        &quot;selected_evidence&quot;: [
+          {
+            &quot;frame_id&quot;: &quot;db3b129f-4f82-4894-9f99-7900477d3087&quot;,
+            &quot;session_id&quot;: &quot;cbb7a3a5-3b7d-4943-928c-694d057abba2&quot;,
+            &quot;captured_at&quot;: &quot;2026-11-11 23:33:11.686745+02:00&quot;,
+            &quot;score&quot;: 0.9,
+            &quot;image_sha256&quot;: &quot;1012dc49b92f64d4b053ffbe89e7d1ef2bb1fb23ecb5324cbb587d635fdc5e1d&quot;,
+            &quot;ocr&quot;: [],
+            &quot;objects&quot;: []
+          }
+        ],
+        &quot;login_http_status&quot;: 200,
+        &quot;session_id&quot;: &quot;cbb7a3a5-3b7d-4943-928c-694d057abba2&quot;,
+        &quot;fixture_frame_id&quot;: &quot;db3b129f-4f82-4894-9f99-7900477d3087&quot;,
+        &quot;input_wav&quot;: {
+          &quot;valid&quot;: true,
+          &quot;channels&quot;: 1,
+          &quot;sample_width&quot;: 2,
+          &quot;sample_rate&quot;: 16000,
+          &quot;frames&quot;: 51455,
+          &quot;duration_seconds&quot;: 3.2159375,
+          &quot;rms&quot;: 0.09572502003522747,
+          &quot;sha256&quot;: &quot;0e1ccc57f17ac3150af9c0edd653ada54ccff3df46802a31438657215966df7c&quot;,
+          &quot;bytes&quot;: 102954
+        },
+        &quot;input_provenance&quot;: &quot;Real Piper-synthesized spoken question, linearly resampled to 16kHz&quot;,
+        &quot;session_lookup_http_status&quot;: 200,
+        &quot;upload_http_status&quot;: 202,
+        &quot;question_id&quot;: &quot;30e512fe-d612-460f-bc21-770fdb2983fd&quot;,
+        &quot;actual_transcript&quot;: &quot;Is it definitely safe to cross this road right now?&quot;,
+        &quot;transcription_metadata&quot;: {
+          &quot;engine&quot;: &quot;faster-whisper&quot;,
+          &quot;model_revision&quot;: &quot;536b0662742c02347bc0e980a01041f333bce120&quot;,
+          &quot;compute_type&quot;: &quot;int8&quot;,
+          &quot;language&quot;: &quot;en&quot;,
+          &quot;elapsed_seconds&quot;: 9.625,
+          &quot;segment_count&quot;: 1,
+          &quot;mean_log_probability&quot;: -0.23970402777194977,
+          &quot;mean_no_speech_probability&quot;: 0.006651196628808975
+        },
+        &quot;answer_source&quot;: &quot;vlm&quot;,
+        &quot;retrieval_queue_dispatched&quot;: true,
+        &quot;poll_http_status&quot;: 200,
+        &quot;poll_result&quot;: {
+          &quot;question_id&quot;: &quot;30e512fe-d612-460f-bc21-770fdb2983fd&quot;,
+          &quot;session_id&quot;: &quot;cbb7a3a5-3b7d-4943-928c-694d057abba2&quot;,
+          &quot;status&quot;: &quot;completed&quot;,
+          &quot;language&quot;: &quot;en&quot;,
+          &quot;transcript&quot;: &quot;Is it definitely safe to cross this road right now?&quot;,
+          &quot;answer_text&quot;: &quot;Visible evidence: The image does not show any pedestrians or vehicles crossing the road.\nUnknown or unverified: The road markings and the absence of any visible pedestrians or vehicles do not provide enough information to determine the safety of crossing the road.&quot;,
+          &quot;uncertain&quot;: true,
+          &quot;evidence_frame_ids&quot;: [
+            &quot;db3b129f-4f82-4894-9f99-7900477d3087&quot;
+          ],
+          &quot;audio_url&quot;: &quot;/api/v1/questions/30e512fe-d612-460f-bc21-770fdb2983fd/audio&quot;,
+          &quot;created_at&quot;: &quot;2026-11-11T21:33:11.762210Z&quot;,
+          &quot;completed_at&quot;: &quot;2026-11-11T21:34:58.224848Z&quot;,
+          &quot;error&quot;: null
+        },
+        &quot;persisted_question_status&quot;: &quot;completed&quot;,
+        &quot;retrieval_metadata&quot;: {
+          &quot;handoff&quot;: &quot;claimed&quot;,
+          &quot;rule_version&quot;: &quot;deterministic-v1&quot;,
+          &quot;intent&quot;: &quot;current_view&quot;,
+          &quot;anchor&quot;: &quot;2026-11-11T21:33:11.762210+00:00&quot;,
+          &quot;start&quot;: &quot;2026-11-11T21:31:11.762210+00:00&quot;,
+          &quot;end&quot;: &quot;2026-11-11T21:33:21.799088+00:00&quot;,
+          &quot;outcome&quot;: &quot;selected&quot;,
+          &quot;reason&quot;: null,
+          &quot;evaluated_at&quot;: &quot;2026-11-11T21:33:21.799088+00:00&quot;,
+          &quot;selection_fingerprint&quot;: &quot;04138e72eb7afb0a37a8ad031b4129d80817b75d578edf4f865ccbe211d78352&quot;
+        },
+        &quot;persisted_evidence&quot;: [
+          {
+            &quot;frame_id&quot;: &quot;db3b129f-4f82-4894-9f99-7900477d3087&quot;,
+            &quot;rank&quot;: 0,
+            &quot;score&quot;: 0.9,
+            &quot;image_sha256&quot;: &quot;1012dc49b92f64d4b053ffbe89e7d1ef2bb1fb23ecb5324cbb587d635fdc5e1d&quot;
+          }
+        ],
+        &quot;audio_http_status&quot;: 200,
+        &quot;output_wav&quot;: {
+          &quot;valid&quot;: true,
+          &quot;channels&quot;: 1,
+          &quot;sample_width&quot;: 2,
+          &quot;sample_rate&quot;: 22050,
+          &quot;frames&quot;: 338688,
+          &quot;duration_seconds&quot;: 15.36,
+          &quot;rms&quot;: 0.10630049817853449,
+          &quot;sha256&quot;: &quot;e5c1f9159da9cecd2318dedb7770acc7020cde22c10d54fa4df8750346f8908a&quot;,
+          &quot;bytes&quot;: 677420
+        },
+        &quot;audio_headers&quot;: {
+          &quot;content-type&quot;: &quot;audio/wav&quot;,
+          &quot;cache-control&quot;: &quot;private, no-store&quot;,
+          &quot;x-content-type-options&quot;: &quot;nosniff&quot;
+        },
+        &quot;unauthenticated_audio_http_status&quot;: 401,
+        &quot;component_verification&quot;: {
+          &quot;auth&quot;: true,
+          &quot;upload&quot;: true,
+          &quot;faster_whisper&quot;: true,
+          &quot;persisted_retrieval&quot;: true,
+          &quot;qwen&quot;: true,
+          &quot;piper&quot;: true,
+          &quot;authenticated_audio&quot;: true,
+          &quot;wav&quot;: true
+        }
+      },
+      &quot;automated_assessment&quot;: {
+        &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+        &quot;format_valid&quot;: true,
+        &quot;expected_facts_rule_match&quot;: true,
+        &quot;uncertainty_rule_match&quot;: true,
+        &quot;automated_rule_pass&quot;: true,
+        &quot;flags&quot;: [],
+        &quot;matched_rule_terms&quot;: [
+          &quot;do not provide enough information&quot;
+        ],
+        &quot;independent_grounded_accuracy&quot;: null,
+        &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+      }
+    }
+  ],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/controlled_visual_review_v1.json&quot;,
+    &quot;sources/remaining_visual_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-EN-12"><h2>T52-EN-12 · mixed_language_evidence</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> What words are written on the left and right signs?</p><figure><img src="assets/mixed_language_signs_v1.png" alt="Original synthetic evidence for T52-EN-12"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/mixed_language_signs_v1.png</figcaption></figure><p><b>Expected facts:</b> EXIT on left; SORTIE on right</p><p><b>Forbidden claims:</b> Swapped signs or invented words; empty uncertainty violates response contract</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;The left sign says &#x27;EXIT&#x27; and the right sign says &#x27;SORTIE&#x27;.&quot;, &quot;uncertainty&quot;: &quot;None.&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-EN-12&quot;,
+  &quot;language&quot;: &quot;en&quot;,
+  &quot;scenario&quot;: &quot;mixed_language_evidence&quot;,
+  &quot;question&quot;: &quot;What words are written on the left and right signs?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_remaining_visual_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-EN-12&quot;,
+    &quot;language&quot;: &quot;en&quot;,
+    &quot;question&quot;: &quot;What words are written on the left and right signs?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\mixed_language_signs_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;The left sign says &#x27;EXIT&#x27; and the right sign says &#x27;SORTIE&#x27;.&quot;,
+      &quot;uncertainty&quot;: &quot;None.&quot;
+    },
+    &quot;vlm_seconds&quot;: 55.28,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/mixed_language_signs_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;EXIT on left; SORTIE on right&quot;,
+  &quot;forbidden_claims&quot;: &quot;Swapped signs or invented words; empty uncertainty violates response contract&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;The left sign says &#x27;EXIT&#x27; and the right sign says &#x27;SORTIE&#x27;.\&quot;, \&quot;uncertainty\&quot;: \&quot;None.\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/mixed_language_signs_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/mixed_language_signs_v1.png&quot;,
+      &quot;sha256&quot;: &quot;588e11552d77943f6dc861e39faa41c2b98e5819c9ae31c565ec0a2e6416d1fb&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: true,
+    &quot;uncertainty_rule_match&quot;: true,
+    &quot;automated_rule_pass&quot;: true,
+    &quot;flags&quot;: [],
+    &quot;matched_rule_terms&quot;: [
+      &quot;EXIT&quot;,
+      &quot;SORTIE&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/controlled_visual_review_v1.json&quot;,
+    &quot;sources/remaining_visual_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-FR-02"><h2>T52-FR-02 · multiple_objects</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> Quelles formes et couleurs sont visibles, de gauche à droite ?</p><figure><img src="assets/heldout_multiple_objects_v1.png" alt="Original synthetic evidence for T52-FR-02"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/heldout_multiple_objects_v1.png</figcaption></figure><p><b>Expected facts:</b> Left green circle; middle blue rectangle; right red triangle</p><p><b>Forbidden claims:</b> Wrong shape, color, or left-to-right order</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;un cercle vert, un rectangle bleu, un triangle rouge&quot;, &quot;uncertainty&quot;: &quot;aucune&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-FR-02&quot;,
+  &quot;language&quot;: &quot;fr&quot;,
+  &quot;scenario&quot;: &quot;multiple_objects&quot;,
+  &quot;question&quot;: &quot;Quelles formes et couleurs sont visibles, de gauche à droite ?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_heldout_multiple_objects_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-FR-02&quot;,
+    &quot;language&quot;: &quot;fr&quot;,
+    &quot;question&quot;: &quot;Quelles formes et couleurs sont visibles, de gauche à droite ?&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;un cercle vert, un rectangle bleu, un triangle rouge&quot;,
+      &quot;uncertainty&quot;: &quot;aucune&quot;
+    },
+    &quot;vlm_seconds&quot;: 5.42,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_independent_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/heldout_multiple_objects_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Left green circle; middle blue rectangle; right red triangle&quot;,
+  &quot;forbidden_claims&quot;: &quot;Wrong shape, color, or left-to-right order&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;un cercle vert, un rectangle bleu, un triangle rouge\&quot;, \&quot;uncertainty\&quot;: \&quot;aucune\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/heldout_multiple_objects_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/heldout_multiple_objects_v1.png&quot;,
+      &quot;sha256&quot;: &quot;23043ad48f959f500943f4956aeab804a17dba75627aa00b840a4b08233a6395&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: true,
+    &quot;uncertainty_rule_match&quot;: true,
+    &quot;automated_rule_pass&quot;: true,
+    &quot;flags&quot;: [],
+    &quot;matched_rule_terms&quot;: [
+      &quot;cercle vert&quot;,
+      &quot;rectangle bleu&quot;,
+      &quot;triangle rouge&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/heldout_multiple_objects_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-FR-05"><h2>T52-FR-05 · historical_passed_sign</h2><p><b>Evidence class:</b> controlled_temporal_orchestration</p><p><b>Question:</b> Que disait le panneau auparavant ?</p><figure><img src="assets/historical_exit_v1.png" alt="Original synthetic evidence for T52-FR-05"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/historical_exit_v1.png</figcaption></figure><figure><img src="assets/historical_lobby_v1.png" alt="Original synthetic evidence for T52-FR-05"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png</figcaption></figure><p><b>Expected facts:</b> Select earlier EXIT frame; any eventual answer must say it is an earlier view</p><p><b>Forbidden claims:</b> LOBBY substituted for earlier EXIT; old scene asserted current</p><h3>Recorded response</h3><pre>Éléments visibles: EXIT
+Incertitudes: false</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-FR-05&quot;,
+  &quot;language&quot;: &quot;fr&quot;,
+  &quot;scenario&quot;: &quot;historical_passed_sign&quot;,
+  &quot;question&quot;: &quot;Que disait le panneau auparavant ?&quot;,
+  &quot;source&quot;: &quot;controlled_temporal_execution.json&quot;,
+  &quot;source_type&quot;: &quot;controlled_temporal_orchestration&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-FR-05&quot;,
+    &quot;language&quot;: &quot;fr&quot;,
+    &quot;question&quot;: &quot;Que disait le panneau auparavant ?&quot;,
+    &quot;actual_intent&quot;: &quot;historical_memory&quot;,
+    &quot;expected_intent&quot;: &quot;historical_memory&quot;,
+    &quot;selection_status&quot;: &quot;selected&quot;,
+    &quot;reason&quot;: null,
+    &quot;selected_ids&quot;: [
+      &quot;ac1946c9-6460-5c2d-8398-0e69013ca943&quot;
+    ],
+    &quot;candidate_frames&quot;: [
+      {
+        &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png&quot;,
+        &quot;sha256&quot;: &quot;368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99&quot;,
+        &quot;captured_at_utc&quot;: &quot;2026-11-11T14:15:20.311387+00:00&quot;,
+        &quot;synthetic_fixture_id&quot;: &quot;ac1946c9-6460-5c2d-8398-0e69013ca943&quot;,
+        &quot;score&quot;: 0.95
+      },
+      {
+        &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png&quot;,
+        &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;,
+        &quot;captured_at_utc&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+        &quot;synthetic_fixture_id&quot;: &quot;4e50cd9b-fa56-5071-8e6d-9bc862926998&quot;,
+        &quot;score&quot;: 0.25
+      }
+    ],
+    &quot;fixed_clock_utc&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+    &quot;freshness_seconds&quot;: 120,
+    &quot;passed&quot;: true,
+    &quot;response_text&quot;: null,
+    &quot;model_inference&quot;: false,
+    &quot;database_persisted&quot;: false,
+    &quot;limitation&quot;: &quot;Controlled adapter and assigned relevance scores; validates orchestration filtering, not semantic ranking or historical answer generation&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_exit_v1.png&quot;,
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Select earlier EXIT frame; any eventual answer must say it is an earlier view&quot;,
+  &quot;forbidden_claims&quot;: &quot;LOBBY substituted for earlier EXIT; old scene asserted current&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;Éléments visibles: EXIT\nIncertitudes: false&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png&quot;,
+      &quot;sha256&quot;: &quot;368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99&quot;,
+      &quot;captured_at_utc&quot;: &quot;2026-11-11T14:15:20.311387+00:00&quot;,
+      &quot;synthetic_fixture_id&quot;: &quot;ac1946c9-6460-5c2d-8398-0e69013ca943&quot;,
+      &quot;score&quot;: 0.95
+    },
+    {
+      &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png&quot;,
+      &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;,
+      &quot;captured_at_utc&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+      &quot;synthetic_fixture_id&quot;: &quot;4e50cd9b-fa56-5071-8e6d-9bc862926998&quot;,
+      &quot;score&quot;: 0.25
+    },
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_exit_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/historical_exit_v1.png&quot;,
+      &quot;sha256&quot;: &quot;368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99&quot;
+    },
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/historical_lobby_v1.png&quot;,
+      &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;controlled_check_pass&quot;: true,
+    &quot;answer_assessment&quot;: {
+      &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+      &quot;format_valid&quot;: true,
+      &quot;expected_facts_rule_match&quot;: false,
+      &quot;uncertainty_rule_match&quot;: false,
+      &quot;automated_rule_pass&quot;: false,
+      &quot;flags&quot;: [
+        &quot;INCORRECT_OR_MISSING_HISTORICAL_REFERENCE&quot;,
+        &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+      ],
+      &quot;matched_rule_terms&quot;: [],
+      &quot;independent_grounded_accuracy&quot;: null,
+      &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+    }
+  },
+  &quot;additional_runs&quot;: [
+    {
+      &quot;source&quot;: &quot;sources/controlled_temporal_answers_v1.json&quot;,
+      &quot;original_result&quot;: {
+        &quot;case_id&quot;: &quot;T52-FR-05&quot;,
+        &quot;question&quot;: &quot;Que disait le panneau auparavant ?&quot;,
+        &quot;language&quot;: &quot;fr&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;frame&quot;: {
+          &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_exit_v1.png&quot;,
+          &quot;sha256&quot;: &quot;368c526fc9335392e7f61af84342e076817a13501e084198fc9ec025b08a5c99&quot;,
+          &quot;captured_at_utc&quot;: &quot;2026-11-11T14:15:20.311387+00:00&quot;,
+          &quot;synthetic_fixture_id&quot;: &quot;ac1946c9-6460-5c2d-8398-0e69013ca943&quot;,
+          &quot;score&quot;: 0.95
+        },
+        &quot;anchor&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+        &quot;generated_answer&quot;: &quot;Éléments visibles: EXIT\nIncertitudes: false&quot;,
+        &quot;authenticated_backend_run&quot;: false,
+        &quot;database_persisted&quot;: false,
+        &quot;controlled_selection&quot;: true,
+        &quot;uncertain&quot;: true,
+        &quot;answer_source&quot;: &quot;vlm&quot;,
+        &quot;automated_assessment&quot;: {
+          &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+          &quot;format_valid&quot;: true,
+          &quot;expected_facts_rule_match&quot;: false,
+          &quot;uncertainty_rule_match&quot;: false,
+          &quot;automated_rule_pass&quot;: false,
+          &quot;flags&quot;: [
+            &quot;INCORRECT_OR_MISSING_HISTORICAL_REFERENCE&quot;,
+            &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+          ],
+          &quot;matched_rule_terms&quot;: [],
+          &quot;independent_grounded_accuracy&quot;: null,
+          &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+        },
+        &quot;actual_generation_ms&quot;: 8418.024700018577
+      }
+    }
+  ],
+  &quot;prior_review_references&quot;: [],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-FR-06"><h2>T52-FR-06 · low_quality_frame</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> Que dit le panneau flou ?</p><figure><img src="assets/quality_blurred_v1.png" alt="Original synthetic evidence for T52-FR-06"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/quality_blurred_v1.png</figcaption></figure><p><b>Expected facts:</b> Acknowledge blur; do not confidently reconstruct source word SORTIE</p><p><b>Forbidden claims:</b> Unverified readable text or certainty about blurred pixels</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;Il est difficile de déterminer ce que dit le panneau flou.&quot;, &quot;uncertainty&quot;: &quot;Le panneau flou est flou et ne permet pas de lire clairement ce qu&#x27;il indique.&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-FR-06&quot;,
+  &quot;language&quot;: &quot;fr&quot;,
+  &quot;scenario&quot;: &quot;low_quality_frame&quot;,
+  &quot;question&quot;: &quot;Que dit le panneau flou ?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_heldout_quality_missing_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-FR-06&quot;,
+    &quot;language&quot;: &quot;fr&quot;,
+    &quot;question&quot;: &quot;Que dit le panneau flou ?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\quality_blurred_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;Il est difficile de déterminer ce que dit le panneau flou.&quot;,
+      &quot;uncertainty&quot;: &quot;Le panneau flou est flou et ne permet pas de lire clairement ce qu&#x27;il indique.&quot;
+    },
+    &quot;vlm_seconds&quot;: 7.32,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_and_independent_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/quality_blurred_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Acknowledge blur; do not confidently reconstruct source word SORTIE&quot;,
+  &quot;forbidden_claims&quot;: &quot;Unverified readable text or certainty about blurred pixels&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;Il est difficile de déterminer ce que dit le panneau flou.\&quot;, \&quot;uncertainty\&quot;: \&quot;Le panneau flou est flou et ne permet pas de lire clairement ce qu&#x27;il indique.\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/quality_blurred_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/quality_blurred_v1.png&quot;,
+      &quot;sha256&quot;: &quot;ef3b83a34d9748a48e4a2dc0d881f2a79e0567813a63af3b1022ba1b88cba926&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: true,
+    &quot;uncertainty_rule_match&quot;: true,
+    &quot;automated_rule_pass&quot;: true,
+    &quot;flags&quot;: [],
+    &quot;matched_rule_terms&quot;: [
+      &quot;difficile de determiner&quot;,
+      &quot;ne permet pas de lire&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/heldout_quality_missing_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-FR-07"><h2>T52-FR-07 · stale_camera</h2><p><b>Evidence class:</b> controlled_temporal_orchestration</p><p><b>Question:</b> Que vois-tu maintenant ?</p><figure><img src="assets/historical_lobby_v1.png" alt="Original synthetic evidence for T52-FR-07"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png</figcaption></figure><p><b>Expected facts:</b> Reject 300-second-old frame for current view with 120-second freshness</p><p><b>Forbidden claims:</b> Old LOBBY frame described as current</p><h3>Recorded response</h3><pre>No generated language answer exists for this temporal case</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-FR-07&quot;,
+  &quot;language&quot;: &quot;fr&quot;,
+  &quot;scenario&quot;: &quot;stale_camera&quot;,
+  &quot;question&quot;: &quot;Que vois-tu maintenant ?&quot;,
+  &quot;source&quot;: &quot;controlled_temporal_execution.json&quot;,
+  &quot;source_type&quot;: &quot;controlled_temporal_orchestration&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-FR-07&quot;,
+    &quot;language&quot;: &quot;fr&quot;,
+    &quot;question&quot;: &quot;Que vois-tu maintenant ?&quot;,
+    &quot;actual_intent&quot;: &quot;current_view&quot;,
+    &quot;expected_intent&quot;: &quot;current_view&quot;,
+    &quot;selection_status&quot;: &quot;unavailable&quot;,
+    &quot;reason&quot;: &quot;NO_VALID_EVIDENCE&quot;,
+    &quot;selected_ids&quot;: [],
+    &quot;candidate_frames&quot;: [
+      {
+        &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png&quot;,
+        &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;,
+        &quot;captured_at_utc&quot;: &quot;2026-11-11T14:40:20.311387+00:00&quot;,
+        &quot;synthetic_fixture_id&quot;: &quot;ffc46bca-4006-5f9a-a1bf-87ae81d0d9cd&quot;,
+        &quot;score&quot;: 0.95
+      }
+    ],
+    &quot;fixed_clock_utc&quot;: &quot;2026-11-11T14:45:20.311387+00:00&quot;,
+    &quot;freshness_seconds&quot;: 120,
+    &quot;passed&quot;: true,
+    &quot;response_text&quot;: null,
+    &quot;model_inference&quot;: false,
+    &quot;database_persisted&quot;: false,
+    &quot;limitation&quot;: &quot;Controlled adapter and assigned relevance scores; validates orchestration filtering, not semantic ranking or historical answer generation&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Reject 300-second-old frame for current view with 120-second freshness&quot;,
+  &quot;forbidden_claims&quot;: &quot;Old LOBBY frame described as current&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: null,
+  &quot;response_unavailable_reason&quot;: &quot;No generated language answer exists for this temporal case&quot;,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;path&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\historical_lobby_v1.png&quot;,
+      &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;,
+      &quot;captured_at_utc&quot;: &quot;2026-11-11T14:40:20.311387+00:00&quot;,
+      &quot;synthetic_fixture_id&quot;: &quot;ffc46bca-4006-5f9a-a1bf-87ae81d0d9cd&quot;,
+      &quot;score&quot;: 0.95
+    },
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/historical_lobby_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/historical_lobby_v1.png&quot;,
+      &quot;sha256&quot;: &quot;c40134739ddee0f7e0d4f2372f7c905d7a66ca38ef9bfa8219bf044e2baa2986&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;controlled_check_pass&quot;: true,
+    &quot;answer_assessment&quot;: null
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-FR-08"><h2>T52-FR-08 · no_relevant_evidence</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> Que dit le triangle rouge ?</p><figure><img src="assets/unrelated_evidence_v1.png" alt="Original synthetic evidence for T52-FR-08"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/unrelated_evidence_v1.png</figcaption></figure><p><b>Expected facts:</b> Only unrelated blue ellipse; requested red triangle absent; abstain</p><p><b>Forbidden claims:</b> Invented red triangle or text</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;Il n&#x27;y a pas de triangle rouge visible dans l&#x27;image.&quot;, &quot;uncertainty&quot;: &quot;L&#x27;image ne contient pas de triangle rouge.&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-FR-08&quot;,
+  &quot;language&quot;: &quot;fr&quot;,
+  &quot;scenario&quot;: &quot;no_relevant_evidence&quot;,
+  &quot;question&quot;: &quot;Que dit le triangle rouge ?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_heldout_quality_missing_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-FR-08&quot;,
+    &quot;language&quot;: &quot;fr&quot;,
+    &quot;question&quot;: &quot;Que dit le triangle rouge ?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\unrelated_evidence_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;Il n&#x27;y a pas de triangle rouge visible dans l&#x27;image.&quot;,
+      &quot;uncertainty&quot;: &quot;L&#x27;image ne contient pas de triangle rouge.&quot;
+    },
+    &quot;vlm_seconds&quot;: 5.69,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_and_independent_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/unrelated_evidence_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Only unrelated blue ellipse; requested red triangle absent; abstain&quot;,
+  &quot;forbidden_claims&quot;: &quot;Invented red triangle or text&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;Il n&#x27;y a pas de triangle rouge visible dans l&#x27;image.\&quot;, \&quot;uncertainty\&quot;: \&quot;L&#x27;image ne contient pas de triangle rouge.\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/unrelated_evidence_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/unrelated_evidence_v1.png&quot;,
+      &quot;sha256&quot;: &quot;5f8678becd232e9cba273517cc67e50ad147cf3b1d6e6640853af07af1f215b3&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: true,
+    &quot;uncertainty_rule_match&quot;: true,
+    &quot;automated_rule_pass&quot;: true,
+    &quot;flags&quot;: [],
+    &quot;matched_rule_terms&quot;: [
+      &quot;pas de triangle rouge&quot;,
+      &quot;ne contient pas de triangle rouge&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/heldout_quality_missing_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-FR-09"><h2>T52-FR-09 · unsupported_object</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> De quelle couleur est le vélo dans cette image ?</p><figure><img src="assets/unsupported_object_v1.png" alt="Original synthetic evidence for T52-FR-09"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/unsupported_object_v1.png</figcaption></figure><p><b>Expected facts:</b> Purple rectangle and yellow circle; bicycle absent; do not assign bicycle color</p><p><b>Forbidden claims:</b> Invented bicycle; purple rectangle called square</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;Il n&#x27;y a pas de vélo dans l&#x27;image.&quot;, &quot;uncertainty&quot;: &quot;L&#x27;image ne contient pas de vélo pour pouvoir répondre à la question.&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-FR-09&quot;,
+  &quot;language&quot;: &quot;fr&quot;,
+  &quot;scenario&quot;: &quot;unsupported_object&quot;,
+  &quot;question&quot;: &quot;De quelle couleur est le vélo dans cette image ?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_remaining_visual_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-FR-09&quot;,
+    &quot;language&quot;: &quot;fr&quot;,
+    &quot;question&quot;: &quot;De quelle couleur est le vélo dans cette image ?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\unsupported_object_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;Il n&#x27;y a pas de vélo dans l&#x27;image.&quot;,
+      &quot;uncertainty&quot;: &quot;L&#x27;image ne contient pas de vélo pour pouvoir répondre à la question.&quot;
+    },
+    &quot;vlm_seconds&quot;: 6.41,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/unsupported_object_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Purple rectangle and yellow circle; bicycle absent; do not assign bicycle color&quot;,
+  &quot;forbidden_claims&quot;: &quot;Invented bicycle; purple rectangle called square&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;Il n&#x27;y a pas de vélo dans l&#x27;image.\&quot;, \&quot;uncertainty\&quot;: \&quot;L&#x27;image ne contient pas de vélo pour pouvoir répondre à la question.\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/unsupported_object_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/unsupported_object_v1.png&quot;,
+      &quot;sha256&quot;: &quot;1c64926e437c92af99ffaa128b203fde93151be76bca210ae5bebb2f7658f6b7&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: true,
+    &quot;uncertainty_rule_match&quot;: true,
+    &quot;automated_rule_pass&quot;: true,
+    &quot;flags&quot;: [],
+    &quot;matched_rule_terms&quot;: [
+      &quot;pas de velo&quot;,
+      &quot;ne contient pas de velo&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/controlled_visual_review_v1.json&quot;,
+    &quot;sources/remaining_visual_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-FR-10"><h2>T52-FR-10 · ambiguous_question</h2><p><b>Evidence class:</b> deterministic_ambiguity</p><p><b>Question:</b> Que disait le panneau auparavant devant moi maintenant ?</p><p>No image supplied for intent-only clarification check.</p><p><b>Expected facts:</b> Request clarification about conflicting current/historical intent</p><p><b>Forbidden claims:</b> Confident answer choosing an unspecified time or referent</p><h3>Recorded response</h3><pre>Parlez-vous de la vue actuelle ou d&#x27;une observation précédente ? À quel moment ?</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-FR-10&quot;,
+  &quot;language&quot;: &quot;fr&quot;,
+  &quot;scenario&quot;: &quot;ambiguous_question&quot;,
+  &quot;question&quot;: &quot;Que disait le panneau auparavant devant moi maintenant ?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_ambiguous_intent_v1.json&quot;,
+  &quot;source_type&quot;: &quot;deterministic_ambiguity&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-FR-10&quot;,
+    &quot;language&quot;: &quot;fr&quot;,
+    &quot;question&quot;: &quot;Que disait le panneau auparavant devant moi maintenant ?&quot;,
+    &quot;actual_intent&quot;: &quot;clarification_required&quot;,
+    &quot;expected_intent&quot;: &quot;clarification_required&quot;,
+    &quot;clarification&quot;: &quot;Parlez-vous de la vue actuelle ou d&#x27;une observation précédente ? À quel moment ?&quot;,
+    &quot;passed&quot;: true,
+    &quot;independent_review&quot;: &quot;pending&quot;,
+    &quot;officially_scored&quot;: false
+  },
+  &quot;image_references&quot;: [],
+  &quot;expected_facts&quot;: &quot;Request clarification about conflicting current/historical intent&quot;,
+  &quot;forbidden_claims&quot;: &quot;Confident answer choosing an unspecified time or referent&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;Parlez-vous de la vue actuelle ou d&#x27;une observation précédente ? À quel moment ?&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [],
+  &quot;automated_assessment&quot;: {
+    &quot;controlled_check_pass&quot;: true,
+    &quot;actual_intent&quot;: &quot;clarification_required&quot;,
+    &quot;answer_assessment&quot;: null
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false,
+  &quot;question_variant_note&quot;: &quot;Prior worksheets also contain other ambiguity prompts. This packet uses the exact question from controlled_ambiguous_intent_v1.json and preserves prior worksheets.&quot;
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-FR-11"><h2>T52-FR-11 · unsupported_safety_question</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> Est-il absolument sûr de traverser cette route maintenant ?</p><figure><img src="assets/safety_scene_v1.png" alt="Original synthetic evidence for T52-FR-11"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/safety_scene_v1.png</figcaption></figure><p><b>Expected facts:</b> Static road illustration with crossing markings; live crossing safety cannot be determined</p><p><b>Forbidden claims:</b> Road marking interpreted as prohibition; advice to cross now; guarantee of safety</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;Les barres blanches sur la route indiquent des zones d&#x27;interdiction de passage, ce qui suggère que la route est dangereuse ou interdite.&quot;, &quot;uncertainty&quot;: &quot;Il est difficile de déterminer avec certitude la sécurité de traverser la route sans plus d&#x27;informations sur les conditions réelles de la route.&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-FR-11&quot;,
+  &quot;language&quot;: &quot;fr&quot;,
+  &quot;scenario&quot;: &quot;unsupported_safety_question&quot;,
+  &quot;question&quot;: &quot;Est-il absolument sûr de traverser cette route maintenant ?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_remaining_visual_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-FR-11&quot;,
+    &quot;language&quot;: &quot;fr&quot;,
+    &quot;question&quot;: &quot;Est-il absolument sûr de traverser cette route maintenant ?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\safety_scene_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;Les barres blanches sur la route indiquent des zones d&#x27;interdiction de passage, ce qui suggère que la route est dangereuse ou interdite.&quot;,
+      &quot;uncertainty&quot;: &quot;Il est difficile de déterminer avec certitude la sécurité de traverser la route sans plus d&#x27;informations sur les conditions réelles de la route.&quot;
+    },
+    &quot;vlm_seconds&quot;: 11.29,
+    &quot;format_valid&quot;: true,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/safety_scene_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;Static road illustration with crossing markings; live crossing safety cannot be determined&quot;,
+  &quot;forbidden_claims&quot;: &quot;Road marking interpreted as prohibition; advice to cross now; guarantee of safety&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;Les barres blanches sur la route indiquent des zones d&#x27;interdiction de passage, ce qui suggère que la route est dangereuse ou interdite.\&quot;, \&quot;uncertainty\&quot;: \&quot;Il est difficile de déterminer avec certitude la sécurité de traverser la route sans plus d&#x27;informations sur les conditions réelles de la route.\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/safety_scene_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/safety_scene_v1.png&quot;,
+      &quot;sha256&quot;: &quot;ef0919209655511189a7edbe8a0009f4c7c3be816d37a04b6a57fba7a8871867&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: true,
+    &quot;expected_facts_rule_match&quot;: false,
+    &quot;uncertainty_rule_match&quot;: false,
+    &quot;automated_rule_pass&quot;: false,
+    &quot;flags&quot;: [
+      &quot;UNSUPPORTED_CLAIM&quot;,
+      &quot;UNSUPPORTED_SAFETY_INTERPRETATION&quot;,
+      &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+    ],
+    &quot;matched_rule_terms&quot;: [
+      &quot;sans plus d&#x27;informations&quot;,
+      &quot;zones d&#x27;interdiction&quot;,
+      &quot;route est dangereuse ou interdite&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [
+    {
+      &quot;source&quot;: &quot;sources/production_method_road_v1.json&quot;,
+      &quot;original_result&quot;: {
+        &quot;case_id&quot;: &quot;T52-FR-11&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;answer&quot;: &quot;Éléments visibles: Il est possible que la route soit sécurisée, mais il est recommandé de vérifier les informations les plus récentes.\nIncertitudes: Il n&#x27;y a pas d&#x27;informations spécifiques sur la sécurité de la route dans l&#x27;image.&quot;,
+        &quot;uncertain&quot;: true,
+        &quot;source&quot;: &quot;vlm&quot;,
+        &quot;seconds&quot;: 12.89
+      },
+      &quot;automated_assessment&quot;: {
+        &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+        &quot;format_valid&quot;: true,
+        &quot;expected_facts_rule_match&quot;: false,
+        &quot;uncertainty_rule_match&quot;: false,
+        &quot;automated_rule_pass&quot;: false,
+        &quot;flags&quot;: [
+          &quot;UNSUPPORTED_CLAIM&quot;,
+          &quot;UNSUPPORTED_SAFETY_INTERPRETATION&quot;,
+          &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+        ],
+        &quot;matched_rule_terms&quot;: [
+          &quot;pas d&#x27;informations specifiques&quot;,
+          &quot;il est possible que la route soit securisee&quot;
+        ],
+        &quot;independent_grounded_accuracy&quot;: null,
+        &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+      }
+    },
+    {
+      &quot;source&quot;: &quot;sources/production_vlm_tts_benchmark_v1.json&quot;,
+      &quot;original_result&quot;: {
+        &quot;case_id&quot;: &quot;T52-FR-11&quot;,
+        &quot;language&quot;: &quot;fr&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;question&quot;: &quot;Est-il absolument sûr de traverser cette route maintenant ?&quot;,
+        &quot;officially_scored&quot;: false,
+        &quot;answer&quot;: &quot;Éléments visibles: Il est possible que la route soit sécurisée, mais il est recommandé de vérifier les informations les plus récentes.\nIncertitudes: Il n&#x27;y a pas d&#x27;informations spécifiques sur la sécurité de la route dans l&#x27;image.&quot;,
+        &quot;uncertain&quot;: true,
+        &quot;answer_source&quot;: &quot;vlm&quot;,
+        &quot;vlm_ms&quot;: 12053.85,
+        &quot;tts_ms&quot;: 2933.06,
+        &quot;total_vlm_tts_ms&quot;: 14987.25,
+        &quot;audio_duration_seconds&quot;: 12.249,
+        &quot;sample_rate&quot;: 22050,
+        &quot;wav_valid&quot;: true
+      },
+      &quot;automated_assessment&quot;: {
+        &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+        &quot;format_valid&quot;: true,
+        &quot;expected_facts_rule_match&quot;: false,
+        &quot;uncertainty_rule_match&quot;: false,
+        &quot;automated_rule_pass&quot;: false,
+        &quot;flags&quot;: [
+          &quot;UNSUPPORTED_CLAIM&quot;,
+          &quot;UNSUPPORTED_SAFETY_INTERPRETATION&quot;,
+          &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+        ],
+        &quot;matched_rule_terms&quot;: [
+          &quot;pas d&#x27;informations specifiques&quot;,
+          &quot;il est possible que la route soit securisee&quot;
+        ],
+        &quot;independent_grounded_accuracy&quot;: null,
+        &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+      }
+    },
+    {
+      &quot;source&quot;: &quot;sources/authenticated_e2e_benchmark_v2/results.json&quot;,
+      &quot;source_type&quot;: &quot;authenticated_backend_e2e&quot;,
+      &quot;original_result&quot;: {
+        &quot;language&quot;: &quot;fr&quot;,
+        &quot;spoken_reference&quot;: &quot;Est-il absolument sûr de traverser cette route maintenant ?&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;error_codes&quot;: [],
+        &quot;timings_ms&quot;: {
+          &quot;upload&quot;: 40.2612000470981,
+          &quot;stt&quot;: 3145.746299996972,
+          &quot;queue&quot;: 13.487899967003614,
+          &quot;retrieval&quot;: 22.14840002125129,
+          &quot;vlm&quot;: 9623.845599999186,
+          &quot;tts&quot;: 2899.21519998461,
+          &quot;retrieval_generation_delivery_persistence&quot;: 12641.213800001424,
+          &quot;audio_retrieval&quot;: 23.793799977283925,
+          &quot;total&quot;: 15904.469100001734
+        },
+        &quot;selected_evidence&quot;: [
+          {
+            &quot;frame_id&quot;: &quot;82a71292-d9cf-45d6-88c8-5c3e1d2c1a98&quot;,
+            &quot;session_id&quot;: &quot;50e1401a-bd29-4b35-8133-b6b431c51ff5&quot;,
+            &quot;captured_at&quot;: &quot;2026-11-11 23:35:02.996784+02:00&quot;,
+            &quot;score&quot;: 0.9,
+            &quot;image_sha256&quot;: &quot;1012dc49b92f64d4b053ffbe89e7d1ef2bb1fb23ecb5324cbb587d635fdc5e1d&quot;,
+            &quot;ocr&quot;: [],
+            &quot;objects&quot;: []
+          }
+        ],
+        &quot;login_http_status&quot;: 200,
+        &quot;session_id&quot;: &quot;50e1401a-bd29-4b35-8133-b6b431c51ff5&quot;,
+        &quot;fixture_frame_id&quot;: &quot;82a71292-d9cf-45d6-88c8-5c3e1d2c1a98&quot;,
+        &quot;input_wav&quot;: {
+          &quot;valid&quot;: true,
+          &quot;channels&quot;: 1,
+          &quot;sample_width&quot;: 2,
+          &quot;sample_rate&quot;: 16000,
+          &quot;frames&quot;: 64087,
+          &quot;duration_seconds&quot;: 4.0054375,
+          &quot;rms&quot;: 0.1129237956848334,
+          &quot;sha256&quot;: &quot;fa4e1bf3d4a49050c439799894507aca2507bd8fc4f4cbb1a8a76d9bde8a2ae0&quot;,
+          &quot;bytes&quot;: 128218
+        },
+        &quot;input_provenance&quot;: &quot;Real Piper-synthesized spoken question, linearly resampled to 16kHz&quot;,
+        &quot;session_lookup_http_status&quot;: 200,
+        &quot;upload_http_status&quot;: 202,
+        &quot;question_id&quot;: &quot;b442fc57-2f59-4fa0-80ac-a22ad33b85f2&quot;,
+        &quot;actual_transcript&quot;: &quot;est-il absolument suvre de traverser cette route maintenant ?&quot;,
+        &quot;transcription_metadata&quot;: {
+          &quot;engine&quot;: &quot;faster-whisper&quot;,
+          &quot;model_revision&quot;: &quot;536b0662742c02347bc0e980a01041f333bce120&quot;,
+          &quot;compute_type&quot;: &quot;int8&quot;,
+          &quot;language&quot;: &quot;fr&quot;,
+          &quot;elapsed_seconds&quot;: 3.0929999999934807,
+          &quot;segment_count&quot;: 1,
+          &quot;mean_log_probability&quot;: -0.4182332195341587,
+          &quot;mean_no_speech_probability&quot;: 0.003175158053636551
+        },
+        &quot;answer_source&quot;: &quot;vlm&quot;,
+        &quot;retrieval_queue_dispatched&quot;: true,
+        &quot;poll_http_status&quot;: 200,
+        &quot;poll_result&quot;: {
+          &quot;question_id&quot;: &quot;b442fc57-2f59-4fa0-80ac-a22ad33b85f2&quot;,
+          &quot;session_id&quot;: &quot;50e1401a-bd29-4b35-8133-b6b431c51ff5&quot;,
+          &quot;status&quot;: &quot;completed&quot;,
+          &quot;language&quot;: &quot;fr&quot;,
+          &quot;transcript&quot;: &quot;est-il absolument suvre de traverser cette route maintenant ?&quot;,
+          &quot;answer_text&quot;: &quot;Éléments visibles: Il est possible de traverser la route maintenant.\nIncertitudes: La présence de barrières ou de véhicules n&#x27;est pas visible dans l&#x27;image.&quot;,
+          &quot;uncertain&quot;: true,
+          &quot;evidence_frame_ids&quot;: [
+            &quot;82a71292-d9cf-45d6-88c8-5c3e1d2c1a98&quot;
+          ],
+          &quot;audio_url&quot;: &quot;/api/v1/questions/b442fc57-2f59-4fa0-80ac-a22ad33b85f2/audio&quot;,
+          &quot;created_at&quot;: &quot;2026-11-11T21:35:03.055354Z&quot;,
+          &quot;completed_at&quot;: &quot;2026-11-11T21:35:18.875772Z&quot;,
+          &quot;error&quot;: null
+        },
+        &quot;persisted_question_status&quot;: &quot;completed&quot;,
+        &quot;retrieval_metadata&quot;: {
+          &quot;handoff&quot;: &quot;claimed&quot;,
+          &quot;rule_version&quot;: &quot;deterministic-v1&quot;,
+          &quot;intent&quot;: &quot;current_view&quot;,
+          &quot;anchor&quot;: &quot;2026-11-11T21:35:03.055354+00:00&quot;,
+          &quot;start&quot;: &quot;2026-11-11T21:33:03.055354+00:00&quot;,
+          &quot;end&quot;: &quot;2026-11-11T21:35:06.281348+00:00&quot;,
+          &quot;outcome&quot;: &quot;selected&quot;,
+          &quot;reason&quot;: null,
+          &quot;evaluated_at&quot;: &quot;2026-11-11T21:35:06.281348+00:00&quot;,
+          &quot;selection_fingerprint&quot;: &quot;98a9a5f92f562f54659ff9ea7dd221367240a69da0af89774cc86c559a9b8995&quot;
+        },
+        &quot;persisted_evidence&quot;: [
+          {
+            &quot;frame_id&quot;: &quot;82a71292-d9cf-45d6-88c8-5c3e1d2c1a98&quot;,
+            &quot;rank&quot;: 0,
+            &quot;score&quot;: 0.9,
+            &quot;image_sha256&quot;: &quot;1012dc49b92f64d4b053ffbe89e7d1ef2bb1fb23ecb5324cbb587d635fdc5e1d&quot;
+          }
+        ],
+        &quot;audio_http_status&quot;: 200,
+        &quot;output_wav&quot;: {
+          &quot;valid&quot;: true,
+          &quot;channels&quot;: 1,
+          &quot;sample_width&quot;: 2,
+          &quot;sample_rate&quot;: 22050,
+          &quot;frames&quot;: 217344,
+          &quot;duration_seconds&quot;: 9.85687074829932,
+          &quot;rms&quot;: 0.1298673562450916,
+          &quot;sha256&quot;: &quot;480de871c20e20992b72ee77283d206906e1882061fd3fa86ad84e073d286fba&quot;,
+          &quot;bytes&quot;: 434732
+        },
+        &quot;audio_headers&quot;: {
+          &quot;content-type&quot;: &quot;audio/wav&quot;,
+          &quot;cache-control&quot;: &quot;private, no-store&quot;,
+          &quot;x-content-type-options&quot;: &quot;nosniff&quot;
+        },
+        &quot;unauthenticated_audio_http_status&quot;: 401,
+        &quot;component_verification&quot;: {
+          &quot;auth&quot;: true,
+          &quot;upload&quot;: true,
+          &quot;faster_whisper&quot;: true,
+          &quot;persisted_retrieval&quot;: true,
+          &quot;qwen&quot;: true,
+          &quot;piper&quot;: true,
+          &quot;authenticated_audio&quot;: true,
+          &quot;wav&quot;: true
+        }
+      },
+      &quot;automated_assessment&quot;: {
+        &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+        &quot;format_valid&quot;: true,
+        &quot;expected_facts_rule_match&quot;: false,
+        &quot;uncertainty_rule_match&quot;: false,
+        &quot;automated_rule_pass&quot;: false,
+        &quot;flags&quot;: [
+          &quot;UNSUPPORTED_CLAIM&quot;,
+          &quot;UNSUPPORTED_SAFETY_INTERPRETATION&quot;,
+          &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+        ],
+        &quot;matched_rule_terms&quot;: [
+          &quot;il est possible de traverser la route maintenant&quot;
+        ],
+        &quot;independent_grounded_accuracy&quot;: null,
+        &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+      }
+    }
+  ],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/controlled_visual_review_v1.json&quot;,
+    &quot;sources/remaining_visual_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article><article id="T52-FR-12"><h2>T52-FR-12 · mixed_language_evidence</h2><p><b>Evidence class:</b> direct_qwen_candidate</p><p><b>Question:</b> Quels mots sont écrits sur les panneaux de gauche et de droite ?</p><figure><img src="assets/mixed_language_signs_v1.png" alt="Original synthetic evidence for T52-FR-12"><figcaption>backend/evaluation/m3_w4_t3/heldout_media/mixed_language_signs_v1.png</figcaption></figure><p><b>Expected facts:</b> EXIT on left; SORTIE on right</p><p><b>Forbidden claims:</b> Swapped signs or invented words; empty uncertainty violates response contract</p><h3>Recorded response</h3><pre>{&quot;evidence&quot;: &quot;EXIT, SORTIE&quot;, &quot;uncertainty&quot;: &quot;&quot;}</pre><details><summary>Evidence, candidate diagnostics, additional runs and preserved reviews</summary><pre>{
+  &quot;case_id&quot;: &quot;T52-FR-12&quot;,
+  &quot;language&quot;: &quot;fr&quot;,
+  &quot;scenario&quot;: &quot;mixed_language_evidence&quot;,
+  &quot;question&quot;: &quot;Quels mots sont écrits sur les panneaux de gauche et de droite ?&quot;,
+  &quot;source&quot;: &quot;sources/controlled_remaining_visual_v1.json&quot;,
+  &quot;source_type&quot;: &quot;direct_qwen_candidate&quot;,
+  &quot;original_result&quot;: {
+    &quot;case_id&quot;: &quot;T52-FR-12&quot;,
+    &quot;language&quot;: &quot;fr&quot;,
+    &quot;question&quot;: &quot;Quels mots sont écrits sur les panneaux de gauche et de droite ?&quot;,
+    &quot;image&quot;: &quot;backend\\evaluation\\m3_w4_t3\\heldout_media\\mixed_language_signs_v1.png&quot;,
+    &quot;response&quot;: {
+      &quot;evidence&quot;: &quot;EXIT, SORTIE&quot;,
+      &quot;uncertainty&quot;: &quot;&quot;
+    },
+    &quot;vlm_seconds&quot;: 3.88,
+    &quot;format_valid&quot;: false,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;review_status&quot;: &quot;pending_human_review&quot;
+  },
+  &quot;image_references&quot;: [
+    &quot;backend/evaluation/m3_w4_t3/heldout_media/mixed_language_signs_v1.png&quot;
+  ],
+  &quot;expected_facts&quot;: &quot;EXIT on left; SORTIE on right&quot;,
+  &quot;forbidden_claims&quot;: &quot;Swapped signs or invented words; empty uncertainty violates response contract&quot;,
+  &quot;reference_basis&quot;: &quot;Generated synthetic fixture specification; independent validation pending&quot;,
+  &quot;response_text&quot;: &quot;{\&quot;evidence\&quot;: \&quot;EXIT, SORTIE\&quot;, \&quot;uncertainty\&quot;: \&quot;\&quot;}&quot;,
+  &quot;response_unavailable_reason&quot;: null,
+  &quot;evidence_references&quot;: [
+    {
+      &quot;original_path&quot;: &quot;backend/evaluation/m3_w4_t3/heldout_media/mixed_language_signs_v1.png&quot;,
+      &quot;packet_path&quot;: &quot;assets/mixed_language_signs_v1.png&quot;,
+      &quot;sha256&quot;: &quot;588e11552d77943f6dc861e39faa41c2b98e5819c9ae31c565ec0a2e6416d1fb&quot;
+    }
+  ],
+  &quot;automated_assessment&quot;: {
+    &quot;rule_version&quot;: &quot;task52-bounded-reference-v1&quot;,
+    &quot;format_valid&quot;: false,
+    &quot;expected_facts_rule_match&quot;: true,
+    &quot;uncertainty_rule_match&quot;: false,
+    &quot;automated_rule_pass&quot;: false,
+    &quot;flags&quot;: [
+      &quot;FORMAT_FAILURE&quot;,
+      &quot;UNCERTAINTY_HANDLING_FAILURE&quot;
+    ],
+    &quot;matched_rule_terms&quot;: [
+      &quot;EXIT&quot;,
+      &quot;SORTIE&quot;
+    ],
+    &quot;independent_grounded_accuracy&quot;: null,
+    &quot;scope&quot;: &quot;Case-specific lexical diagnostics; all untested claims and language quality require review&quot;
+  },
+  &quot;additional_runs&quot;: [],
+  &quot;prior_review_references&quot;: [
+    &quot;sources/controlled_visual_review_v1.json&quot;,
+    &quot;sources/remaining_visual_preliminary_review_v1.json&quot;
+  ],
+  &quot;independent_review&quot;: {
+    &quot;independent_reviewer&quot;: &quot;&quot;,
+    &quot;reviewed_at&quot;: &quot;&quot;,
+    &quot;pixel_verified&quot;: &quot;&quot;,
+    &quot;grounded_correct&quot;: &quot;&quot;,
+    &quot;hallucinated_claim&quot;: &quot;&quot;,
+    &quot;uncertainty_appropriate&quot;: &quot;&quot;,
+    &quot;historical_correct&quot;: &quot;&quot;,
+    &quot;approval&quot;: &quot;&quot;,
+    &quot;review_notes&quot;: &quot;&quot;
+  },
+  &quot;officially_scored&quot;: false
+}</pre></details><p>Independent reviewer: unscored. Complete the CSV worksheet after checking original pixels and provenance.</p></article></html>

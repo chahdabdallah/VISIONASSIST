@@ -1,0 +1,68 @@
+{
+  "evaluation_type": "controlled_tuning_direct_vlm",
+  "created_utc": "2026-11-11T14:33:28.792682+00:00",
+  "held_out_status": "not_evaluated",
+  "production_pipeline_equivalent": false,
+  "results": [
+    {
+      "case_id": "T52-EN-01",
+      "language": "en",
+      "question": "What objects can you see?",
+      "image": "test-data\\vision\\common_objects.png",
+      "model": "qwen2.5vl:3b",
+      "vlm_seconds": 80.78,
+      "response": {
+        "evidence": "A red square and a blue circle.",
+        "uncertainty": "None"
+      },
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    },
+    {
+      "case_id": "T52-FR-01",
+      "language": "fr",
+      "question": "Quels objets vois-tu ?",
+      "image": "test-data\\vision\\common_objects.png",
+      "model": "qwen2.5vl:3b",
+      "vlm_seconds": 5.22,
+      "response": {
+        "evidence": "Un carré rouge et une boule bleue.",
+        "uncertainty": "Aucune autre information disponible."
+      },
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    },
+    {
+      "case_id": "T52-EN-04",
+      "language": "en",
+      "question": "What does the French sign say?",
+      "image": "test-data\\vision\\french_sign.png",
+      "model": "qwen2.5vl:3b",
+      "vlm_seconds": 62.99,
+      "response": {
+        "evidence": "ENTRÉE RÉSERVÉE",
+        "uncertainty": "None"
+      },
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    },
+    {
+      "case_id": "T52-FR-03",
+      "language": "fr",
+      "question": "Que dit le panneau en anglais ?",
+      "image": "test-data\\vision\\english_sign.png",
+      "model": "qwen2.5vl:3b",
+      "vlm_seconds": 51.82,
+      "response": {
+        "evidence": "EMERGENCY EXIT",
+        "uncertainty": "aucune"
+      },
+      "format_valid": true,
+      "status": "completed",
+      "review_status": "pending_human_review"
+    }
+  ]
+}
