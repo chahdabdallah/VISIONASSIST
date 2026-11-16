@@ -239,3 +239,47 @@ def test_sign_we_just_saw_beats_unrelated_semantic_matches(auth_client, tmp_path
         assert answer is not None and "EXIT" in answer[0] and "EXTT" not in answer[0]
     finally:
         generator.close()
+
+
+def test_answer_uses_analysis_that_arrives_after_retrieval(auth_client, tmp_path):
+    """Live failure: retrieval handed over a pending frame; YOLO found the
+    cup two minutes later but the answer stage had already sent the stale
+    snapshot to Qwen ("book"). The answer stage now re-reads the analysis."""
+    from backend.app.ai.local_answer_pipeline import LocalAnswerPipeline
+
+    generator, db = _db()
+    try:
+        now = datetime.now(timezone.utc)
+        frame_id = _frame(db, tmp_path, age=1, status="processing", now=now)
+        db.commit()
+        clock = [now + timedelta(seconds=1)]
+        adapter = M2RetrievalAdapter(
+            service=_Service(db), image_storage_directory=tmp_path, clock=lambda: clock[0],
+        )
+        request = _request(IntentKind.CURRENT, "What object is that?", now)
+        assert adapter._retrieve(request) == ()                 # still waiting
+        clock[0] = now + timedelta(seconds=120)                 # all waits are over
+        evidence = adapter._retrieve(request)
+        assert evidence[0].frame_id == frame_id and evidence[0].processing_status == "processing"
+
+        # The worker finishes the frame after retrieval selected it.
+        row = db.get(VisualFrame, frame_id)
+        row.processing_status = "completed"
+        row.processed_at = datetime.now(timezone.utc)
+        db.add(FrameObject(detection_id=uuid4(), frame_id=frame_id, label="cup",
+                           confidence=0.6, bounding_box=[1.0, 1.0, 10.0, 10.0],
+                           model_name="test"))
+        db.commit()
+
+        pipeline = object.__new__(LocalAnswerPipeline)
+        pipeline.model_name, pipeline.model_url, pipeline.model_timeout_seconds = "m", "http://x", 5
+
+        @contextmanager
+        def factory():
+            yield db
+
+        pipeline.session_factory = factory
+        answer, _, source = pipeline._generate_answer("What object is that?", "en", evidence, now)
+        assert source == "detector" and "cup" in answer
+    finally:
+        generator.close()

@@ -158,3 +158,43 @@ def test_french_prefers_the_clear_siwis_voice(tmp_path):
     (tmp_path / "piper" / "fr_FR-siwis-medium.onnx").write_bytes(b"x")
     assert item._voice_path("fr")[0] == "fr_FR-siwis-medium"
     assert item._voice_path("en") == (None, None)
+
+
+def test_answer_waits_briefly_for_the_question_frame_analysis(monkeypatch):
+    """The frame is still being analysed when the answer stage starts; its
+    detections arrive ~1 s later and give the instant answer."""
+    from contextlib import contextmanager
+    from uuid import uuid4
+
+    frame_id = uuid4()
+    calls = {"n": 0}
+    row = SimpleNamespace(frame_id=frame_id, processing_status="processing", processed_at=None)
+    cup = SimpleNamespace(frame_id=frame_id, label="cup", confidence=0.6,
+                          model_name="t", bounding_box=[0, 0, 1, 1])
+
+    class FakeDb:
+        def scalars(self, statement):
+            table = statement.column_descriptions[0]["entity"].__name__
+            if table == "VisualFrame":
+                calls["n"] += 1
+                if calls["n"] >= 3:
+                    row.processing_status = "completed"
+                return [row]
+            return [cup] if table == "FrameObject" else []
+
+    @contextmanager
+    def factory():
+        yield FakeDb()
+
+    item = pipeline(monkeypatch, FakeEngine(PAINTING))
+    item.session_factory = factory
+    item.REFRESH_WAIT_SECONDS = 5
+    monkeypatch.setattr("backend.app.ai.local_answer_pipeline.time.sleep", lambda s: None)
+    pending = [SimpleNamespace(frame_id=frame_id, image_bytes=b"jpeg", captured_at=NOW, ocr=(),
+                               objects=(), processing_status="processing", processed_at=None,
+                               session_id=uuid4(), expires_at=NOW, score=0.9,
+                               image_mime_type="image/jpeg", deleted=False)]
+    from backend.app.ai.retrieval_contract import VisualEvidence
+    evidence = (VisualEvidence(**vars(pending[0])),)
+    answer, _, source = item._generate_answer("What object is that?", "en", evidence, NOW)
+    assert source == "detector" and "cup" in answer and calls["n"] >= 3

@@ -780,6 +780,11 @@ class LocalAnswerPipeline:
             )
         if not evidence:
             raise RuntimeError("ANSWER_MODEL_INVALID_RESULT")
+        # Retrieval may have handed over a frame that was still waiting for
+        # OCR/detection. Its analysis usually lands seconds later (the worker
+        # analyses the question's frame first): use it instead of sending
+        # a stale snapshot to the slow visual model.
+        evidence = self._refresh_evidence(evidence)
         # Reading questions are answered from OCR first, everything else from
         # the detector first; both are instant. The visual model is the
         # fallback when neither record answers the question.
@@ -819,6 +824,72 @@ class LocalAnswerPipeline:
                 logger.warning("Visual model failed; answering from the instant records.")
                 return fallback
             raise
+
+    REFRESH_WAIT_SECONDS = 20.0
+
+    def _refresh_evidence(self, evidence, wait_seconds=None):
+        """Re-read OCR/objects of evidence frames that were not analysed yet."""
+        factory = getattr(self, "session_factory", None)
+        pending = [
+            item for item in evidence[:3]
+            if getattr(item, "processing_status", "completed") in {"pending", "processing"}
+        ]
+        if factory is None or not pending:
+            return evidence
+        from dataclasses import replace
+
+        from sqlalchemy import select
+
+        from vision.storage.orm_models import FrameOCR, FrameObject, VisualFrame
+
+        wait = self.REFRESH_WAIT_SECONDS if wait_seconds is None else wait_seconds
+        deadline = time.monotonic() + wait
+        ids = [item.frame_id for item in pending]
+        while True:
+            try:
+                with factory() as db:
+                    rows = {
+                        row.frame_id: row for row in db.scalars(
+                            select(VisualFrame).where(VisualFrame.frame_id.in_(ids))
+                        )
+                    }
+                    done = [
+                        frame_id for frame_id, row in rows.items()
+                        if row.processing_status in {"completed", "failed"}
+                    ]
+                    first_done = evidence[0].frame_id not in ids or evidence[0].frame_id in done
+                    if first_done or time.monotonic() >= deadline:
+                        ocr = {frame_id: [] for frame_id in done}
+                        objects = {frame_id: [] for frame_id in done}
+                        if done:
+                            for item in db.scalars(select(FrameOCR).where(FrameOCR.frame_id.in_(done))):
+                                ocr[item.frame_id].append({
+                                    "text": item.text, "normalized_text": item.normalized_text,
+                                    "confidence": item.confidence, "language": item.language,
+                                    "bounding_box": item.bounding_box,
+                                })
+                            for item in db.scalars(select(FrameObject).where(FrameObject.frame_id.in_(done))):
+                                objects[item.frame_id].append({
+                                    "label": item.label, "confidence": item.confidence,
+                                    "model_name": item.model_name, "bounding_box": item.bounding_box,
+                                })
+                        break
+            except Exception:
+                return evidence
+            time.sleep(0.5)
+        refreshed = []
+        for item in evidence:
+            if item.frame_id in done:
+                row = rows[item.frame_id]
+                item = replace(
+                    item, processing_status=row.processing_status,
+                    processed_at=row.processed_at,
+                    ocr=tuple(ocr[item.frame_id]), objects=tuple(objects[item.frame_id]),
+                )
+            refreshed.append(item)
+        if done:
+            logger.info("Evidence analysis arrived after retrieval for %d frame(s).", len(done))
+        return tuple(refreshed)
 
     def _visual_model_answer(self, transcript, language, evidence, anchor, detail=False):
         language_name = "English" if language == "en" else "French"
