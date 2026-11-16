@@ -1,14 +1,19 @@
 ﻿import { NavLink, Outlet } from "react-router-dom"; // Import navigation links and the active page outlet.
 import "./App.css"; // Import the dashboard layout styles.
 import { useDashboardSession } from "./DashboardSessionContext";
+import { useNavigate } from "react-router-dom";
 
 export default function App() { // Define the shared dashboard layout.
-  const { sessionId } = useDashboardSession();
+  const { sessionId, clearSession } = useDashboardSession();
+  const navigate = useNavigate();
   return ( // Return the interface displayed on every page.
     <div className="dashboard"> {/* Wrap the complete application. */}
       <header className="dashboard-header"> {/* Display the application header. */}
         <a className="brand" href="/">VISIONASSIST</a> {/* Link the brand to Overview. */}
-        <span className="connection-badge">{sessionId ? `Session ${sessionId.slice(0, 8)}` : "Not connected"}</span>
+        <div className="header-session-controls">
+          <span className="connection-badge">{sessionId ? `Session ${sessionId.slice(0, 8)}` : "Not connected"}</span>
+          {sessionId && <button type="button" onClick={() => { clearSession(); navigate("/"); }} aria-label="Forget dashboard session and clear protected cached data">Forget session</button>}
+        </div>
       </header>
 
       <nav className="dashboard-nav" aria-label="Main navigation"> {/* Provide accessible navigation. */}

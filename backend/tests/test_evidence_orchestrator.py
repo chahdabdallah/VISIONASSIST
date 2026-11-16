@@ -153,7 +153,9 @@ def test_no_frames_is_missing_evidence_not_absence():
 
 
 def test_ambiguous_question_does_not_call_m2():
-    result, adapter = select([], question="What is that?")
+    # "What is that?" now means the current view; a mixed now/earlier
+    # question remains genuinely ambiguous.
+    result, adapter = select([], question="What is in front of me now compared with earlier?")
     assert result.status == "clarification_required"
     assert adapter.requests == []
 

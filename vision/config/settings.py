@@ -96,7 +96,11 @@ class VisionSettings:
     retention_hours: int
     log_level: str
     inference_device: str
-    enhancement_enabled: bool = False
+    enhancement_enabled: bool = True
+    retention_batch_size: int = 200
+    face_person_gate_enabled: bool = False
+    yolo11_checkpoint: str = ""
+    yoloe_checkpoint: str = ""
 
     @classmethod
     def from_env(cls):
@@ -128,9 +132,9 @@ class VisionSettings:
             raise ConfigurationError("Detection confidence cannot exceed 1")
 
         detection_backend = os.getenv("VISION_DETECTION_BACKEND", "yolox").strip().lower()
-        if detection_backend not in ("yolox", "open_vocabulary", "hybrid"):
+        if detection_backend not in ("yolox", "open_vocabulary", "hybrid", "accurate"):
             raise ConfigurationError(
-                "VISION_DETECTION_BACKEND must be yolox, open_vocabulary, or hybrid"
+                "VISION_DETECTION_BACKEND must be yolox, open_vocabulary, hybrid, or accurate"
             )
 
         open_vocabulary_classes = tuple(
@@ -207,6 +211,14 @@ class VisionSettings:
                 str(local_data / "yolox_nano.pth"),
             ),
             detection_backend=detection_backend,
+            yolo11_checkpoint=os.getenv(
+                "VISION_YOLO11_CHECKPOINT",
+                str(local_data / "yolo11s.pt"),
+            ),
+            yoloe_checkpoint=os.getenv(
+                "VISION_YOLOE_CHECKPOINT",
+                str(local_data / "yoloe-11s-visionassist.pt"),
+            ),
             yolo_world_checkpoint=os.getenv(
                 "VISION_YOLO_WORLD_CHECKPOINT",
                 str(local_data / "yolov8s-worldv2.pt"),
@@ -224,21 +236,21 @@ class VisionSettings:
                 os.getenv("VISION_EMBEDDING_LOCAL_FILES_ONLY", "true").lower()
                 != "false"
             ),
-            sampling_fps=get_float("VISION_SAMPLING_FPS", 1.0, 0.01),
-            max_queue_size=get_integer("VISION_MAX_QUEUE_SIZE", 30),
+            sampling_fps=get_float("VISION_SAMPLING_FPS", 6.0, 0.01),
+            max_queue_size=get_integer("VISION_MAX_QUEUE_SIZE", 60),
             selection_min_sharpness=get_float(
                 "VISION_SELECTION_MIN_SHARPNESS", 40.0
             ),
             selection_min_novelty=selection_novelty,
             selection_min_information=selection_information,
             selection_max_evaluation_fps=get_float(
-                "VISION_SELECTION_MAX_EVALUATION_FPS", 2.0, 0.01
+                "VISION_SELECTION_MAX_EVALUATION_FPS", 10.0, 0.01
             ),
             selection_max_retained_fps=get_float(
-                "VISION_SELECTION_MAX_RETAINED_FPS", 1.0, 0.01
+                "VISION_SELECTION_MAX_RETAINED_FPS", 10.0, 0.01
             ),
             selection_refresh_seconds=get_float(
-                "VISION_SELECTION_REFRESH_SECONDS", 8.0, 0.01
+                "VISION_SELECTION_REFRESH_SECONDS", 2.0, 0.01
             ),
             selection_history_size=get_integer(
                 "VISION_SELECTION_HISTORY_SIZE", 20
@@ -254,11 +266,16 @@ class VisionSettings:
                 os.getenv("VISION_DETECTION_ENABLED", "false").lower() == "true"
             ),
             detection_confidence=confidence,
-            retention_hours=get_integer("VISION_RETENTION_HOURS", 24),
+            retention_hours=get_integer("VISION_RETENTION_HOURS", 24, minimum=0),
+            retention_batch_size=get_integer("VISION_RETENTION_BATCH_SIZE", 200),
             log_level=log_level,
             inference_device=device,
             enhancement_enabled=(
-                os.getenv("VISION_IMAGE_ENHANCEMENT_ENABLED", "false").lower()
+                os.getenv("VISION_IMAGE_ENHANCEMENT_ENABLED", "true").lower()
+                == "true"
+            ),
+            face_person_gate_enabled=(
+                os.getenv("VISION_FACE_PERSON_GATE_ENABLED", "false").lower()
                 == "true"
             ),
         )

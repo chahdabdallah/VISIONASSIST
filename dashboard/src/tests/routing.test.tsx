@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import App from "../app/App";
+import { DashboardSessionProvider } from "../app/DashboardSessionContext";
 import OverviewPage from "../features/overview/OverviewPage";
 import LivePage from "../features/live/LivePage";
 import FramesPage from "../features/frames/FramesPage";
@@ -17,16 +18,18 @@ function renderDashboard() {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/"]}>
-        <Routes>
-          <Route path="/" element={<App />}>
-            <Route index element={<OverviewPage />} />
-            <Route path="live" element={<LivePage />} />
-            <Route path="frames" element={<FramesPage />} />
-            <Route path="questions" element={<QuestionsPage />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
+      <DashboardSessionProvider>
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route path="/" element={<App />}>
+              <Route index element={<OverviewPage />} />
+              <Route path="live" element={<LivePage />} />
+              <Route path="frames" element={<FramesPage />} />
+              <Route path="questions" element={<QuestionsPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </DashboardSessionProvider>
     </QueryClientProvider>
   );
 }
@@ -40,7 +43,7 @@ describe("Dashboard navigation", () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByText("No active session")
+      screen.getByRole("heading", { name: "No dashboard session selected" })
     ).toBeInTheDocument();
   });
 

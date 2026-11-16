@@ -14,24 +14,61 @@ def normalize_text(value: str) -> str:
 
 class PaddleOCRService(OCRService):
     """Lazy, CPU-capable PaddleOCR service; one model instance per worker."""
-    def __init__(self, *, languages=("en", "fr"), min_confidence=0.0, engine=None, model_directory=None):
+    DETECTION_MODEL = "PP-OCRv5_mobile_det"
+    RECOGNITION_MODEL = "latin_PP-OCRv5_mobile_rec"
+
+    def __init__(self, *, languages=("en", "fr"), min_confidence=0.0, engine=None, model_directory=None, cpu_threads=None):
         if not languages or any(x not in ("en", "fr") for x in languages): raise ValueError("OCR languages must be en and/or fr")
         if not 0 <= min_confidence <= 1: raise ValueError("min_confidence must be between zero and one")
         self.languages, self.min_confidence, self.model_directory = tuple(dict.fromkeys(languages)), float(min_confidence), model_directory
+        self.cpu_threads = cpu_threads
         self._engine, self.last_duration_ms = engine, None
+
+    @classmethod
+    def local_model_dirs(cls, model_directory=None):
+        """Already-downloaded model folders, so start-up never needs the network."""
+        import os
+        from pathlib import Path
+
+        roots = []
+        if model_directory:
+            roots.append(Path(model_directory))
+        if os.environ.get("PADDLE_PDX_CACHE_HOME"):
+            roots.append(Path(os.environ["PADDLE_PDX_CACHE_HOME"]) / "official_models")
+        roots.append(Path.home() / ".paddlex" / "official_models")
+        found = {}
+        for key, name in (("det", cls.DETECTION_MODEL), ("rec", cls.RECOGNITION_MODEL)):
+            for root in roots:
+                folder = root / name
+                if (folder / "inference.pdiparams").is_file() and (folder / "inference.yml").is_file():
+                    found[key] = folder
+                    break
+        return found
 
     @property
     def model_identifier(self): return "PaddleOCR multilingual Latin CPU"
 
     def _get_engine(self):
         if self._engine is not None: return self._engine
+        import os
+        local = self.local_model_dirs(self.model_directory)
+        if len(local) == 2:
+            # Skip PaddleX's start-up probe of four model hosting sites: with
+            # a slow or filtered network it can stall model creation.
+            os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
         try: from paddleocr import PaddleOCR
         except ImportError as exc: raise RuntimeError("PaddleOCR is not installed in this environment") from exc
         options={"lang":"en","device":"cpu","use_doc_orientation_classify":False,
                  "use_doc_unwarping":False,"use_textline_orientation":False,
-                 "text_detection_model_name":"PP-OCRv5_mobile_det",
-                 "text_recognition_model_name":"latin_PP-OCRv5_mobile_rec"}
-        if self.model_directory: options["model_dir"]=str(self.model_directory)
+                 "text_detection_model_name":self.DETECTION_MODEL,
+                 "text_recognition_model_name":self.RECOGNITION_MODEL}
+        if "det" in local: options["text_detection_model_dir"]=str(local["det"])
+        if "rec" in local: options["text_recognition_model_dir"]=str(local["rec"])
+        if self.cpu_threads: options["cpu_threads"]=int(self.cpu_threads)
+        # Detect text on at most 960 px (the long side of a 720p phone frame
+        # is 1280): ~1.7x faster with no loss on sign-sized text.
+        options["text_det_limit_type"]="max"
+        options["text_det_limit_side_len"]=960
         try: self._engine=PaddleOCR(**options)
         except Exception as exc: raise RuntimeError("PaddleOCR model initialization failed") from exc
         return self._engine

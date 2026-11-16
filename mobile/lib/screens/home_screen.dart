@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../app/app_localizations.dart';
+import '../state/session_lifecycle_controller.dart';
 import 'camera_session_screen.dart';
 import 'voice_question_screen.dart';
 import 'settings_screen.dart';
@@ -7,17 +10,27 @@ import 'settings_screen.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/connection_indicator.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = AppLocalizations.of(context);
+    final session = ref.watch(sessionLifecycleControllerProvider);
+    final isConnected = session.status == SessionLifecycleStatus.streaming;
+    final connectionLabel = switch (session.status) {
+      SessionLifecycleStatus.streaming => strings.get('connected'),
+      SessionLifecycleStatus.reconnecting ||
+      SessionLifecycleStatus.connecting => strings.get('reconnecting'),
+      SessionLifecycleStatus.error => strings.get('connectionFailed'),
+      _ => strings.get('notConnected'),
+    };
     return Scaffold(
       appBar: AppBar(
         title: const Text('VISIONASSIST'),
         actions: [
           IconButton(
-            tooltip: 'Open Settings',
+            tooltip: strings.get('openSettings'),
             icon: const Icon(Icons.settings),
             onPressed: () {
               Navigator.push(
@@ -58,26 +71,26 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 12),
 
                   // Subtitle
-                  const Text(
-                    'Your Visual Assistant',
+                  Text(
+                    strings.get('yourVisualAssistant'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 24),
+                    style: const TextStyle(fontSize: 24),
                   ),
 
                   const SizedBox(height: 12),
 
                   // Description
-                  const Text(
-                    'Describe your surroundings through voice.',
+                  Text(
+                    strings.get('describeSurroundings'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 18),
+                    style: const TextStyle(fontSize: 18),
                   ),
 
                   const SizedBox(height: 32),
 
                   // Reusable Primary Button
                   PrimaryButton(
-                    label: 'Start Camera',
+                    label: strings.get('startCamera'),
                     icon: Icons.camera_alt,
                     onPressed: () {
                       Navigator.push(
@@ -92,14 +105,19 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 24),
 
                   // Reusable Connection Indicator
-                  const Center(child: ConnectionIndicator(isConnected: false)),
+                  Center(
+                    child: ConnectionIndicator(
+                      isConnected: isConnected,
+                      statusOverride: connectionLabel,
+                    ),
+                  ),
 
                   const SizedBox(height: 24),
 
                   // Voice Question Button
                   OutlinedButton.icon(
                     icon: const Icon(Icons.mic),
-                    label: const Text('Voice Question'),
+                    label: Text(strings.get('voiceQuestion')),
                     onPressed: () {
                       Navigator.push(
                         context,
@@ -108,6 +126,16 @@ class HomeScreen extends StatelessWidget {
                         ),
                       );
                     },
+                  ),
+                  const SizedBox(height: 24),
+                  Semantics(
+                    label: strings.get('assistiveDisclaimer'),
+                    excludeSemantics: true,
+                    child: Text(
+                      strings.get('assistiveDisclaimer'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
                 ],
               ),

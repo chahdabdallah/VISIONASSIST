@@ -232,6 +232,13 @@ def livekit_auth_client(monkeypatch, request):
                 state="ready",
             )
 
+        def ensure(self, command):
+            return WorkerReply(
+                request_id=command.request_id,
+                session_id=command.session_id,
+                state="processing",
+            )
+
         def stop(self, session_id):
             return WorkerReply(
                 request_id=uuid.uuid4(), session_id=session_id,
@@ -329,6 +336,15 @@ def test_lifecycle_create_session_scoped_camera_token(livekit_auth_client, monke
     assert grant["room"] == room_name_for_session(session_id)
     assert grant["canPublishSources"] == ["camera"]
     get_settings.cache_clear()
+
+
+def test_camera_token_also_confirms_worker_recovery(livekit_auth_client):
+    owner = {"Authorization": f"Bearer {create_access_token(USER_ID)}"}
+    response = livekit_auth_client.post(
+        f"/api/v1/sessions/{SESSION_ID}/camera-token", headers=owner,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["session_id"] == str(SESSION_ID)
 
 
 def test_lifecycle_requires_auth_and_valid_language(livekit_auth_client, monkeypatch):

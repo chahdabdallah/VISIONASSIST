@@ -145,8 +145,8 @@ def parse_audio_submission(body, content_type, *, max_audio_bytes=1048576):
     except (ValueError, UnicodeError):
         reject("Invalid field encoding or UUID.")
 
-    if language not in {"en", "fr"}:
-        reject("Language must be en or fr.")
+    if language not in {"en", "fr", "auto"}:
+        reject("Language must be auto, en, or fr.")
 
     return AudioSubmission(
         session_id=session_id,

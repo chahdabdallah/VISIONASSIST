@@ -64,7 +64,7 @@ def test_missing_m2_produces_honest_failure(setup_evidence):
 
 def test_ambiguous_question_does_not_search(setup_evidence):
     db, question, item = ready(setup_evidence)
-    question.transcript = "What is that?"
+    question.transcript = "What is in front of me now compared with earlier?"
     db.commit()
     adapter = Adapter(item)
     queue = RetrievalQueue(factory_for(db), adapter, minimum_score=0.5)

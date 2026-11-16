@@ -162,6 +162,9 @@ async def test_worker_suppresses_duplicate_frames(worker):
     await instance.buffer.put(first)
     await instance.buffer.put(duplicate)
     await wait_until(lambda: instance.frames_evaluated == 2)
+    # Saving runs after the capture check, on the model thread.
+    await wait_until(lambda: instance.frames_persisted == 1)
+    await asyncio.sleep(0.1)
 
     assert len(repository.saved) == 1
     assert instance.frames_selected == 1
@@ -189,6 +192,27 @@ async def test_persistence_failure_is_reported_and_next_frame_recovers(worker):
     health = instance.get_health()
     assert health["processing_state"] == "running"
     assert health["last_processing_error_category"] is None
+    await instance.stop()
+
+
+@pytest.mark.asyncio
+async def test_frame_is_not_persisted_when_privacy_redaction_fails(worker):
+    instance, repository = worker
+
+    class FailingRedactor:
+        def redact(self, _image):
+            raise RuntimeError("redactor unavailable")
+
+    instance.face_redactor = FailingRedactor()
+    session_id = uuid4()
+    await instance.start()
+    await instance.start_session(session_id, "synthetic-token")
+    await instance.buffer.put(make_candidate(session_id, 35))
+    await wait_until(lambda: instance.face_redaction_failures == 1)
+
+    assert not repository.saved
+    assert instance.frames_persisted == 0
+    assert instance.get_health()["face_redaction_failures"] == 1
     await instance.stop()
 
 

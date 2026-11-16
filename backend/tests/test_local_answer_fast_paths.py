@@ -10,7 +10,7 @@ from backend.app.ai.retrieval_contract import VisualEvidence
 NOW = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
 
 
-def evidence(status="completed"):
+def evidence(status="completed", text="It was the best of times", language="en"):
     return VisualEvidence(
         frame_id=uuid4(),
         session_id=uuid4(),
@@ -21,9 +21,9 @@ def evidence(status="completed"):
         image_bytes=b"stored-jpeg",
         image_mime_type="image/jpeg",
         ocr=({
-            "text": "It was the best of times",
+            "text": text,
             "confidence": 0.96,
-            "language": "en",
+            "language": language,
             "bounding_box": [0, 0, 1, 1],
         },),
         processing_status=status,
@@ -45,3 +45,34 @@ def test_pending_frame_does_not_use_partial_ocr_fast_path():
         "What text do you see?", "en", (evidence("processing"),), NOW,
     )
     assert result is None
+
+
+def test_mixed_answer_uses_french_voice_for_unaccented_french_sign_text():
+    segments = LocalAnswerPipeline._speech_segments(
+        "Visible evidence: Sortie de secours.",
+        "en",
+        (evidence(text="Sortie de secours", language=None),),
+    )
+
+    assert segments == [
+        ("Visible evidence: ", "en"),
+        ("Sortie de secours", "fr"),
+    ]
+
+
+def test_object_question_without_confident_detection_defers_to_vlm():
+    for language, question in (("en", "What object is that?"), ("fr", "Quel objet est-ce ?")):
+        assert LocalAnswerPipeline._answer_from_detections(
+            question, language, (evidence(),), NOW,
+        ) is None
+
+
+def test_object_question_with_detection_names_the_label():
+    from dataclasses import replace
+
+    item = replace(evidence(), objects=({"label": "cup", "confidence": 0.8},))
+    answer, uncertain, source = LocalAnswerPipeline._answer_from_detections(
+        "What object is that?", "en", (item,), NOW,
+    )
+    assert "cup" in answer
+    assert uncertain is True

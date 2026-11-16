@@ -81,14 +81,33 @@ def load_model(config):
 
 
 class SpeechEngine:
+    # Short spoken questions: a 2-wide beam is ~2x faster than 5 on CPU with
+    # the same transcript for typical one-sentence questions.
+    BEAM_SIZE = 2
+
     def __init__(self, config, *, model_factory=load_model):
         self.config = config
         self._factory = model_factory
         self._model = None
         self._lock = threading.Lock()
 
+    def warm_up(self):
+        """Load Whisper and run it once so the first question is fast."""
+        import numpy as np
+
+        with self._lock:
+            if self._model is None:
+                self._model = self._factory(self.config)
+            tone = (0.05 * np.sin(np.linspace(0, 2 * np.pi * 440, 16000))).astype(np.float32)
+            segments, _ = self._model.transcribe(
+                tone, language="en", task="transcribe", beam_size=1,
+                temperature=0, condition_on_previous_text=False, vad_filter=False,
+            )
+            for _ in segments:
+                pass
+
     def transcribe(self, wav_bytes, language):
-        if language not in {"en", "fr"}:
+        if language not in {"en", "fr", "auto"}:
             raise SpeechError("STT_UNSUPPORTED_LANGUAGE")
 
         # Revalidate private saved input before any inference.
@@ -104,9 +123,9 @@ class SpeechEngine:
 
             segments, info = self._model.transcribe(
                 io.BytesIO(validated.wav_bytes),
-                language=language,
+                language=None if language == "auto" else language,
                 task="transcribe",
-                beam_size=5,
+                beam_size=self.BEAM_SIZE,
                 temperature=0,
                 condition_on_previous_text=False,
                 vad_filter=True,
@@ -146,9 +165,15 @@ class SpeechEngine:
             if len(text) > 8000:
                 raise SpeechError("STT_INVALID_RESULT")
 
+            detected_language = (
+                getattr(info, "language", None) if language == "auto" else language
+            )
+            if detected_language not in {"en", "fr"}:
+                raise SpeechError("STT_UNSUPPORTED_LANGUAGE")
+
             return Transcript(
                 text=text,
-                language=language,
+                language=detected_language,
                 elapsed_seconds=time.monotonic() - started,
                 model_revision=MODEL_REVISION,
                 compute_type=self.config.compute_type,

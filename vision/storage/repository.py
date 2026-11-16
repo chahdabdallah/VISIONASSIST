@@ -6,6 +6,7 @@ performed by Member 3; every frame operation still requires its session UUID.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from dataclasses import dataclass
 from uuid import UUID, uuid4
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
@@ -30,6 +31,13 @@ class PersistenceError(RuntimeError):
     pass
 
 
+@dataclass(frozen=True)
+class ExpiredFrame:
+    session_id: UUID
+    frame_id: UUID
+    created_at: datetime
+
+
 def _orm():
     # Lazy import: streaming should not require Member 3's database package.
     # Load the FK target into the shared SQLAlchemy metadata before the frame
@@ -41,7 +49,8 @@ def _orm():
         FrameObject,
         VisionProcessingEvent,
     )
-    return VisualFrame, FrameOCR, FrameObject, VisionProcessingEvent
+    from backend.app.models.identity import Session
+    return VisualFrame, FrameOCR, FrameObject, VisionProcessingEvent, Session
 
 
 def _session_factory():
@@ -339,7 +348,7 @@ class PostgreSQLFrameRepository(FrameRepository):
                 raise
 
     def add_objects(self, session_id: UUID, frame_id: UUID, items: Sequence[DetectionResult], ids=None):
-        VisualFrame, _, FrameObject, _ = _orm()
+        VisualFrame, _, FrameObject, *_ = _orm()
         ids = list(ids) if ids is not None else [uuid4() for _ in items]
 
         if len(ids) != len(items):
@@ -387,7 +396,7 @@ class PostgreSQLFrameRepository(FrameRepository):
                 raise
 
     def get_annotations(self, session_id: UUID, frame_id: UUID):
-        VisualFrame, FrameOCR, FrameObject, _ = _orm()
+        VisualFrame, FrameOCR, FrameObject, *_ = _orm()
 
         with self.session_factory() as db:
             exists = db.scalar(
@@ -553,16 +562,24 @@ class PostgreSQLFrameRepository(FrameRepository):
             if row is None:
                 return False
 
-            db.delete(row)
-            db.commit()
+            # Remove protected bytes while the scoped DB row still proves the
+            # session relationship. If unlink fails, metadata remains intact and
+            # the caller can retry. If the following commit fails, the row is a
+            # detectable missing-file inconsistency and a retry is idempotent.
+            if self.image_store is not None:
+                self.image_store.delete(frame_id)
 
-        if self.image_store is not None:
-            # Orphan files can be reconciled if post-commit cleanup fails.
-            self.image_store.delete(frame_id)
+            db.delete(row)
+            try:
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
 
         return True
 
     def delete_session_frames(self, session_id: UUID):
+        _uuid(session_id, "session_id")
         deleted = 0
 
         # Fetch in pages rather than loading the entire session at once.
@@ -577,3 +594,39 @@ class PostgreSQLFrameRepository(FrameRepository):
                     deleted += 1
 
         return deleted
+
+    def list_expired_frames(self, cutoff: datetime, *, limit: int = 200,
+                            cursor=None, session_id: UUID | None = None):
+        """Return one bounded oldest-first page for retention processing.
+
+        ``created_at`` is the trusted server-side persistence timestamp; client
+        capture clocks cannot extend or prematurely shorten the retention age.
+        """
+        validate_timestamp(cutoff)
+        if not isinstance(limit, int) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be 1..1000")
+        if session_id is not None:
+            _uuid(session_id, "session_id")
+        VisualFrame, *_, Session = _orm()
+        query = (select(VisualFrame)
+                 .join(Session, Session.id == VisualFrame.session_id)
+                 .where(VisualFrame.created_at <= cutoff,
+                        # Once the session stopped no worker touches its
+                        # frames, so never-analysed (pending) frames expire too.
+                        Session.status.in_(("stopped", "failed"))))
+        if session_id is not None:
+            query = query.where(VisualFrame.session_id == session_id)
+        if cursor is not None:
+            created_at, frame_id = cursor
+            validate_timestamp(created_at)
+            _uuid(frame_id, "cursor frame_id")
+            query = query.where(or_(
+                VisualFrame.created_at > created_at,
+                and_(VisualFrame.created_at == created_at,
+                     VisualFrame.frame_id > frame_id),
+            ))
+        query = query.order_by(VisualFrame.created_at.asc(), VisualFrame.frame_id.asc()).limit(limit)
+        with self.session_factory() as db:
+            return [ExpiredFrame(row.session_id, row.frame_id,
+                                 row.created_at.astimezone(timezone.utc))
+                    for row in db.scalars(query).all()]

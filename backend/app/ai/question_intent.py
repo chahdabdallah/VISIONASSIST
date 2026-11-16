@@ -31,6 +31,23 @@ class QuestionIntent:
     rule_version: str = "deterministic-v1"
 
 
+# Question scaffolding and pronouns; any other word names a thing to recall.
+_NON_SUBJECT_WORDS = frozenset("""
+a an the this that these those it its i me my we you your he she they them
+what which who whom whose where when why how is are was were be been being am
+do does did done have has had can could would should will shall may might must
+there here then than and or but if of on in at to from for with by about into
+over under up down out off again earlier previously before remember passed
+pass see saw seen look looked say said says tell told written write read
+just recently ago now ever any some something thing anything
+que quoi qui quel quelle quels quelles ce cet cette ces ca cela c est etait
+etaient a ai as avons avez ont le la les un une des du de d l j je tu il elle
+nous vous ils elles mon ma mes ton ta tes son sa ses sur dans pour par avec
+plus tot auparavant souviens souvenez passe vu vois voit dit ecrit tout heure
+lheure qu quest quelque chose y en ne pas
+""".split())
+
+
 def normalized(value):
     value = unicodedata.normalize("NFKD", value.casefold())
     value = "".join(c for c in value if not unicodedata.combining(c))
@@ -85,6 +102,8 @@ def interpret_question(transcript, language, anchor):
     ))
     historical = bool(re.search(
         r"\b(earlier|previously|before|remember|passed|was|were|did|"
+        r"saw|seen|said|noticed|spotted|"
+        r"vu|vus|remarque|croise|"
         r"plus tot|auparavant|souviens|souvenez|etait|etaient|passe)\b",
         text,
     ))
@@ -111,6 +130,28 @@ def interpret_question(transcript, language, anchor):
             end=anchor,
         )
 
+    # "5 minutes ago" / "il y a 5 minutes": search around that moment.
+    ago = re.search(
+        r"\b(\d+)\s*(seconds?|minutes?|hours?|secondes?|heures?)\s+ago\b"
+        r"|\bil y a\s+(\d+)\s*(secondes?|minutes?|heures?)\b",
+        text,
+    )
+    if ago:
+        amount = int(ago.group(1) or ago.group(3))
+        unit = ago.group(2) or ago.group(4)
+        multiplier = 3600 if unit.startswith(("hour", "heure")) else (
+            60 if unit.startswith("minute") else 1
+        )
+        seconds = amount * multiplier
+        if 1 <= seconds <= 86400:
+            margin = max(60, seconds // 2)
+            return result(
+                IntentKind.WINDOW,
+                start=anchor - timedelta(seconds=seconds + margin),
+                end=min(anchor, anchor - timedelta(seconds=seconds - margin)),
+            )
+        return clarify()
+
     # Exact dates, clock times and relative points need explicit interpretation.
     if re.search(
         r"\b(yesterday|today|hier|aujourd'hui|ago|il y a|between|entre)\b"
@@ -127,23 +168,21 @@ def interpret_question(transcript, language, anchor):
             end=anchor,
         )
     if historical:
-        # A bare pronoun does not identify an earlier observation.
-        subject = re.search(
-            r"\b(sign|door|object|objects|entrance|window|"
-            r"panneau|porte|objet|objets|entree|fenetre)\b",
-            text,
-        )
+        # A named thing ("the door", "a cup", "le panneau") identifies what
+        # to search for across the day. A bare pronoun ("what was that?")
+        # most naturally refers to what the camera saw moments ago, so search
+        # recent memory instead of failing the question with a clarification.
+        words = set(re.findall(r"[a-z0-9]+", text))
+        subject = words - _NON_SUBJECT_WORDS
         return result(
             IntentKind.HISTORY,
             start=anchor - timedelta(seconds=HISTORY_MEMORY_LOOKBACK_SECONDS),
             end=anchor,
-        ) if subject else clarify()
-    if current:
-        return current_view()
-    if re.search(r"\b(what is that|what was that|que dit ce panneau|"
-                 r"que dit cette affiche|what is this)\b", text):
-        return clarify()
-    # A plain visual question in an active camera session refers to the
-    # current view. Reserve clarification for questions that explicitly ask
-    # about an ambiguous point in the past.
+        ) if subject else result(
+            IntentKind.RECENT,
+            start=anchor - timedelta(seconds=RECENT_MEMORY_LOOKBACK_SECONDS),
+            end=anchor,
+        )
+    # Present-tense questions in a live camera session ("what is that?",
+    # "que dit ce panneau ?") refer to what the camera sees now.
     return current_view()

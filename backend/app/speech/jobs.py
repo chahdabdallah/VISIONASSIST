@@ -21,6 +21,7 @@ class SpeechJob:
 
 
 SAFE_FAILURES = {
+    "STT_UNSUPPORTED_LANGUAGE": "Please ask your question in English or French.",
     "STT_MODEL_UNAVAILABLE": "Speech recognition is temporarily unavailable.",
     "STT_MODEL_CHECKSUM_MISMATCH": "Speech recognition is temporarily unavailable.",
     "STT_INFERENCE_FAILED": "Speech recognition could not finish.",
@@ -41,7 +42,9 @@ def prepare_speech_job(db, question_id, worker_id):
     return SpeechJob(
         question_id=question.id,
         worker_id=worker_id,
-        language=question.language,
+        language=(question.transcription_metadata or {}).get(
+            "requested_language", question.language,
+        ),
         audio_key=question.input_audio_key,
         audio_sha256=question.input_sha256,
     )
@@ -50,7 +53,8 @@ def prepare_speech_job(db, question_id, worker_id):
 def finish_speech_job(db, job, transcript):
     if (
         not isinstance(transcript, Transcript)
-        or transcript.language != job.language
+        or transcript.language not in {"en", "fr"}
+        or (job.language != "auto" and transcript.language != job.language)
         or not transcript.text.strip()
         or len(transcript.text) > 8000
     ):
@@ -59,15 +63,20 @@ def finish_speech_job(db, job, transcript):
     question = leased_question(db, job.question_id, job.worker_id)
     if (
         question.status != "transcribing"
-        or question.language != job.language
+        or (
+            job.language != "auto"
+            and question.language != job.language
+        )
         or question.input_audio_key != job.audio_key
         or question.input_sha256 != job.audio_sha256
         or question.input_deleted_at is not None
     ):
         raise QuestionJobError("Speech input is no longer available.")
 
+    question.language = transcript.language
     question.transcript = transcript.text
     question.transcription_metadata = {
+        "requested_language": job.language,
         "engine": "faster-whisper",
         "model_revision": transcript.model_revision,
         "compute_type": transcript.compute_type,

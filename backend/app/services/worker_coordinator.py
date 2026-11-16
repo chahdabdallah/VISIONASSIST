@@ -145,6 +145,7 @@ coordinator = LocalWorkerCoordinator()
 """Windows worker coordination. Real M2 adapter remains an integration gate."""
 
 from pathlib import Path
+import logging
 import os
 import threading
 import uuid
@@ -154,7 +155,14 @@ from backend.app.services.worker_protocol import (
     WorkerReply,
     WorkerStartCommand,
 )
-from backend.app.services.worker_transport import WorkerPipe, WorkerTransportError
+from backend.app.services.worker_transport import (
+    WorkerPipe,
+    WorkerTransportError,
+    WorkerTransportTimeout,
+)
+
+
+logger = logging.getLogger(__name__)
 
 
 class WorkerCoordinatorError(RuntimeError):
@@ -193,7 +201,12 @@ class SessionClaim:
 
 
 class WorkerCoordinator:
-    def __init__(self, pipe_factory, *, lock_directory: Path | None = None):
+    # A spare worker is launched this long after a session's worker stops, so
+    # its model loading never competes with a session that is still closing.
+    SPARE_RELAUNCH_DELAY_SECONDS = 3.0
+
+    def __init__(self, pipe_factory, *, lock_directory: Path | None = None,
+                 keep_spare: bool = False):
         self._factory = pipe_factory
         self._lock = threading.RLock()
         self._workers = {}
@@ -204,6 +217,50 @@ class WorkerCoordinator:
             Path(os.environ.get("LOCALAPPDATA", Path.home()))
             / "VISIONASSIST" / "worker-locks"
         )
+        # One idle worker process, started before any session, loads the
+        # OCR/detection models in advance (minutes on a busy laptop). A new
+        # session takes it, so its first question is answered instantly.
+        self._keep_spare = keep_spare
+        self._spare = None
+        if keep_spare:
+            self._schedule_spare(0.0)
+
+    # ---------------------------------------------------------- spare worker
+    def _schedule_spare(self, delay):
+        if not self._keep_spare:
+            return
+        timer = threading.Timer(delay, self._launch_spare)
+        timer.daemon = True
+        timer.start()
+
+    def _launch_spare(self):
+        with self._lock:
+            if self._closed or not self._keep_spare:
+                return
+            if self._spare is not None and self._spare.process.poll() is None:
+                return
+            if self._workers:
+                # Never load a second model set beside a live session; the
+                # spare is relaunched when that session stops.
+                return
+            try:
+                self._spare = self._factory()
+                logger.info("Spare vision worker started; models load before the next session.")
+            except Exception as exc:
+                self._spare = None
+                logger.warning("Spare vision worker could not start: %s", type(exc).__name__)
+
+    def _take_spare(self):
+        spare, self._spare = self._spare, None
+        if spare is None:
+            return None
+        if spare.process.poll() is None:
+            return spare
+        try:
+            spare.close()
+        except Exception:
+            pass
+        return None
 
     def _discard(self, session_id):
         pipe, claim = self._workers[session_id]
@@ -214,6 +271,8 @@ class WorkerCoordinator:
         claim.close()
         del self._workers[session_id]
         self._credential_refresh_at.pop(session_id, None)
+        if not self._workers:
+            self._schedule_spare(self.SPARE_RELAUNCH_DELAY_SECONDS)
 
     def start(self, command: WorkerStartCommand) -> WorkerReply:
         """Caller must hold the DB session lock and authorize current state."""
@@ -235,7 +294,7 @@ class WorkerCoordinator:
             )
             pipe = None
             try:
-                pipe = self._factory()
+                pipe = self._take_spare() or self._factory()
                 reply = pipe.request(command)
                 if reply.state not in {"starting", "ready", "processing"}:
                     raise WorkerCoordinatorError("Worker rejected startup.")
@@ -254,6 +313,22 @@ class WorkerCoordinator:
             self._workers[command.session_id] = (pipe, claim)
             self._schedule_refresh(command)
             return reply
+
+    def ensure(self, command: WorkerStartCommand) -> WorkerReply:
+        """Ensure an authorized active session still owns a live child.
+
+        Camera resume calls this path. It intentionally avoids a synchronous
+        status round-trip when the existing child is busy doing inference.
+        """
+        with self._lock:
+            existing = self._workers.get(command.session_id)
+            if existing is not None and existing[0].process.poll() is None:
+                return WorkerReply(
+                    request_id=command.request_id,
+                    session_id=command.session_id,
+                    state="processing",
+                )
+            return self.start(command)
 
     def _schedule_refresh(self, command):
         from datetime import datetime, timedelta, timezone
@@ -294,12 +369,18 @@ class WorkerCoordinator:
             pipe, _ = existing
             if pipe.process.poll() is not None:
                 self._discard(command.session_id)
-                raise WorkerCoordinatorError("Worker is no longer running.")
+                # Credential renewal is also the watchdog. A crashed worker
+                # is replaced while the database-authorized session is live.
+                return self.start(command)
             try:
                 reply = pipe.request(command)
+            except WorkerTransportTimeout:
+                # Inference can briefly starve the Python control loop. Keep
+                # the known-live child and retry renewal on the next batch.
+                raise WorkerCoordinatorError("Worker renewal was delayed.") from None
             except WorkerTransportError:
                 self._discard(command.session_id)
-                raise WorkerCoordinatorError("Worker renewal failed.") from None
+                return self.start(command)
             if reply.state not in {
                 "starting", "ready", "processing", "degraded",
             }:
@@ -326,6 +407,12 @@ class WorkerCoordinator:
             pipe, _ = existing
             try:
                 return pipe.request(command)
+            except WorkerTransportTimeout:
+                return WorkerReply(
+                    request_id=command.request_id,
+                    session_id=session_id,
+                    state="degraded",
+                )
             except WorkerTransportError:
                 self._discard(session_id)
                 return WorkerReply(
@@ -379,6 +466,12 @@ class WorkerCoordinator:
     def shutdown(self):
         with self._lock:
             self._closed = True
+            spare, self._spare = self._spare, None
+            if spare is not None:
+                try:
+                    spare.close()
+                except Exception:
+                    pass
             for session_id in list(self._workers):
                 self.stop(session_id)
 

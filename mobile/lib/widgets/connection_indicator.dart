@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_localizations.dart';
+
 class ConnectionIndicator extends StatelessWidget {
   final bool isConnected;
+  final String? statusOverride;
 
-  const ConnectionIndicator({super.key, required this.isConnected});
+  const ConnectionIndicator({
+    super.key,
+    required this.isConnected,
+    this.statusOverride,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final status = isConnected ? 'Connected' : 'Not connected';
+    final strings = AppLocalizations.of(context);
+    final status =
+        statusOverride ??
+        (isConnected ? strings.get('connected') : strings.get('notConnected'));
 
     return Semantics(
-      label: 'Connection status: $status',
+      label: '${strings.get('connection')}: $status',
+      liveRegion: true,
+      excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

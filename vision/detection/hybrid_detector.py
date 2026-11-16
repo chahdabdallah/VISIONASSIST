@@ -44,8 +44,10 @@ class HybridAccessibilityDetector(ObjectDetector):
         except Exception as exc:
             # Preserve the already-working fixed detector while making the
             # unavailable open-vocabulary model visible in worker logs.
+            # Log once per distinct error, not once per camera frame.
+            if self.last_open_vocabulary_error != type(exc).__name__:
+                logger.warning("Open-vocabulary detector unavailable: %s", exc)
             self.last_open_vocabulary_error = type(exc).__name__
-            logger.warning("Open-vocabulary detector unavailable: %s", exc)
         accepted: list[DetectionResult] = []
         for item in sorted(candidates, key=lambda value: value.confidence, reverse=True):
             if any(item.label.casefold() == kept.label.casefold() and _iou(item, kept) >= self.iou_threshold for kept in accepted):

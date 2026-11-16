@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import LivePage from "../features/live/LivePage";
+import { DashboardSessionProvider } from "../app/DashboardSessionContext";
 import { apiRequest } from "../api/client";
 
 vi.mock("../api/client", () => ({ apiRequest: vi.fn() }));
@@ -32,6 +34,17 @@ vi.mock("livekit-client", () => {
 
 const SESSION_ID = "c206d211-4081-418d-af7e-fe7613a41b21";
 
+function renderLivePage() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <DashboardSessionProvider>
+        <LivePage />
+      </DashboardSessionProvider>
+    </QueryClientProvider>,
+  );
+}
+
 beforeEach(() => {
   vi.mocked(apiRequest).mockReset();
 });
@@ -57,7 +70,7 @@ describe("Authorized React viewer", () => {
       },
       expires_at: "2026-11-04T12:15:00Z",
     });
-    render(<LivePage />);
+    renderLivePage();
     const user = await fillFields();
     await user.click(screen.getByRole("button", { name: "Connect viewer" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Waiting for the phone camera"));
@@ -70,7 +83,7 @@ describe("Authorized React viewer", () => {
   });
 
   it("refuses an invalid session identifier without contacting the backend", async () => {
-    render(<LivePage />);
+    renderLivePage();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("Session ID (UUID)"), "not-a-uuid");
     await user.type(screen.getByLabelText("Backend login access token"), "some-token");
@@ -81,7 +94,7 @@ describe("Authorized React viewer", () => {
 
   it("shows denied authorization without connecting to a room", async () => {
     vi.mocked(apiRequest).mockRejectedValue(new Error("Session not found"));
-    render(<LivePage />);
+    renderLivePage();
     const user = await fillFields();
     await user.click(screen.getByRole("button", { name: "Connect viewer" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Session not found"));

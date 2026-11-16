@@ -59,6 +59,14 @@ def test_french_submission():
     ).language == "fr"
 
 
+def test_auto_language_submission():
+    items = fields()
+    items[2] = ("language", b"auto", None)
+    assert parse_audio_submission(
+        multipart(items), CONTENT_TYPE,
+    ).language == "auto"
+
+
 @pytest.mark.parametrize("index", range(4))
 def test_missing_field(index):
     items = fields()

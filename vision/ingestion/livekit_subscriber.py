@@ -89,6 +89,9 @@ class LiveKitSubscriber:
         self._min_interval = 1.0 / frame_rate_limit
         self.frames_received = 0
         self.last_received_at = None
+        self.last_frame_size = None
+        self._publication = None
+        self._last_quality_request = float("-inf")
         self.last_error_category = None
         self.started_at = datetime.now(timezone.utc)
 
@@ -157,6 +160,24 @@ class LiveKitSubscriber:
                 if not getattr(publication, "subscribed", False):
                     publication.set_subscribed(True)
 
+    # Below this many pixels (e.g. LiveKit's 320x180 simulcast layer) OCR and
+    # object detection find nothing; keep asking the SFU for the full layer.
+    MIN_ANALYSIS_PIXELS = 640 * 360
+    QUALITY_RETRY_SECONDS = 5.0
+
+    def _request_high_quality(self, publication):
+        if publication is None or not getattr(publication, "simulcasted", False):
+            return False
+        try:
+            publication.set_video_quality(rtc.VideoQuality.VIDEO_QUALITY_HIGH)
+            return True
+        except (AttributeError, ValueError, RuntimeError):
+            logger.warning(
+                "Could not request high-quality camera video for session %s",
+                self.session_id,
+            )
+            return False
+
     def _register_events(self, room):
         @room.on("track_published")
         def track_published(publication, participant):
@@ -168,6 +189,11 @@ class LiveKitSubscriber:
                 return
             if self._track_sid == publication.sid:
                 return
+            # LiveKit simulcast subscribers may default to the lowest layer.
+            # That layer can be too small for useful OCR/object recognition.
+            # Request the best published layer where the phone provides one.
+            self._publication = publication
+            self._request_high_quality(publication)
             if self._task is not None and not self._task.done():
                 self._task.cancel()
                 self.buffer.clear()
@@ -257,6 +283,21 @@ class LiveKitSubscriber:
                 try:
                     image = to_bgr(event.frame)
                     received = datetime.now(timezone.utc)
+                    size = (image.shape[1], image.shape[0])
+                    if size != self.last_frame_size:
+                        logger.info(
+                            "Receiving %dx%d camera frames for session %s",
+                            size[0], size[1], self.session_id,
+                        )
+                        self.last_frame_size = size
+                    if (size[0] * size[1] < self.MIN_ANALYSIS_PIXELS
+                            and now - self._last_quality_request >= self.QUALITY_RETRY_SECONDS):
+                        self._last_quality_request = now
+                        if self._request_high_quality(self._publication):
+                            logger.info(
+                                "Low-resolution layer received; re-requested high quality for session %s",
+                                self.session_id,
+                            )
                     candidate = FrameCandidate(
                         session_id=self.session_id, received_at=received,
                         image=image, width=image.shape[1], height=image.shape[0],

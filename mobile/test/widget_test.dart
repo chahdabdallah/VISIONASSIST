@@ -1,8 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart'; // Provides ProviderScope for testing.
 import 'package:flutter_test/flutter_test.dart'; // Provides Flutter widget-testing tools.
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:visionassist/main.dart'; // Imports our application.
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   // Defines the widget tests.
   testWidgets('Home screen displays required content', (tester) async {
     // Tests the Home screen.
@@ -48,5 +51,27 @@ void main() {
       find.text('Sign In'),
       findsOneWidget,
     ); // Checks that the Start button is present.
+  });
+
+  testWidgets('Settings changes the app language and persists the selection', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: VisionAssistApp()));
+    await tester.tap(find.byTooltip('Open settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Language'), findsWidgets);
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Français').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Paramètres'), findsWidgets);
+    expect(find.text('Langue'), findsWidgets);
+    expect(
+      (await SharedPreferences.getInstance()).getString(
+        'visionassist.ui_language',
+      ),
+      'fr',
+    );
   });
 }

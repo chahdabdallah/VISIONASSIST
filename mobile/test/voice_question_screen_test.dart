@@ -11,6 +11,7 @@ void main() {
       const ProviderScope(child: MaterialApp(home: VoiceQuestionScreen())),
     );
     expect(find.text('Ask a question'), findsOneWidget);
+    expect(find.text('Auto'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
     expect(find.text('Français'), findsOneWidget);
     expect(find.text('Start Recording'), findsOneWidget);

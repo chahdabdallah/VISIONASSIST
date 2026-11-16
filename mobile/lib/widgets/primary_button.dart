@@ -15,8 +15,10 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      label: label,
       button: true,
       enabled: onPressed != null,
+      excludeSemantics: true,
       child: ElevatedButton.icon(
         onPressed: onPressed,
         icon: Icon(icon ?? Icons.arrow_forward),

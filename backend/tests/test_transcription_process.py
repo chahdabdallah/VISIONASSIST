@@ -78,7 +78,8 @@ class ControlledProcess(SpeechProcess):
         self._connection = None
 
 
-def test_success_reuses_existing_process():
+def test_success_releases_model_process_when_memory_is_low(monkeypatch):
+    monkeypatch.setattr("backend.app.core.memory.memory_is_low", lambda *a: True)
     worker = ControlledProcess()
     try:
         for _ in range(2):
@@ -86,6 +87,18 @@ def test_success_reuses_existing_process():
                 job(), Store(), still_authorized=lambda: True,
             )
             assert result.text == "Synthetic question?"
+        assert worker.starts == 2
+        assert worker.discards == 2
+    finally:
+        worker.close()
+
+
+def test_model_stays_loaded_between_questions_when_memory_allows(monkeypatch):
+    monkeypatch.setattr("backend.app.core.memory.memory_is_low", lambda *a: False)
+    worker = ControlledProcess()
+    try:
+        for _ in range(3):
+            worker.transcribe_job(job(), Store(), still_authorized=lambda: True)
         assert worker.starts == 1
         assert worker.discards == 0
     finally:

@@ -32,6 +32,7 @@ class QuestionHistoryItem(BaseModel):
     uncertain: bool | None
     evidence_frame_ids: list[uuid.UUID]
     created_at: datetime
+    completed_at: datetime | None
     audio_url: str | None
 
 
@@ -91,6 +92,7 @@ def question_history(
                 else None
             ),
             created_at=utc(row.created_at),
+            completed_at=utc(row.completed_at) if row.completed_at is not None else None,
         ))
     next_cursor = None
     if has_more and rows:

@@ -1,6 +1,7 @@
 """Private control adapter around Member 2's existing VisionWorker."""
 
 import asyncio
+import logging
 import json
 from datetime import datetime, timezone
 
@@ -211,7 +212,39 @@ def real_worker_factory(command):
     return VisionWorker(VisionSettings.from_env())
 
 
+def _prewarm_analysis():
+    """Load OCR/detection while this (spare) worker waits for its session."""
+    import os
+
+    if os.environ.get("VISION_PREWARM_ANALYZER", "1").strip().lower() in {"0", "false", "no"}:
+        return
+    enabled = {
+        name: os.environ.get(name, "false").strip().lower() == "true"
+        for name in ("VISION_OCR_ENABLED", "VISION_DETECTION_ENABLED")
+    }
+    if not any(enabled.values()):
+        return
+    # The analysis process reads VisionSettings, which requires the values
+    # real_worker_factory only sets once a session starts. Provide them now
+    # (the analyser itself never connects to LiveKit or uses the identity).
+    database_url = os.environ.get("VISION_DATABASE_URL") or os.environ.get("DATABASE_URL")
+    if database_url:
+        os.environ.setdefault("VISION_DATABASE_URL", database_url)
+    os.environ.setdefault(
+        "VISION_LIVEKIT_URL", os.environ.get("LIVEKIT_URL") or "ws://127.0.0.1:7880",
+    )
+    os.environ.setdefault("VISION_WORKER_IDENTITY", "vision_prewarm")
+    try:
+        from vision.analysis.analyzer_process import prewarm
+
+        prewarm()
+    except Exception as exc:                 # never block the control channel
+        logging.getLogger(__name__).warning("Analysis prewarm skipped: %s", exc)
+
+
 async def serve(input_stream, output_stream, factory=real_worker_factory):
+    if factory is real_worker_factory:
+        _prewarm_analysis()
     adapter = VisionWorkerAdapter(factory)
     try:
         while True:
@@ -243,7 +276,18 @@ def main():
     import contextlib
     import sys
 
-    # Reserve stdout exclusively for protocol replies.
+    # Reserve stdout exclusively for protocol replies; diagnostics go to
+    # stderr, which the backend writes to .local/logs/vision-worker-*.log.
+    import logging
+
+    logging.basicConfig(
+        level=logging.INFO, stream=sys.stderr,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    import faulthandler
+
+    # A native crash or hang leaves a stack trace in the worker log.
+    faulthandler.enable(file=sys.stderr)
     output = sys.stdout.buffer
     try:
         with contextlib.redirect_stdout(sys.stderr):

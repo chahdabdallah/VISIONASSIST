@@ -34,6 +34,12 @@ class AppTheme {
           textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
         ),
       ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+      ),
     );
   }
 }

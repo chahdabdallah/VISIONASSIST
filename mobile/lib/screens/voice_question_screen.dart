@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:livekit_client/livekit_client.dart';
 
+import '../app/app_localizations.dart';
 import '../state/backend_auth_controller.dart';
 import '../state/voice_question_controller.dart';
 import '../state/session_lifecycle_controller.dart';
@@ -12,11 +13,47 @@ String _recordingClock(int seconds) {
   return '${minutes.toString().padLeft(2, '0')}:${remainder.toString().padLeft(2, '0')}';
 }
 
+String _statusLabel(VoiceQuestionStatus status, AppLocalizations strings) {
+  return switch (status) {
+    VoiceQuestionStatus.idle => strings.get('idle'),
+    VoiceQuestionStatus.recording => strings.get('questionRecording'),
+    VoiceQuestionStatus.recorded => strings.get('questionRecorded'),
+    VoiceQuestionStatus.uploading => strings.get('questionUploading'),
+    VoiceQuestionStatus.processing => strings.get('questionProcessing'),
+    VoiceQuestionStatus.answerReady ||
+    VoiceQuestionStatus.uncertain => strings.get('questionAnswerReady'),
+    VoiceQuestionStatus.playing => strings.get('questionPlaying'),
+    VoiceQuestionStatus.completed => strings.get('questionCompleted'),
+    VoiceQuestionStatus.playbackFailed => strings.get('questionAnswerReady'),
+    VoiceQuestionStatus.permissionDenied => strings.get('permissionDenied'),
+    VoiceQuestionStatus.authenticationRequired => strings.get('signIn'),
+    VoiceQuestionStatus.cancelled => strings.get('questionCancelled'),
+    VoiceQuestionStatus.uploadFailed ||
+    VoiceQuestionStatus.processingFailed => strings.get('questionFailed'),
+  };
+}
+
+String _localizedQuestionMessage(String message, AppLocalizations strings) =>
+    switch (message) {
+      'Start a camera session before asking a question.' => strings.get(
+        'startSessionFirst',
+      ),
+      'A signed-in active session and recording are required.' => strings.get(
+        'activeSessionRecordingRequired',
+      ),
+      'Microphone permission is required to record a question.' => strings.get(
+        'microphonePermissionError',
+      ),
+      'Unable to play answer audio.' => strings.get('audioUnavailable'),
+      _ => message,
+    };
+
 class VoiceQuestionScreen extends ConsumerWidget {
   const VoiceQuestionScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(voiceQuestionControllerProvider);
+    final strings = AppLocalizations.of(context);
     final session = ref.watch(sessionLifecycleControllerProvider);
     final auth = ref.watch(backendAuthControllerProvider);
     final controller = ref.read(voiceQuestionControllerProvider.notifier);
@@ -26,7 +63,7 @@ class VoiceQuestionScreen extends ConsumerWidget {
         state.status == VoiceQuestionStatus.uploadFailed;
     final answer = state.answer != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Voice Question')),
+      appBar: AppBar(title: Text(strings.get('voiceQuestionTitle'))),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
@@ -35,19 +72,21 @@ class VoiceQuestionScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Ask a question',
+                  strings.get('askQuestion'),
                   style: Theme.of(context).textTheme.headlineLarge,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   session.sessionId == null
-                      ? 'No active camera session available.'
-                      : 'Session: ${session.sessionId}',
+                      ? strings.get('noSession')
+                      : strings
+                            .get('session')
+                            .replaceFirst('{id}', session.sessionId!),
                 ),
                 if (session.videoTrack != null) ...[
                   const SizedBox(height: 12),
                   Semantics(
-                    label: 'Live camera preview while processing the question',
+                    label: strings.get('previewDuringQuestion'),
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
                       child: ClipRRect(
@@ -58,30 +97,60 @@ class VoiceQuestionScreen extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: 16),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'en', label: Text('English')),
-                    ButtonSegment(value: 'fr', label: Text('Français')),
-                  ],
-                  selected: {state.language},
-                  onSelectionChanged: recording
-                      ? null
-                      : (value) => controller.setLanguage(value.first),
+                Semantics(
+                  container: true,
+                  label: strings.get('languageSelection'),
+                  child: SegmentedButton<String>(
+                    segments: [
+                      ButtonSegment(
+                        value: 'auto',
+                        label: Text(strings.get('auto')),
+                      ),
+                      ButtonSegment(
+                        value: 'en',
+                        label: Text(strings.get('english')),
+                      ),
+                      ButtonSegment(
+                        value: 'fr',
+                        label: Text(strings.get('french')),
+                      ),
+                    ],
+                    selected: {state.language},
+                    onSelectionChanged: recording
+                        ? null
+                        : (value) => controller.setLanguage(value.first),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(strings.get('autoLanguageHelp')),
                 ),
                 const SizedBox(height: 20),
                 Semantics(
-                  liveRegion: true,
+                  liveRegion:
+                      state.message == null &&
+                      state.status != VoiceQuestionStatus.recording &&
+                      state.status != VoiceQuestionStatus.playing,
+                  excludeSemantics: true,
                   child: Text(
-                    'Status: ${state.status.name}',
+                    strings
+                        .get('processingStatus')
+                        .replaceFirst(
+                          '{status}',
+                          _statusLabel(state.status, strings),
+                        ),
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
                 if (state.message != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      state.message!,
-                      key: const Key('voice-status-message'),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _localizedQuestionMessage(state.message!, strings),
+                        key: const Key('voice-status-message'),
+                      ),
                     ),
                   ),
                 if (state.status ==
@@ -92,21 +161,29 @@ class VoiceQuestionScreen extends ConsumerWidget {
                     child: ElevatedButton.icon(
                       key: const Key('resume-question-check-button'),
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Resume Checking'),
+                      label: Text(strings.get('resumeChecking')),
                       onPressed: controller.resumeChecking,
                     ),
                   ),
                 if (recording) ...[
                   const SizedBox(height: 16),
                   Semantics(
-                    liveRegion: true,
-                    label:
-                        'Recording time ${_recordingClock(state.recordingSeconds)} of 30 seconds',
+                    label: strings
+                        .get('recordingProgress')
+                        .replaceFirst(
+                          '{time}',
+                          _recordingClock(state.recordingSeconds),
+                        ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Recording time: ${_recordingClock(state.recordingSeconds)} / 00:30',
+                          strings
+                              .get('recordingProgress')
+                              .replaceFirst(
+                                '{time}',
+                                _recordingClock(state.recordingSeconds),
+                              ),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
@@ -125,7 +202,11 @@ class VoiceQuestionScreen extends ConsumerWidget {
                 ElevatedButton.icon(
                   key: const Key('record-button'),
                   icon: Icon(recording ? Icons.stop : Icons.mic),
-                  label: Text(recording ? 'Stop Recording' : 'Start Recording'),
+                  label: Text(
+                    recording
+                        ? strings.get('stopRecording')
+                        : strings.get('startRecording'),
+                  ),
                   onPressed: recording
                       ? controller.stopRecording
                       : controller.startRecording,
@@ -139,15 +220,11 @@ class VoiceQuestionScreen extends ConsumerWidget {
                       color: Theme.of(context).colorScheme.secondaryContainer,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.check_circle),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Recording captured and ready to submit.',
-                          ),
-                        ),
+                        const Icon(Icons.check_circle),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(strings.get('recordingCaptured'))),
                       ],
                     ),
                   ),
@@ -157,27 +234,50 @@ class VoiceQuestionScreen extends ConsumerWidget {
                     child: ElevatedButton.icon(
                       key: const Key('submit-question-button'),
                       icon: const Icon(Icons.send),
-                      label: const Text('Submit Question'),
+                      label: Text(strings.get('submitQuestion')),
                       onPressed: controller.submit,
                     ),
                   ),
                 if (recording || recorded)
                   TextButton.icon(
                     icon: const Icon(Icons.cancel),
-                    label: const Text('Cancel Recording'),
+                    label: Text(strings.get('cancelRecording')),
                     onPressed: controller.cancel,
                   ),
                 if (state.transcript != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 20),
-                    child: Text('Recognized question: ${state.transcript}'),
+                    child: Text(
+                      strings
+                          .get('recognizedQuestion')
+                          .replaceFirst('{text}', state.transcript!),
+                    ),
                   ),
                 if (state.answer != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Text(
-                      'Answer: ${state.answer}',
+                      strings
+                          .get('answer')
+                          .replaceFirst('{text}', state.answer!),
                       style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ),
+                if (state.answerIsUncertain)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(strings.get('uncertainty')),
+                  ),
+                if (state.evidenceFrameIds.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      strings
+                          .get('evidenceFrames')
+                          .replaceFirst(
+                            '{ids}',
+                            state.evidenceFrameIds.join(', '),
+                          ),
                     ),
                   ),
                 if (answer)
@@ -185,21 +285,21 @@ class VoiceQuestionScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 12),
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.play_arrow),
-                      label: const Text('Play Answer'),
-                      onPressed: controller.playAnswer,
+                      label: Text(
+                        state.status == VoiceQuestionStatus.completed
+                            ? strings.get('replayAnswer')
+                            : strings.get('playAnswer'),
+                      ),
+                      onPressed: state.status == VoiceQuestionStatus.playing
+                          ? null
+                          : controller.playAnswer,
                     ),
                   ),
                 if (state.status == VoiceQuestionStatus.playing)
                   TextButton.icon(
                     icon: const Icon(Icons.stop),
-                    label: const Text('Stop Answer'),
+                    label: Text(strings.get('stopAnswer')),
                     onPressed: controller.stopPlayback,
-                  ),
-                if (answer)
-                  TextButton.icon(
-                    icon: const Icon(Icons.replay),
-                    label: const Text('Replay Answer'),
-                    onPressed: controller.playAnswer,
                   ),
               ],
             ),

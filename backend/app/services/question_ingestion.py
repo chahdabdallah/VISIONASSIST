@@ -53,8 +53,13 @@ def ingest_question(
         )
     )
     if existing is not None:
+        existing_request_language = (
+            (existing.transcription_metadata or {}).get(
+                "requested_language", existing.language,
+            )
+        )
         if (
-            existing.language != submission.language
+            existing_request_language != submission.language
             or existing.input_sha256 != validated.sha256
         ):
             reject(
@@ -103,7 +108,13 @@ def ingest_question(
         user_id=user_id,
         session_id=session.id,
         client_request_id=submission.client_request_id,
-        language=submission.language,
+        # The database contract stores the detected/selected supported
+        # language. Auto-detect starts as English until Whisper resolves it.
+        language=(submission.language if submission.language != "auto" else "en"),
+        transcription_metadata=(
+            {"requested_language": "auto"}
+            if submission.language == "auto" else None
+        ),
         status="queued",
         state_changed_at=now,
         input_sha256=validated.sha256,

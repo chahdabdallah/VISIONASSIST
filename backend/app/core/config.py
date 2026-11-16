@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     )
 
     database_url: SecretStr
+    cors_allowed_origins: list[str] = Field(default_factory=list)
     livekit_url: str = "ws://localhost:7880"
     public_backend_url: str | None = None
     public_livekit_url: str | None = None
@@ -36,6 +37,8 @@ class Settings(BaseSettings):
     question_answer_timeout_seconds: float = Field(
         default=1800, ge=30, le=3600,
     )
+    question_ai_max_parallel: int = Field(default=1, ge=1, le=4)
+    question_ai_max_pending: int = Field(default=4, ge=1, le=20)
     question_answer_audio_retention_seconds: int = Field(
         default=86400, ge=60, le=604800,
     )
@@ -62,6 +65,28 @@ class Settings(BaseSettings):
     worker_command: list[str] | None = None
     worker_control_timeout_seconds: float = Field(default=5, ge=0.1, le=30)
 
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def validate_cors_origins(cls, values):
+        for value in values:
+            parsed = urlsplit(value)
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.query
+                or parsed.fragment
+                or parsed.path
+                or "*" in value
+            ):
+                raise ValueError("CORS origins must be explicit HTTP(S) origins.")
+            try:
+                parsed.port
+            except ValueError:
+                raise ValueError("Invalid CORS origin port.") from None
+        return values
+
     @field_validator("worker_command")
     @classmethod
     def validate_worker_command(cls, value):
@@ -69,6 +94,16 @@ class Settings(BaseSettings):
             not value or any(not part.strip() for part in value)
         ):
             raise ValueError("Worker command must contain nonempty arguments.")
+        return value
+
+    @field_validator("question_ai_max_pending")
+    @classmethod
+    def validate_question_ai_capacity(cls, value, info):
+        parallel = info.data.get("question_ai_max_parallel", 1)
+        if value < parallel:
+            raise ValueError(
+                "QUESTION_AI_MAX_PENDING must be at least QUESTION_AI_MAX_PARALLEL"
+            )
         return value
 
 

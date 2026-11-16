@@ -57,6 +57,7 @@ class YOLOWorldDetector(ObjectDetector):
         self._model = model
         self._predictor = predictor
         self.last_duration_ms: float | None = None
+        self._load_error: RuntimeError | None = None
 
     @property
     def model_name(self) -> str:
@@ -65,6 +66,37 @@ class YOLOWorldDetector(ObjectDetector):
     def _load(self):
         if self._model is not None:
             return self._model
+        # A failed load (missing/corrupt weights) is permanent for this
+        # worker: do not retry, and never download weights, on every frame.
+        if self._load_error is not None:
+            raise self._load_error
+        try:
+            return self._load_once()
+        except Exception as exc:
+            self._load_error = (
+                exc if isinstance(exc, RuntimeError)
+                else RuntimeError(f"YOLO-World could not be loaded: {exc}")
+            )
+            raise self._load_error from None
+
+    @staticmethod
+    def _verify_clip_checkpoint(path: Path, url: str):
+        """Reject a truncated text encoder instead of letting clip re-download it."""
+        import hashlib
+
+        expected = url.split("/")[-2]
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1 << 20), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != expected:
+            raise RuntimeError(
+                "YOLO-World's local CLIP text encoder is incomplete or corrupt: "
+                f"{path} ({path.stat().st_size} bytes). Delete it and run "
+                "vision/scripts/install_yolo_world.ps1 -IncludeTextEncoder."
+            )
+
+    def _load_once(self):
         if not self.checkpoint.is_file():
             raise RuntimeError(
                 "YOLO-World checkpoint is missing: "
@@ -79,7 +111,13 @@ class YOLOWorldDetector(ObjectDetector):
                 "YOLO-World runtime is not installed. "
                 "Run vision/scripts/install_yolo_world.ps1 first."
             ) from exc
-        clip_filename = Path(clip._MODELS["ViT-B/32"]).name
+        # ``clip/__init__.py`` re-exports only its ``__all__`` names, so the
+        # model URL table lives on the ``clip.clip`` submodule.
+        models = getattr(clip, "_MODELS", None)
+        if models is None:
+            from clip import clip as clip_module
+            models = clip_module._MODELS
+        clip_filename = Path(models["ViT-B/32"]).name
         clip_checkpoint = Path(WEIGHTS_DIR) / "clip" / clip_filename
         if not clip_checkpoint.is_file():
             raise RuntimeError(
@@ -87,6 +125,7 @@ class YOLOWorldDetector(ObjectDetector):
                 f"{clip_checkpoint}. Run vision/scripts/install_yolo_world.ps1 "
                 "with -IncludeTextEncoder before enabling open-vocabulary detection."
             )
+        self._verify_clip_checkpoint(clip_checkpoint, models["ViT-B/32"])
         model = YOLOWorld(str(self.checkpoint))
         model.set_classes(list(self.classes))
         self._model = model
