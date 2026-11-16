@@ -96,3 +96,25 @@ def test_historical_request_never_becomes_current():
     result = interpret_question("What was on that door earlier?", "en", NOW)
     assert result.kind == IntentKind.HISTORY
     assert result.end == NOW
+
+
+@pytest.mark.parametrize("question", [
+    "Qu'est-ce qu'il y a devant moi ?", "Qu'est-ce qu'il y a sur le tableau ?",
+    "Il y a quoi devant moi ?", "Est-ce qu'il y a une porte ?",
+])
+def test_french_il_y_a_means_there_is_not_a_time(question):
+    from datetime import datetime, timezone
+    from backend.app.ai.question_intent import IntentKind, interpret_question
+
+    assert interpret_question(question, "fr", datetime.now(timezone.utc)).kind == IntentKind.CURRENT
+
+
+def test_french_past_tense_with_il_y_avait_searches_memory():
+    from datetime import datetime, timezone
+    from backend.app.ai.question_intent import IntentKind, interpret_question
+
+    kind = interpret_question("Qu'est-ce qu'il y avait tout à l'heure ?", "fr",
+                              datetime.now(timezone.utc)).kind
+    assert kind in (IntentKind.RECENT, IntentKind.HISTORY)
+    assert interpret_question("Qu'as-tu vu il y a 5 minutes ?", "fr",
+                              datetime.now(timezone.utc)).kind == IntentKind.WINDOW

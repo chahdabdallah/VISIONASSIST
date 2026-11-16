@@ -1042,16 +1042,26 @@ class LocalAnswerPipeline:
             advance_question(db, question.id, job.worker_id, "synthesizing")
             db.commit()
 
+    # fr_FR-mls-medium is trained on noisy multi-speaker audiobooks and slurs
+    # many words ("hhhww"); siwis is a clean single-speaker French voice.
+    VOICES = {
+        "en": ("en_US-ljspeech-medium",),
+        "fr": ("fr_FR-siwis-medium", "fr_FR-upmc-medium", "fr_FR-mls-medium"),
+    }
+
+    def _voice_path(self, language):
+        for name in self.VOICES["en" if language == "en" else "fr"]:
+            path = self.model_directory / "piper" / f"{name}.onnx"
+            if path.is_file():
+                return name, path
+        return None, None
+
     def _load_voice(self, language):
-        voice_name = (
-            "en_US-ljspeech-medium"
-            if language == "en" else "fr_FR-mls-medium"
-        )
+        voice_name, model_path = self._voice_path(language)
+        if voice_name is None:
+            raise RuntimeError("ANSWER_AUDIO_UNAVAILABLE")
         voice = self._voices.get(voice_name)
         if voice is None:
-            model_path = self.model_directory / "piper" / f"{voice_name}.onnx"
-            if not model_path.is_file():
-                raise RuntimeError("ANSWER_AUDIO_UNAVAILABLE")
             try:
                 from piper import PiperVoice
                 voice = PiperVoice.load(str(model_path))

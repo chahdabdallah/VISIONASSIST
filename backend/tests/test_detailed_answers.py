@@ -146,3 +146,15 @@ def test_weights_are_found_from_the_ollama_manifest(tmp_path, monkeypatch):
     ]}), encoding="utf-8")
     monkeypatch.setenv("OLLAMA_MODELS", str(root))
     assert locate_weights("qwen2.5vl:3b") == blob
+
+
+def test_french_prefers_the_clear_siwis_voice(tmp_path):
+    item = object.__new__(LocalAnswerPipeline)
+    from pathlib import Path
+    item.model_directory = Path(tmp_path)
+    (tmp_path / "piper").mkdir()
+    (tmp_path / "piper" / "fr_FR-mls-medium.onnx").write_bytes(b"x")
+    assert item._voice_path("fr")[0] == "fr_FR-mls-medium"
+    (tmp_path / "piper" / "fr_FR-siwis-medium.onnx").write_bytes(b"x")
+    assert item._voice_path("fr")[0] == "fr_FR-siwis-medium"
+    assert item._voice_path("en") == (None, None)

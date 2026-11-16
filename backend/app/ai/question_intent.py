@@ -103,7 +103,7 @@ def interpret_question(transcript, language, anchor):
     historical = bool(re.search(
         r"\b(earlier|previously|before|remember|passed|was|were|did|"
         r"saw|seen|said|noticed|spotted|"
-        r"vu|vus|remarque|croise|"
+        r"vu|vus|remarque|croise|avait|avaient|tout a l'heure|tantot|"
         r"plus tot|auparavant|souviens|souvenez|etait|etaient|passe)\b",
         text,
     ))
@@ -154,7 +154,10 @@ def interpret_question(transcript, language, anchor):
 
     # Exact dates, clock times and relative points need explicit interpretation.
     if re.search(
-        r"\b(yesterday|today|hier|aujourd'hui|ago|il y a|between|entre)\b"
+        # "il y a" alone is "there is" ("qu'est-ce qu'il y a devant moi ?");
+        # only "il y a longtemps / un moment / une heure" names a time.
+        r"\b(yesterday|today|hier|aujourd'hui|ago|between|entre)\b"
+        r"|\bil y a (?:longtemps|un moment|quelque temps|peu|une (?:heure|minute|seconde))\b"
         r"|\b\d{1,2}:\d{2}\b|\b\d{4}-\d{2}-\d{2}\b",
         text,
     ):

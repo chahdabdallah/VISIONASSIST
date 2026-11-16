@@ -64,9 +64,12 @@ def ai_service_state(app, settings):
             app.state.ai_service_health_cache = (now, state)
             return state
         model_root = _model_directory(settings) / "piper"
-        if not all((model_root / f"{name}.onnx").is_file() for name in (
-            "en_US-ljspeech-medium", "fr_FR-mls-medium",
-        )):
+        from backend.app.ai.local_answer_pipeline import LocalAnswerPipeline
+
+        if not all(
+            any((model_root / f"{name}.onnx").is_file() for name in names)
+            for names in LocalAnswerPipeline.VOICES.values()
+        ):
             state = "degraded"
         else:
             try:
