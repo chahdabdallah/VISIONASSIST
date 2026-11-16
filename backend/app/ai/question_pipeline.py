@@ -221,7 +221,30 @@ async def question_pipeline(app):
                     pass
         app.state.question_pipeline_status = "stopped"
 
+    async def index_meaning():
+        """Background "search by meaning" indexing with the API's encoder.
+
+        Paused while the detailed-description model runs, so it never takes
+        CPU from a description.
+        """
+        engine = getattr(answer_pipeline, "fast_engine", None)
+        while not stop.is_set():
+            delay = 5.0
+            busy = engine is not None and getattr(engine, "_process", None) is not None
+            if app.state.question_models_warm and not busy and hasattr(adapter, "index_missing_embeddings"):
+                try:
+                    if await asyncio.to_thread(adapter.index_missing_embeddings, 6):
+                        delay = 1.0            # more to do: continue soon
+                except Exception as exc:
+                    logger.debug("Meaning index skipped: %s", type(exc).__name__)
+                    delay = 30.0
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=delay)
+            except TimeoutError:
+                pass
+
     task = asyncio.create_task(run(), name="visionassist-question-pipeline")
+    index_task = asyncio.create_task(index_meaning(), name="visionassist-meaning-index")
     app.state.question_pipeline_task = task
     warm_task = asyncio.create_task(
         _warm_up_models(answer_pipeline, adapter, app), name="visionassist-model-warm-up",
@@ -235,7 +258,8 @@ async def question_pipeline(app):
         if hasattr(adapter, "close"):
             await asyncio.to_thread(adapter.close)
         warm_task.cancel()
-        await asyncio.gather(warm_task, return_exceptions=True)
+        index_task.cancel()
+        await asyncio.gather(warm_task, index_task, return_exceptions=True)
         # Let one in-flight DB/model operation finish so its lease and answer
         # state cannot be torn down mid-transaction.
         await task

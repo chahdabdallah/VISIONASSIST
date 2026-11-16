@@ -9,6 +9,7 @@
   runtime download) and the CLIP model table is found on ``clip.clip``.
 """
 import asyncio
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from uuid import uuid4
@@ -426,4 +427,40 @@ async def test_frame_that_times_out_on_a_working_analyser_is_failed(worker):
     await instance.buffer.put(make_candidate(session_id, 5))
     await wait_until(lambda: repository.statuses and repository.statuses[-1][2] == "failed")
     assert [s for _, _, s in repository.statuses].count("pending") == 1   # one retry
+    await instance.stop()
+
+
+@pytest.mark.asyncio
+async def test_identical_still_view_reuses_analysis_but_new_view_is_analysed(worker):
+    """A phone held still saves a refresh frame every ~2 s; the identical
+    view reuses the previous OCR/detection instead of queueing more work."""
+    instance, repository, detector, redactor = worker
+    session_id = uuid4()
+    await instance.start()
+    await instance.start_session(session_id, "synthetic-token")
+    base = datetime.now(timezone.utc)
+    still = make_candidate(session_id, 5, received_at=base)
+    await instance.buffer.put(still)
+    await wait_until(lambda: len([s for s in repository.statuses if s[2] == "completed"]) == 1)
+    first_at = repository.saved[0][0].captured_at
+    same = replace(still, image=still.image.copy())
+    instance._enqueue_analysis({
+        "frame_id": uuid4(), "session_id": session_id,
+        "captured_at": first_at + timedelta(seconds=2.5),
+        "width": 80, "height": 64, "score": 1.0, "faces_at_capture": 0,
+        "jpeg": instance._encode(same.image), "thumb": instance._thumbnail(same.image),
+    })
+    await wait_until(lambda: len([s for s in repository.statuses if s[2] == "completed"]) == 2)
+    assert len(detector.seen) == 1 and instance.analyses_reused == 1
+    assert [o.label for o in repository.objects].count("cup") == 2   # results stored for both
+
+    different = make_candidate(session_id, 9)
+    instance._enqueue_analysis({
+        "frame_id": uuid4(), "session_id": session_id,
+        "captured_at": first_at + timedelta(seconds=3), "width": 80, "height": 64, "score": 1.0,
+        "faces_at_capture": 0, "jpeg": instance._encode(different.image),
+        "thumb": instance._thumbnail(different.image),
+    })
+    await wait_until(lambda: len([s for s in repository.statuses if s[2] == "completed"]) == 3)
+    assert len(detector.seen) == 2                       # a new view is analysed for real
     await instance.stop()

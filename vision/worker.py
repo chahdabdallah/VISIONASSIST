@@ -66,6 +66,8 @@ class VisionWorker:
         self.frames_analysed = 0
         self.analysis_dropped = 0
         self.analysis_retries = 0
+        self.analyses_reused = 0
+        self._recent_analyses = deque(maxlen=12)
         self.last_frame_size = (0, 0)
         self.processing_state = "idle"
         self.frames_evaluated = 0
@@ -440,6 +442,7 @@ class VisionWorker:
                     "score": item["score"],
                     "faces_at_capture": item.get("faces_at_capture", 0),
                     "jpeg": jpeg,
+                    "thumb": self._thumbnail(selected.image),
                 })
             except asyncio.CancelledError:
                 raise
@@ -463,6 +466,52 @@ class VisionWorker:
             items.remove(victim)
             self.analysis_dropped += 1
         self._analysis_ready.set()
+
+    # A held-still camera saves a refresh frame every ~2 s. Re-running OCR and
+    # detection on an identical view only builds a backlog, so such a frame
+    # takes the results of the analysed view it matches (same scene within
+    # a few seconds, nearly identical pixels). Frames a waiting question
+    # asked for are always analysed for real.
+    REUSE_MAX_SECONDS = 6.0
+    REUSE_MAX_DIFFERENCE = 3.0          # mean |difference| on a 32x32 grey thumbnail
+
+    @staticmethod
+    def _thumbnail(image):
+        try:
+            import cv2
+            import numpy as np
+
+            grey = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+            return cv2.resize(grey, (32, 32), interpolation=cv2.INTER_AREA).astype(np.float32)
+        except Exception:
+            return None
+
+    def _reusable_analysis(self, item):
+        thumb = item.get("thumb")
+        if thumb is None or item.get("priority"):
+            return None
+        for previous in reversed(self._recent_analyses):
+            if previous["session_id"] != item["session_id"]:
+                continue
+            if abs((previous["captured_at"] - item["captured_at"]).total_seconds()) > self.REUSE_MAX_SECONDS:
+                continue
+            if previous["thumb"].shape != thumb.shape:
+                continue
+            if float(abs(previous["thumb"] - thumb).mean()) <= self.REUSE_MAX_DIFFERENCE:
+                reply = dict(previous["reply"])
+                reply["timings"] = {}
+                reply["reused"] = True
+                return reply
+        return None
+
+    def _remember_analysis(self, item, reply):
+        if item.get("thumb") is None:
+            return
+        kept = {key: reply[key] for key in ("ok", "ocr", "objects") if key in reply}
+        self._recent_analyses.append({
+            "session_id": item["session_id"], "captured_at": item["captured_at"],
+            "thumb": item["thumb"], "reply": kept,
+        })
 
     @staticmethod
     def _bucket(item):
@@ -525,6 +574,7 @@ class VisionWorker:
         good = [item for item in near if item["score"] >= 0.6 * sharpest]
         choice = min(good, key=lambda item: abs((item["captured_at"] - moment).total_seconds()))
         done.append(choice["captured_at"])
+        choice["priority"] = True
         return choice
 
     def _take_analysis_item(self):
@@ -602,7 +652,8 @@ class VisionWorker:
             failures.append(("detection", reply["detection_error"]))
         elif "objects" in reply and not repository.add_objects(item["session_id"], item["frame_id"], detection_items):
             failures.append(("detection", "Object persistence scope mismatch"))
-        if "objects" in reply:
+        if "objects" in reply and not reply.get("reused"):
+            # A reused analysis keeps the conservative capture-time redaction.
             self._refine_redaction(item, detection_items)
         set_status = getattr(repository, "set_status", None)
         if set_status is not None:
@@ -664,7 +715,10 @@ class VisionWorker:
                         set_status, item["session_id"], item["frame_id"], "processing"
                     ):
                         raise RuntimeError("Processing status persistence scope mismatch")
-                    if self._use_analyzer():
+                    reused = self._reusable_analysis(item)
+                    if reused is not None:
+                        reply = reused
+                    elif self._use_analyzer():
                         reply = await asyncio.to_thread(self._analyzer.analyse, item["jpeg"])
                     else:
                         reply = await asyncio.to_thread(self._run_models_in_process, item["jpeg"])
@@ -677,6 +731,10 @@ class VisionWorker:
                         self._store_analysis, item, reply,
                     )
                     self.frames_analysed += 1
+                    if reused is not None:
+                        self.analyses_reused += 1
+                    elif not failures:
+                        self._remember_analysis(item, reply)
                     self._analysed_buckets.add(self._bucket(item))
                     if len(self._analysed_buckets) > 20000:
                         self._analysed_buckets.clear()
@@ -699,7 +757,7 @@ class VisionWorker:
                     else:
                         self.last_processing_error_category = None
                         self.processing_state = "running"
-                    if not failures and (ocr_items or detection_items) and (
+                    if reused is None and not failures and (ocr_items or detection_items) and (
                         self.embedding_service is not None
                         or getattr(self.settings, "embedding_enabled", False)
                     ):
@@ -906,6 +964,7 @@ class VisionWorker:
             "analysis_backlog": len(self._analysis_items),
             "analysis_dropped": self.analysis_dropped,
             "analysis_retries": self.analysis_retries,
+            "analyses_reused": self.analyses_reused,
             "save_backlog": len(self._persist_items),
             "analysis_process": (
                 dict(self._analyzer.status, restarts=self._analyzer.restarts)

@@ -705,6 +705,13 @@ class LocalAnswerPipeline:
                 for region in frames[0].ocr if isinstance(region, dict)
             ):
                 frames = frames[:1]
+            elif not re.search(
+                r"\b(signs|panneaux|all|everything|tout|tous|toutes)\b",
+                LocalAnswerPipeline._question_text(transcript),
+            ):
+                # "What did THE sign say?" means one sign: the best (most
+                # recent readable) one, not every text seen in the room.
+                frames = frames[:1]
             regions = LocalAnswerPipeline._ocr_regions(frames)
             # Quote clearly read text only when there is some: "EXIT", not
             # the "EXTT"/"HEZN" misreadings of neighbouring frames.

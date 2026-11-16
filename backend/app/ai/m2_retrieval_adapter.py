@@ -74,7 +74,11 @@ class M2RetrievalAdapter:
 
         candidates = self._search(request, window)
         exact = any(set(item.match_signals) & {"ocr", "object"} for item in candidates)
-        if not exact and self._content_words(request) and self._waiting_for_analysis(request, now):
+        if (
+            not exact
+            and (self._content_words(request) or self._reading_without_text(request))
+            and self._waiting_for_analysis(request, now)
+        ):
             # The thing asked about ("exit", "cup") may be in a frame that was
             # captured while walking but is still queued for OCR/detection.
             # Wait for the worker instead of answering from unrelated frames.
@@ -163,10 +167,21 @@ class M2RetrievalAdapter:
             candidate = candidate_map.get(row.frame_id)
             exact = bool(candidate and set(candidate.match_signals) & {"ocr", "object"})
             readable = self._readable_score(texts[row.frame_id])
+            if reading:
+                # Clear text, weighted by recency (half-life 60 s): "the sign
+                # we just saw" beats a sign from a minute ago, and a whole
+                # receipt beats one stray misread fragment ("BOS").
+                age = max(0.0, (request.anchor - row.captured_at).total_seconds())
+                return (
+                    0 if exact else 1,
+                    1 if row.captured_at > recent_cutoff else 0,
+                    -(readable * 0.5 ** (age / 60.0)),
+                    -row.captured_at.timestamp(),
+                    str(row.frame_id),
+                )
             return (
                 0 if exact else 1,
                 1 if row.captured_at > recent_cutoff else 0,
-                -(readable if reading else 0.0),
                 -(candidate.retrieval_score if candidate else 0.0),
                 -row.captured_at.timestamp(),
                 str(row.frame_id),
@@ -442,6 +457,53 @@ class M2RetrievalAdapter:
         self.service.embedding_service.encode("warm up")
         self._semantic_loaded = True
 
+    INDEX_LOOKBACK_MINUTES = 60
+
+    def index_missing_embeddings(self, limit=6):
+        """Give analysed frames their "meaning" vector, newest first.
+
+        The vision worker skips this while its analysis queue is long (on the
+        demo laptop: always), so search-by-meaning had nothing to search.
+        The API's encoder process is already loaded for questions; it indexes
+        the frames here instead, a few at a time. Returns frames indexed.
+        """
+        if not self._semantic_ready():
+            return 0
+        embedding = self.service.embedding_service
+        from sqlalchemy import or_ as _or
+
+        from vision.storage.repository import PostgreSQLFrameRepository
+
+        Frame, OCR, Obj, *_ = self.service._orm()
+        since = self.clock().astimezone(timezone.utc) - timedelta(minutes=self.INDEX_LOOKBACK_MINUTES)
+        with self.service.session_factory() as db:
+            frames = list(db.execute(
+                select(Frame.frame_id, Frame.session_id).where(
+                    Frame.processing_status == "completed",
+                    Frame.embedding.is_(None),
+                    Frame.captured_at >= since,
+                    _or(Frame.frame_id.in_(select(OCR.frame_id)),
+                        Frame.frame_id.in_(select(Obj.frame_id))),
+                ).order_by(Frame.captured_at.desc()).limit(limit)
+            ).all())
+            if not frames:
+                return 0
+            ids = [frame_id for frame_id, _ in frames]
+            ocr = {frame_id: [] for frame_id in ids}
+            objects = {frame_id: [] for frame_id in ids}
+            for row in db.scalars(select(OCR).where(OCR.frame_id.in_(ids))):
+                ocr[row.frame_id].append({"text": row.text, "bounding_box": row.bounding_box})
+            for row in db.scalars(select(Obj).where(Obj.frame_id.in_(ids))):
+                objects[row.frame_id].append({"label": row.label, "bounding_box": row.bounding_box})
+        repository = PostgreSQLFrameRepository(session_factory=self.service.session_factory)
+        indexed = 0
+        for frame_id, session_id in frames:
+            if embedding.index_observation(
+                repository, session_id, frame_id, ocr[frame_id], objects[frame_id],
+            ) is not None:
+                indexed += 1
+        return indexed
+
     def _semantic_enabled(self):
         return os.environ.get("VISION_EMBEDDING_ENABLED", "false").lower() == "true"
 
@@ -451,6 +513,7 @@ class M2RetrievalAdapter:
             and getattr(self.service.embedding_service, "_model", None) is not None
         )
 
+    MEMORY_ANALYSIS_POLL_SECONDS = 20.0
     MEMORY_ANALYSIS_GRACE_SECONDS = float(
         os.environ.get("QUESTION_MEMORY_ANALYSIS_GRACE_SECONDS", "20")
     )
@@ -464,9 +527,34 @@ class M2RetrievalAdapter:
         return [w for w in re.findall(r"[a-z0-9]+", folded)
                 if len(w) > 1 and w not in self._STOP_WORDS]
 
+    def _reading_without_text(self, request):
+        """A reading question ("what did the sign say?") with no clearly read
+        text in the asked period yet: the sign may still be in the queue."""
+        if not self._is_reading_question(request.transcript):
+            return False
+        Frame, OCR, *_ = self.service._orm()
+        with self.service.session_factory() as db:
+            rows = db.execute(
+                select(OCR.text, OCR.confidence).join(Frame, Frame.frame_id == OCR.frame_id).where(
+                    Frame.session_id == request.session_id,
+                    Frame.processing_status == "completed",
+                    Frame.captured_at <= request.anchor,
+                    *([Frame.captured_at >= request.start] if request.start else []),
+                    *([Frame.captured_at <= request.end] if request.end else []),
+                    OCR.confidence >= 0.8,
+                ).limit(200)
+            ).all()
+        return self._readable_score(rows) <= 0
+
     def _waiting_for_analysis(self, request, now):
         """Frames from the asked period still queued for analysis?"""
-        if (now - request.anchor).total_seconds() >= self.MEMORY_ANALYSIS_GRACE_SECONDS:
+        # Counted from the question AND from when retrieval began: slow
+        # speech recognition must not use up the whole wait before the
+        # search even starts (same rule as the current view).
+        if (
+            (now - request.anchor).total_seconds() >= self.MEMORY_ANALYSIS_GRACE_SECONDS
+            and self._polling_seconds(request, now) >= self.MEMORY_ANALYSIS_POLL_SECONDS
+        ):
             return False
         Frame, *_ = self.service._orm()
         with self.service.session_factory() as db:
@@ -571,7 +659,16 @@ class M2RetrievalAdapter:
             Frame.captured_at.desc(), Frame.frame_id.desc(),
         )
         if reading:
+            # Frames with clearly read words first ("EXIT", "PHO CAPITAL"):
+            # a busy scene puts fragments like "SS" or "TS" in every frame,
+            # which would otherwise crowd the real sign out of this list.
+            clear_text = select(OCR.frame_id).where(
+                OCR.confidence >= 0.8,
+                OCR.text.regexp_match(r"[[:alpha:]]{3,}|[0-9]{2,}"),
+            )
             with_text = list(db.scalars(
+                newest.where(Frame.frame_id.in_(clear_text)).limit(request.top_k * 6)
+            )) or list(db.scalars(
                 newest.where(Frame.frame_id.in_(select(OCR.frame_id)))
                 .limit(request.top_k * 6)
             ))

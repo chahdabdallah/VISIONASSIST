@@ -138,9 +138,11 @@ def test_memory_reading_quotes_each_sign_once():
         frame(age=6, ocr=[("EXT", 0.86)]),
         frame(age=7, ocr=[("ROOM 204", 0.9)]),
     )
-    answer, _ = L._answer_from_ocr("What did the sign we just saw say?", "en", frames, NOW, memory=True)
+    answer, _ = L._answer_from_ocr("What did the signs say?", "en", frames, NOW, memory=True)
     assert "EXIT" in answer and "EXT;" not in answer and "EXT”" not in answer
     assert "ROOM 204" in answer
+    single, _ = L._answer_from_ocr("What did the sign we just saw say?", "en", frames, NOW, memory=True)
+    assert "EXIT" in single and "ROOM 204" not in single
 
 
 def test_different_words_are_not_merged():
