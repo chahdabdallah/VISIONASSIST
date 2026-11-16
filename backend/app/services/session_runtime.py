@@ -23,6 +23,8 @@ class WorkerStatus(BaseModel):
     last_received_at: datetime | None = None
     last_processed_at: datetime | None = None
     processed_frame_count: int = Field(default=0, ge=0)
+    saved_frame_count: int = Field(default=0, ge=0)
+    analysis_state: str | None = None
     queue_depth: int = Field(default=0, ge=0)
 
 
@@ -90,6 +92,8 @@ class CoordinatorObserver:
                     last_received_at=reply.last_received_at,
                     last_processed_at=reply.last_processed_at,
                     processed_frame_count=reply.processed_frame_count,
+                    saved_frame_count=reply.saved_frame_count,
+                    analysis_state=reply.analysis_state,
                     queue_depth=reply.queue_depth,
                 )
             except Exception:
@@ -102,7 +106,9 @@ class CoordinatorObserver:
             and reply.camera_publisher_identity == f"camera_{session_id}"
             and reply.last_received_at is not None
             and reply.last_received_at.utcoffset() is not None
-            and reply.state in {"ready", "processing"}
+            # Usable video is about the camera: frames keep arriving even
+            # while the analysis models load or restart.
+            and reply.state in {"ready", "processing", "degraded"}
         ):
             age = (
                 datetime.now(timezone.utc) - reply.last_received_at

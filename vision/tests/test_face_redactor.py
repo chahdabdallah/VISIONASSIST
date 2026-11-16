@@ -37,3 +37,30 @@ def test_redactor_returns_copy_when_no_faces_are_detected():
     assert result.faces_redacted == 0
     assert result.image is not source
     assert np.array_equal(result.image, source)
+
+
+def test_redactor_is_safe_to_share_between_threads():
+    """The save thread and the refinement thread share one redactor."""
+    import threading
+
+    import numpy as np
+
+    from vision.privacy.face_redactor import FaceRedactor
+
+    redactor = FaceRedactor()
+    image = np.random.default_rng(0).integers(0, 255, (1280, 720, 3), dtype=np.uint8)
+    errors = []
+
+    def run():
+        try:
+            for _ in range(5):
+                redactor.redact(image)
+        except Exception as exc:          # pragma: no cover - the failure case
+            errors.append(exc)
+
+    threads = [threading.Thread(target=run) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert errors == []

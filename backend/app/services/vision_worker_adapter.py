@@ -147,9 +147,15 @@ class VisionWorkerAdapter:
             "stopped": "error",
         }.get(connection, "starting")
         processing_state = health.get("processing_state")
-        if state == "ready" and processing_state == "running":
+        analysis = self._analysis_state(health)
+        # "processing" means frames are really analysed (OCR + detection),
+        # not just received and saved. While the models load the worker is
+        # "ready" (connected, saving frames); a failed analyser is "degraded".
+        if state == "ready" and processing_state == "running" and analysis in {"ready", "in_process"}:
             state = "processing"
-        elif state in {"ready", "processing"} and processing_state == "degraded":
+        elif state in {"ready", "processing"} and (
+            processing_state == "degraded" or analysis in {"restarting", "unavailable"}
+        ):
             state = "degraded"
 
         received_at = None
@@ -176,9 +182,28 @@ class VisionWorkerAdapter:
             camera_publisher_identity=publisher if received else None,
             last_received_at=received_at if received else None,
             queue_depth=health.get("queue_depth", 0),
-            processed_frame_count=health.get("frames_persisted", 0),
+            processed_frame_count=health.get("frames_analysed", 0),
+            saved_frame_count=health.get("frames_persisted", 0),
+            analysis_state=analysis,
             last_processed_at=self._processed_at(health),
         )
+
+    @staticmethod
+    def _analysis_state(health):
+        process = health.get("analysis_process")
+        if process is None:
+            # Injected in-process services (tests); analysis runs inline.
+            return "in_process" if health.get("processing_state") else None
+        state = process.get("state") if isinstance(process, dict) else None
+        if state == "ready":
+            if not (process.get("ocr_ready") or process.get("detector_ready")):
+                return "unavailable"          # loaded, but neither model works
+            return "ready"
+        if state in {"loading", "stopped"}:
+            return "loading"
+        if state == "restarting":
+            return "restarting"
+        return "unavailable"
 
     @staticmethod
     def _processed_at(health):

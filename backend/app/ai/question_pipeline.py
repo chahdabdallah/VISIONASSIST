@@ -42,8 +42,16 @@ def _model_directory(settings):
 def ai_service_state(app, settings):
     """Report readiness only when the queue, local VLM, and voices exist."""
     pipeline_status = getattr(app.state, "question_pipeline_status", None)
-    if pipeline_status != "ready":
-        return "starting" if pipeline_status == "starting" else "unavailable"
+    if pipeline_status not in {"ready", "starting"}:
+        return "unavailable"
+    state = _model_service_state(app, settings)
+    # Models present but still warming up: "starting", never "ready".
+    if state == "ready" and pipeline_status == "starting":
+        return "starting"
+    return state
+
+
+def _model_service_state(app, settings):
     now = datetime.now(timezone.utc).timestamp()
     cached = getattr(app.state, "ai_service_health_cache", None)
     if cached is not None and now - cached[0] < 5:
@@ -77,6 +85,12 @@ def ai_service_state(app, settings):
                 state = "ready"
             except ImportError:
                 state = "degraded"
+        if state == "ready":
+            # A voice question also needs the Whisper worker to be running.
+            from backend.app.core.readiness import speech_worker_running
+
+            if speech_worker_running() is False:
+                state = "degraded"
     except Exception:
         state = "unavailable"
     app.state.ai_service_health_cache = (now, state)
@@ -94,7 +108,7 @@ def _fast_visual_engine():
         return None
 
 
-async def _warm_up_models(answer_pipeline, adapter):
+async def _warm_up_models(answer_pipeline, adapter, app=None):
     """Load Piper, the visual model and the search model before questions.
 
     Each step is optional: a failure only means the first question pays the
@@ -120,6 +134,18 @@ async def _warm_up_models(answer_pipeline, adapter):
             "unknown" if available is None else f"{available:.1f}",
         )
     steps.append(("semantic search", lambda: asyncio.to_thread(adapter.warm_up)))
+    try:
+        await _run_warm_up_steps(steps)
+    finally:
+        # Readiness is reported only once the models were loaded (or a load
+        # attempt finished), never while Piper/search are still loading.
+        if app is not None:
+            app.state.question_models_warm = True
+
+
+async def _run_warm_up_steps(steps):
+    import time
+
     for name, step in steps:
         started = time.monotonic()
         try:
@@ -168,9 +194,13 @@ async def question_pipeline(app):
     app.state.question_pipeline_health = monitor
     app.state.question_stage_runner = stage_runner
     app.state.question_pipeline_status = "starting"
+    app.state.question_models_warm = False
+
+    def current_status():
+        return monitor.status if app.state.question_models_warm else "starting"
 
     async def run():
-        app.state.question_pipeline_status = "ready"
+        app.state.question_pipeline_status = current_status()
         while not stop.is_set():
             try:
                 worked = await queue.run_once()
@@ -181,7 +211,7 @@ async def question_pipeline(app):
                 monitor.record_failure()
                 logger.warning("Question pipeline worker iteration failed; retrying.")
                 worked = False
-            app.state.question_pipeline_status = monitor.status
+            app.state.question_pipeline_status = current_status()
             if not worked:
                 try:
                     await asyncio.wait_for(
@@ -194,9 +224,9 @@ async def question_pipeline(app):
     task = asyncio.create_task(run(), name="visionassist-question-pipeline")
     app.state.question_pipeline_task = task
     warm_task = asyncio.create_task(
-        _warm_up_models(answer_pipeline, adapter), name="visionassist-model-warm-up",
+        _warm_up_models(answer_pipeline, adapter, app), name="visionassist-model-warm-up",
     )
-    logger.info("Persisted visual question pipeline started and ready.")
+    logger.info("Persisted visual question pipeline started; models are warming up.")
     try:
         yield
     finally:

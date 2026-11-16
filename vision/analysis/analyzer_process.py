@@ -217,11 +217,11 @@ class AnalysisServices:
 
         primary = UltralyticsDetector(
             checkpoint=getattr(settings, "yolo11_checkpoint", ""), name="YOLO11s COCO",
-            confidence=0.25,
+            confidence=0.25, image_size=512,
         )
         secondary = UltralyticsDetector(
             checkpoint=getattr(settings, "yoloe_checkpoint", ""), name="YOLOE-11s open vocabulary",
-            confidence=0.25,
+            confidence=0.25, image_size=512,
         )
         detector = ConsensusDetector(primary, secondary)
         # Load both models and run them once (first inference is slow).

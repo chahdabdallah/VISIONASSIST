@@ -203,3 +203,39 @@ def test_waiting_current_view_asks_worker_to_analyse_that_moment(auth_client, tm
         assert datetime.fromisoformat(data["expires"]) > now
     finally:
         generator.close()
+
+
+def test_sign_we_just_saw_beats_unrelated_semantic_matches(auth_client, tmp_path):
+    """Reproduces the live failure: "What did the sign we just saw say?" has no
+    searchable word, search-by-meaning returned unrelated (painting) frames,
+    and the EXIT frames from 3-5 s earlier were ignored."""
+    from types import SimpleNamespace
+
+    generator, db = _db()
+    try:
+        now = datetime.now(timezone.utc)
+        painting = _frame(db, tmp_path, age=300, now=now)
+        exit_sign = _frame(db, tmp_path, age=4, now=now, text="EXIT")
+        noisy = _frame(db, tmp_path, age=5, now=now, text="EXTT")
+        db.flush()
+        db.query(FrameOCR).filter(FrameOCR.frame_id == noisy).update({"confidence": 0.6})
+        _frame(db, tmp_path, age=0.5, now=now)                 # camera turned away
+        db.commit()
+        adapter = M2RetrievalAdapter(
+            service=_Service(db), image_storage_directory=tmp_path, clock=lambda: now,
+        )
+        adapter._search = lambda request, window: (SimpleNamespace(
+            frame_id=painting, match_signals=("semantic",), retrieval_score=0.4,
+            captured_at=now - timedelta(seconds=300), ocr_regions=(), objects=(),
+        ),)
+        evidence = adapter._retrieve(_request(
+            IntentKind.RECENT, "What did the sign we just saw say?", now,
+        ))
+        assert evidence[0].frame_id == exit_sign
+
+        from backend.app.ai.local_answer_pipeline import LocalAnswerPipeline
+        answer = LocalAnswerPipeline._answer_from_ocr(
+            "What did the sign we just saw say?", "en", evidence, now)
+        assert answer is not None and "EXIT" in answer[0] and "EXTT" not in answer[0]
+    finally:
+        generator.close()

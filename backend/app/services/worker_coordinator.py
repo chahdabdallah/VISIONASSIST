@@ -250,6 +250,20 @@ class WorkerCoordinator:
                 self._spare = None
                 logger.warning("Spare vision worker could not start: %s", type(exc).__name__)
 
+    def describe(self) -> dict:
+        """Process-level view for /health/ready (no session data)."""
+        with self._lock:
+            spare = self._spare
+            return {
+                "active_sessions": sum(
+                    1 for pipe, _ in self._workers.values() if pipe.process.poll() is None
+                ),
+                "spare_worker": (
+                    "running" if spare is not None and spare.process.poll() is None
+                    else "absent"
+                ),
+            }
+
     def _take_spare(self):
         spare, self._spare = self._spare, None
         if spare is None:

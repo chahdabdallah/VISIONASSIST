@@ -194,4 +194,15 @@ async def audio_validation_error_handler(
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 def health() -> HealthResponse:
+    """Liveness only: the API process answers. See /health/ready."""
     return HealthResponse(status="ok")
+
+
+@app.get("/health/ready", tags=["Health"])
+def health_ready(request: Request) -> JSONResponse:
+    """Every component a voice question needs, checked for real (503 if not)."""
+    from backend.app.core.config import get_settings
+    from backend.app.core.readiness import readiness_report
+
+    report = readiness_report(request.app, get_settings())
+    return JSONResponse(report, status_code=200 if report["status"] == "ready" else 503)

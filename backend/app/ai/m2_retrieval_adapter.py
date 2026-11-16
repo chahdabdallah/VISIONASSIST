@@ -92,6 +92,16 @@ class M2RetrievalAdapter:
             } if candidate_ids else {}
             ordered = [rows[i] for i in candidate_ids if i in rows]
             candidate_map = {item.frame_id: item for item in candidates}
+            if ordered and not exact and self._is_reading_question(request.transcript):
+                # "What did the sign we just saw say?" names no searchable
+                # word, and search-by-meaning only covers frames indexed so
+                # far. Always consider the recent frames that contain text;
+                # the ranking below puts clearly readable ones first.
+                known = {row.frame_id for row in ordered}
+                ordered += [
+                    row for row in self._recent_observations(db, request, Frame, OCR, Obj)
+                    if row.frame_id not in known
+                ]
             if not ordered:
                 # Nothing matched the question's words. A memory question
                 # still refers to something the camera saw, so offer the most
@@ -126,8 +136,11 @@ class M2RetrievalAdapter:
 
         total = 0.0
         for text, confidence in texts_with_confidence:
+            confidence = float(confidence or 0)
+            if confidence < 0.8:
+                continue                  # "HEZN", "EXTT": texture, not a sign
             tokens = re.findall(r"[^\W\d_]{3,}|\d{2,}", text or "")
-            total += float(confidence or 0) * len(tokens)
+            total += confidence * len(tokens)
         return total
 
     def _rank_memory(self, db, request, rows, candidate_map, OCR):
@@ -142,8 +155,9 @@ class M2RetrievalAdapter:
             texts[frame_id].append((text_value, confidence))
         reading = self._is_reading_question(request.transcript)
         # "The door I passed" refers to something before the question; frames
-        # from the last few seconds are the current view, not the memory.
-        recent_cutoff = request.anchor - timedelta(seconds=6)
+        # from the last ~2 s show the current view, not the memory. (6 s hid
+        # "the sign we just saw" when the user had only just turned away.)
+        recent_cutoff = request.anchor - timedelta(seconds=2)
 
         def key(row):
             candidate = candidate_map.get(row.frame_id)
@@ -559,7 +573,7 @@ class M2RetrievalAdapter:
         if reading:
             with_text = list(db.scalars(
                 newest.where(Frame.frame_id.in_(select(OCR.frame_id)))
-                .limit(request.top_k)
+                .limit(request.top_k * 6)
             ))
             if with_text:
                 return with_text

@@ -24,6 +24,8 @@ class FakeWorker:
         self.fail_stop = False
         self.processing_state = None
         self.persisted = 0
+        self.analysed = 0
+        self.analysis_process = None
         self.last_processed_at = None
 
     async def start(self):
@@ -47,6 +49,8 @@ class FakeWorker:
             "queue_depth": 0,
             "processing_state": self.processing_state,
             "frames_persisted": self.persisted,
+            "frames_analysed": self.analysed,
+            "analysis_process": self.analysis_process,
             "last_processed_at": self.last_processed_at,
         }
 
@@ -100,10 +104,30 @@ def test_start_status_stop_and_restart_denial():
         worker.processing_state = "running"
         worker.persisted = 3
         worker.last_processed_at = datetime.now(timezone.utc).isoformat()
+        # Frames saved while the OCR/detection models still load: connected
+        # ("ready"), but not "processing", and nothing counted as processed.
+        worker.analysis_process = {"state": "loading"}
+        reply = await adapter.handle(status)
+        assert reply.state == "ready"
+        assert reply.analysis_state == "loading"
+        assert reply.saved_frame_count == 3
+        assert reply.processed_frame_count == 0
+
+        worker.analysis_process = {"state": "ready", "ocr_ready": True, "detector_ready": True}
+        worker.analysed = 2
         reply = await adapter.handle(status)
         assert reply.state == "processing"
-        assert reply.processed_frame_count == 3
+        assert reply.processed_frame_count == 2
+        assert reply.saved_frame_count == 3
         assert reply.last_processed_at is not None
+
+        worker.analysis_process = {"state": "restarting", "reason": "crashed"}
+        reply = await adapter.handle(status)
+        assert reply.state == "degraded" and reply.analysis_state == "restarting"
+
+        worker.analysis_process = {"state": "ready", "ocr_ready": False, "detector_ready": False}
+        reply = await adapter.handle(status)
+        assert reply.state == "degraded" and reply.analysis_state == "unavailable"
 
         stop = WorkerControlCommand(
             action="stop", session_id=start.session_id,

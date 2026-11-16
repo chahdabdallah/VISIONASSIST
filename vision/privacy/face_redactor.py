@@ -7,6 +7,7 @@ guaranteed anonymizer. The source frame is never modified in place.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import threading
 
 import cv2
 import numpy as np
@@ -34,6 +35,10 @@ class FaceRedactor:
             raise ValueError("detection_max_dimension must be at least 160")
         self.cascades = tuple(cascades)
         self.detection_max_dimension = int(detection_max_dimension)
+        # OpenCV cascades are not thread-safe: the save thread and the
+        # analysis-refinement thread used the same cascade at once and
+        # OpenCV raised "scaleIdx < scaleData->size()" (refinement skipped).
+        self._lock = threading.Lock()
 
     @staticmethod
     def _overlap(a, b):
@@ -46,6 +51,10 @@ class FaceRedactor:
         return intersection / union if union else 0.0
 
     def _detect(self, gray):
+        with self._lock:
+            return self._detect_unlocked(gray)
+
+    def _detect_unlocked(self, gray):
         height, width = gray.shape[:2]
         scale = min(1.0, self.detection_max_dimension / max(height, width))
         sample = (

@@ -677,6 +677,10 @@ class LocalAnswerPipeline:
             ):
                 frames = frames[:1]
             regions = LocalAnswerPipeline._ocr_regions(frames)
+            # Quote clearly read text only when there is some: "EXIT", not
+            # the "EXTT"/"HEZN" misreadings of neighbouring frames.
+            clear = [region for region in regions if region["confidence"] >= 0.8]
+            regions = clear or regions
             phrases = []
             for frame_index in range(len(frames)):
                 phrases.extend([
