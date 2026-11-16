@@ -364,3 +364,66 @@ def test_session_reuses_the_prewarmed_analyser(monkeypatch):
     assert started == [client]
     assert analyzer_process.take_prewarmed() is client
     assert analyzer_process.take_prewarmed() is None
+
+
+@pytest.mark.asyncio
+async def test_frames_wait_for_a_restarting_analyser_instead_of_failing(worker):
+    """A slow/failed model load used to mark every queued frame "failed"
+    (218 of 248 in one session). Frames now wait and are analysed later."""
+    from vision.analysis.analyzer_process import AnalyzerUnavailable
+
+    instance, repository, detector, redactor = worker
+    instance.ANALYSIS_RETRY_DELAY = 0.02
+    calls = {"n": 0}
+
+    class FlakyAnalyzer:
+        status = {"state": "restarting"}
+        restarts = 1
+
+        def analyse(self, jpeg, timeout=None):
+            calls["n"] += 1
+            if calls["n"] <= 4:
+                raise AnalyzerUnavailable("Analysis process is restarting")
+            return instance._run_models_in_process(jpeg)
+
+        def close(self):
+            pass
+
+    instance._analyzer = FlakyAnalyzer()
+    session_id = uuid4()
+    await instance.start()
+    await instance.start_session(session_id, "synthetic-token")
+    await instance.buffer.put(make_candidate(session_id, 5))
+    await wait_until(lambda: repository.statuses and repository.statuses[-1][2] == "completed")
+    states = [status for _, _, status in repository.statuses]
+    assert "failed" not in states
+    assert states.count("pending") == 4                 # handed back four times
+    assert instance.get_health()["analysis_retries"] == 4
+    await instance.stop()
+
+
+@pytest.mark.asyncio
+async def test_frame_that_times_out_on_a_working_analyser_is_failed(worker):
+    from vision.analysis.analyzer_process import AnalyzerTimeout
+
+    instance, repository, detector, redactor = worker
+    instance.ANALYSIS_RETRY_DELAY = 0.02
+
+    class StuckAnalyzer:
+        status = {"state": "ready"}
+        restarts = 0
+
+        def analyse(self, jpeg, timeout=None):
+            raise AnalyzerTimeout("Analysis analyse timed out")
+
+        def close(self):
+            pass
+
+    instance._analyzer = StuckAnalyzer()
+    session_id = uuid4()
+    await instance.start()
+    await instance.start_session(session_id, "synthetic-token")
+    await instance.buffer.put(make_candidate(session_id, 5))
+    await wait_until(lambda: repository.statuses and repository.statuses[-1][2] == "failed")
+    assert [s for _, _, s in repository.statuses].count("pending") == 1   # one retry
+    await instance.stop()

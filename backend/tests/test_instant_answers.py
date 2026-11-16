@@ -129,3 +129,22 @@ def test_scene_question_keeps_furniture_even_if_it_also_reads_like_an_object_que
     item = frame(objects=[("chair", 0.89), ("microwave", 0.72)])
     answer, _, _ = L._answer_from_detections(question, language, (item,), NOW)
     assert ("chaise" if language == "fr" else "chair") in answer
+
+
+def test_memory_reading_quotes_each_sign_once():
+    """Live run answered "EXIT; EXT": two frames of one sign, one misread."""
+    frames = (
+        frame(age=5, ocr=[("EXIT", 0.95)]),
+        frame(age=6, ocr=[("EXT", 0.86)]),
+        frame(age=7, ocr=[("ROOM 204", 0.9)]),
+    )
+    answer, _ = L._answer_from_ocr("What did the sign we just saw say?", "en", frames, NOW, memory=True)
+    assert "EXIT" in answer and "EXT;" not in answer and "EXT”" not in answer
+    assert "ROOM 204" in answer
+
+
+def test_different_words_are_not_merged():
+    readings = L._distinct_readings([
+        {"text": "Silk", "confidence": 0.9}, {"text": "Milk", "confidence": 0.9},
+    ])
+    assert readings == ["Silk", "Milk"]

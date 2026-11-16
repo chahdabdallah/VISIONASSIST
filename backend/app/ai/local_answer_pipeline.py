@@ -570,6 +570,35 @@ class LocalAnswerPipeline:
         )
 
     @staticmethod
+    def _distinct_readings(regions):
+        """One reading per sign: several frames of the same sign give "EXIT",
+        "EXT", "EXIT." - keep only the most confident version of each."""
+        from difflib import SequenceMatcher
+
+        def key(text):
+            return re.sub(r"[^\w]", "", unicodedata.normalize("NFKC", text).casefold())
+
+        kept = []                                  # [region], order of first appearance
+        for region in regions:
+            text = key(region["text"])
+            if not text:
+                continue
+            for index, other in enumerate(kept):
+                other_text = key(other["text"])
+                similar = (
+                    SequenceMatcher(None, text, other_text).ratio() >= 0.8
+                    or (min(len(text), len(other_text)) >= 3
+                        and (text in other_text or other_text in text))
+                )
+                if similar:
+                    if region["confidence"] > other["confidence"]:
+                        kept[index] = region
+                    break
+            else:
+                kept.append(region)
+        return [region["text"] for region in kept]
+
+    @staticmethod
     def _ocr_regions(evidence, *, max_frames=5, max_regions=20):
         regions = []
         seen = set()
@@ -681,13 +710,13 @@ class LocalAnswerPipeline:
             # the "EXTT"/"HEZN" misreadings of neighbouring frames.
             clear = [region for region in regions if region["confidence"] >= 0.8]
             regions = clear or regions
-            phrases = []
+            ordered = []
             for frame_index in range(len(frames)):
-                phrases.extend([
-                    region["text"] for region in regions
+                ordered.extend([
+                    region for region in regions
                     if region["frame_index"] == frame_index
                 ][:3])
-            phrases = phrases[:8]
+            phrases = LocalAnswerPipeline._distinct_readings(ordered)[:8]
         else:
             phrases = [
                 region["text"]

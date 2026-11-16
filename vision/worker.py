@@ -65,6 +65,7 @@ class VisionWorker:
         self._latest_analysed_capture = None
         self.frames_analysed = 0
         self.analysis_dropped = 0
+        self.analysis_retries = 0
         self.last_frame_size = (0, 0)
         self.processing_state = "idle"
         self.frames_evaluated = 0
@@ -237,6 +238,9 @@ class VisionWorker:
     MAX_PERSIST_BACKLOG = 300
     CURRENT_VIEW_STALE_SECONDS = 2.0
     ANALYSIS_JOB_TIMEOUT = 60.0
+    # A busy laptop once needed >300 s to load PaddleOCR; frames now wait
+    # for the analyser instead of failing, so allow a generous first load.
+    ANALYSIS_LOAD_TIMEOUT = 600.0
 
     def _use_analyzer(self):
         """Real deployments analyse out of process; tests inject services."""
@@ -258,7 +262,9 @@ class VisionWorker:
 
         # A spare worker process starts loading the models before any session
         # exists; reuse that analyser (start() then just waits for it).
-        self._analyzer = take_prewarmed() or AnalyzerClient(job_timeout=self.ANALYSIS_JOB_TIMEOUT)
+        self._analyzer = take_prewarmed() or AnalyzerClient(
+            job_timeout=self.ANALYSIS_JOB_TIMEOUT, load_timeout=self.ANALYSIS_LOAD_TIMEOUT,
+        )
         # Models load in the background while LiveKit connects and frames are
         # already being captured and saved.
         self._analyzer_task = asyncio.ensure_future(asyncio.to_thread(self._analyzer.start))
@@ -704,6 +710,8 @@ class VisionWorker:
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
+                    if self._analysis_unavailable(exc) and await self._requeue_for_retry(item, exc):
+                        continue
                     self.processing_failures += 1
                     self.last_processing_error_category = type(exc).__name__
                     self.processing_state = "degraded"
@@ -717,6 +725,52 @@ class VisionWorker:
                         pass
         finally:
             self.processing_state = "stopped"
+
+    # A frame is retried while the analysis process is loading, restarting or
+    # backing off: that is not the frame's fault. Only a frame that keeps
+    # failing on a working analyser (e.g. it times out every time) is failed.
+    MAX_FRAME_TIMEOUTS = 2
+    ANALYSIS_RETRY_DELAY = 2.0
+
+    @staticmethod
+    def _analysis_unavailable(exc):
+        from vision.analysis.analyzer_process import AnalyzerUnavailable
+
+        return isinstance(exc, AnalyzerUnavailable)
+
+    async def _requeue_for_retry(self, item, exc):
+        from vision.analysis.analyzer_process import AnalyzerTimeout
+
+        if isinstance(exc, AnalyzerTimeout) and "analyse timed out" in str(exc).lower():
+            item["timeouts"] = item.get("timeouts", 0) + 1
+            if item["timeouts"] >= self.MAX_FRAME_TIMEOUTS:
+                return False                  # this frame itself is the problem
+        self.analysis_retries = getattr(self, "analysis_retries", 0) + 1
+        self.last_processing_error_category = type(exc).__name__
+        self.processing_state = "degraded"
+        try:
+            await asyncio.to_thread(
+                self._ensure_repository().set_status,
+                item["session_id"], item["frame_id"], "pending",
+            )
+        except Exception:
+            pass
+        # Back into the queue in capture order; the normal priority rules
+        # (question moment, current view, route coverage) pick it again.
+        items = self._analysis_items
+        position = len(items)
+        while position > 0 and items[position - 1]["captured_at"] > item["captured_at"]:
+            position -= 1
+        items.insert(position, item)
+        self._analysis_ready.set()
+        if self.analysis_retries == 1 or self.analysis_retries % 50 == 0:
+            logger.warning(
+                "Analysis process unavailable (%s); %d frame(s) kept for retry.",
+                exc, self.analysis_retries,
+            )
+        # Wait for the analyser instead of spinning through the backlog.
+        await asyncio.sleep(self.ANALYSIS_RETRY_DELAY)
+        return True
 
     async def _monitor_event_loop(self):
         """Log (with every thread's stack) if the event loop stalls."""
@@ -851,6 +905,7 @@ class VisionWorker:
             "frames_analysed": self.frames_analysed,
             "analysis_backlog": len(self._analysis_items),
             "analysis_dropped": self.analysis_dropped,
+            "analysis_retries": self.analysis_retries,
             "save_backlog": len(self._persist_items),
             "analysis_process": (
                 dict(self._analyzer.status, restarts=self._analyzer.restarts)

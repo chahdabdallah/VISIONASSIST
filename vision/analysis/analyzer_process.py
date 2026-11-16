@@ -605,7 +605,7 @@ def prewarm(job_timeout=60.0):
     with _PREWARM_LOCK:
         if _PREWARMED is not None:
             return _PREWARMED
-        client = AnalyzerClient(job_timeout=job_timeout)
+        client = AnalyzerClient(job_timeout=job_timeout, load_timeout=600.0)
 
         def load():
             try:
