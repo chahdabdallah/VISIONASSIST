@@ -15,9 +15,24 @@ from backend.app.core.logging_setup import configure_logging
 configure_logging("backend-app.log")
 
 
+async def _close_abandoned_sessions():
+    """Mark long-abandoned phone sessions stopped; never blocks startup."""
+    import asyncio
+    from backend.app.services.stale_sessions import (
+        close_abandoned_sessions_at_startup,
+    )
+    try:
+        await asyncio.wait_for(
+            asyncio.to_thread(close_abandoned_sessions_at_startup), timeout=10,
+        )
+    except Exception:
+        pass
+
+
 @asynccontextmanager
 async def session_lifespan(app: FastAPI):
     settings = get_settings()
+    await _close_abandoned_sessions()
     coordinator = None
     claim = None
     app.state.worker_coordinator = None

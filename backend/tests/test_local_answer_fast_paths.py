@@ -76,3 +76,20 @@ def test_object_question_with_detection_names_the_label():
     )
     assert "cup" in answer
     assert uncertain is True
+
+
+def test_separate_sign_words_are_not_glued_together_for_speech():
+    """'DEPUIS' and 'QUAND' read as two regions must stay two spoken words."""
+    from dataclasses import replace
+
+    item = replace(evidence(text="DEPUIS", language=None), ocr=(
+        {"text": "DEPUIS", "confidence": 0.97, "language": None, "bounding_box": [0, 0, 100, 15]},
+        {"text": "QUAND", "confidence": 0.97, "language": None, "bounding_box": [0, 20, 100, 35]},
+    ))
+    segments = LocalAnswerPipeline._speech_segments(
+        "Je peux lire : « DEPUIS; QUAND ». Fin.", "fr", (item,),
+    )
+    spoken = "".join(text for text, _ in segments)
+    assert "DEPUISQUAND" not in spoken
+    assert "DEPUIS; QUAND" in spoken
+    assert all(lang == "fr" for _, lang in segments)

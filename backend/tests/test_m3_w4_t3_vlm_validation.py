@@ -114,7 +114,9 @@ def test_valid_vlm_response_is_accepted(monkeypatch, language):
     assert source == "vlm"
 
 
-def test_invalid_answer_stops_before_speech_synthesis(monkeypatch):
+def test_invalid_answer_is_never_spoken_and_a_safe_answer_is_given(monkeypatch):
+    """Issue 11: invalid visual-model output is still never spoken, but the
+    question no longer fails: the user hears a safe answer instead."""
     import asyncio
 
     pipeline = object.__new__(LocalAnswerPipeline)
@@ -138,12 +140,14 @@ def test_invalid_answer_stops_before_speech_synthesis(monkeypatch):
         pipeline, "_generate_answer", invalid_answer
     )
 
-    monkeypatch.setattr(
-        pipeline,
-        "_begin_synthesis",
-        lambda *args: synthesis_calls.append("started"),
-    )
+    class StopAfterSynthesisStarts(Exception):
+        pass
 
+    def begin_synthesis(job, answer_text, uncertain):
+        synthesis_calls.append((answer_text, uncertain))
+        raise StopAfterSynthesisStarts()      # the spoken text is what we check
+
+    monkeypatch.setattr(pipeline, "_begin_synthesis", begin_synthesis)
     monkeypatch.setattr(
         pipeline,
         "_fail",
@@ -153,7 +157,13 @@ def test_invalid_answer_stops_before_speech_synthesis(monkeypatch):
     job = SimpleNamespace(question_id="task52-test")
     selection = SimpleNamespace(evidence=[object()])
 
-    asyncio.run(pipeline.process(job, selection))
+    try:
+        asyncio.run(pipeline.process(job, selection))
+    except StopAfterSynthesisStarts:
+        pass
 
-    assert failed_codes == ["ANSWER_MODEL_INVALID_RESULT"]
-    assert synthesis_calls == []
+    # Only the test's own stop after synthesis began; never the model error.
+    assert "ANSWER_MODEL_INVALID_RESULT" not in failed_codes
+    [(spoken, uncertain)] = synthesis_calls
+    assert uncertain is True
+    assert "could not get a clear answer" in spoken and "try again" in spoken

@@ -58,7 +58,12 @@ class EvidenceOrchestrator:
 
         start, end = intent.start, intent.end
         if intent.kind == IntentKind.CURRENT:
-            start = now - timedelta(seconds=self.freshness_seconds)
+            # Freshness is measured from when the question was asked, the
+            # same moment the retrieval adapter searches around. Measuring it
+            # from now would reject the question's own frame whenever speech
+            # recognition takes longer than the freshness interval. The
+            # anchor is never after now, so this only ever widens the window.
+            start = intent.anchor - timedelta(seconds=self.freshness_seconds)
             # Frames can arrive while the user is finishing the spoken
             # question. For a current-view request, use the newest saved frame
             # available now, while retaining the short freshness bound.

@@ -198,3 +198,34 @@ def test_answer_waits_briefly_for_the_question_frame_analysis(monkeypatch):
     evidence = (VisualEvidence(**vars(pending[0])),)
     answer, _, source = item._generate_answer("What object is that?", "en", evidence, NOW)
     assert source == "detector" and "cup" in answer and calls["n"] >= 3
+
+
+def test_safe_answer_uses_verified_detections_and_text():
+    from backend.app.ai.local_answer_pipeline import LocalAnswerPipeline as L
+
+    frame = SimpleNamespace(processing_status="completed",
+                            objects=({"label": "cup", "confidence": 0.9},
+                                     {"label": "toilet", "confidence": 0.3}),
+                            ocr=({"text": "EXIT", "confidence": 0.95, "language": None,
+                                  "bounding_box": [0, 0, 1, 1]},))
+    answer, uncertain = L._safe_answer("en", [frame])
+    assert uncertain is True
+    assert "cup" in answer and "toilet" not in answer and "EXIT" in answer
+    answer_fr, _ = L._safe_answer("fr", [frame])
+    assert "tasse" in answer_fr and "Réessayez" in answer_fr
+    nothing, _ = L._safe_answer("en", [])
+    assert "could not get a clear answer" in nothing
+
+
+def test_only_visual_model_failures_are_recovered():
+    from backend.app.ai.local_answer_pipeline import LocalAnswerPipeline as L
+
+    item = object.__new__(L)
+    question = {"language": "en"}
+    selection = SimpleNamespace(evidence=[])
+    job = SimpleNamespace(question_id="q")
+    for code in ("ANSWER_MODEL_INVALID_RESULT", "ANSWER_MODEL_UNAVAILABLE"):
+        text, uncertain, source = item._recover_answer(job, question, selection, code)
+        assert source == "fallback" and uncertain is True and text
+    with pytest.raises(RuntimeError, match="ANSWER_AUDIO_UNAVAILABLE"):
+        item._recover_answer(job, question, selection, "ANSWER_AUDIO_UNAVAILABLE")

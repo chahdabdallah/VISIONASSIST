@@ -121,12 +121,21 @@ class LocalAnswerPipeline:
                     )
             except StageError as error:
                 if model_error:
-                    raise RuntimeError(model_error[-1]) from None
-                raise RuntimeError(
-                    "ANSWER_MODEL_UNAVAILABLE"
-                    if error.code in {"timeout", "overloaded"}
-                    else "ANSWER_MODEL_INVALID_RESULT"
-                ) from None
+                    failure = model_error[-1]
+                else:
+                    failure = (
+                        "ANSWER_MODEL_UNAVAILABLE"
+                        if error.code in {"timeout", "overloaded"}
+                        else "ANSWER_MODEL_INVALID_RESULT"
+                    )
+                answer_text, uncertain, answer_source = self._recover_answer(
+                    job, question, selection, failure,
+                )
+            except RuntimeError as error:
+                # Without a stage runner the model error arrives directly.
+                answer_text, uncertain, answer_source = self._recover_answer(
+                    job, question, selection, str(error),
+                )
             if (
                 not isinstance(answer_text, str)
                 or not answer_text.strip()
@@ -832,6 +841,85 @@ class LocalAnswerPipeline:
                 return fallback
             raise
 
+    RECOVERABLE_MODEL_ERRORS = frozenset({
+        "ANSWER_MODEL_INVALID_RESULT", "ANSWER_MODEL_UNAVAILABLE",
+    })
+
+    def _recover_answer(self, job, question, selection, failure):
+        """Never fail a question just because the visual model failed.
+
+        Called only after the visual model (with its own retry) failed or
+        timed out. The model's invalid output is never spoken; instead the
+        user hears what the detector and OCR verified for this view, or a
+        clear request to try again. Other errors still fail the question.
+        """
+        if failure not in self.RECOVERABLE_MODEL_ERRORS:
+            raise RuntimeError(failure)
+        answer, uncertain = self._safe_answer(question.get("language"), selection.evidence)
+        logger.warning(
+            "Question %s: visual model failed (%s); answered from verified records instead.",
+            getattr(job, "question_id", "?"), failure,
+        )
+        return answer, uncertain, "fallback"
+
+    @staticmethod
+    def _safe_answer(language, evidence):
+        french = language == "fr"
+        labels, seen = [], set()
+        frames = [
+            item for item in list(evidence or ())[:3]
+            if getattr(item, "processing_status", None) == "completed"
+        ]
+        for item in frames:
+            for detection in getattr(item, "objects", ()) or ():
+                try:
+                    label = str(detection.get("label", "")).strip()
+                    confident = float(detection.get("confidence", 0)) >= 0.5
+                except (AttributeError, TypeError, ValueError):
+                    continue
+                if label and confident and label.casefold() not in seen:
+                    seen.add(label.casefold())
+                    labels.append(
+                        LocalAnswerPipeline.FRENCH_LABELS.get(label.casefold(), label)
+                        if french else label
+                    )
+        try:
+            regions = [
+                region for region in LocalAnswerPipeline._ocr_regions(frames[:1])
+                if region["confidence"] >= 0.8
+            ]
+            texts = LocalAnswerPipeline._distinct_readings(regions)[:3]
+        except Exception:
+            texts = []
+        parts = []
+        if french:
+            if labels:
+                parts.append("Le détecteur voit : " + ", ".join(labels[:4]) + ".")
+            if texts:
+                parts.append("Texte lisible : " + " ; ".join(texts) + ".")
+            evidence_text = (
+                "Je n'ai pas pu produire une description complète. " + " ".join(parts)
+                if parts else
+                "Je n'ai pas pu obtenir une réponse claire à partir de cette vue."
+            )
+            return (
+                "Éléments visibles: " + evidence_text + "\n"
+                "Incertitudes: Réessayez en tenant la caméra immobile.", True,
+            )
+        if labels:
+            parts.append("The camera detector sees: " + ", ".join(labels[:4]) + ".")
+        if texts:
+            parts.append("Readable text: " + "; ".join(texts) + ".")
+        evidence_text = (
+            "I could not produce a full description. " + " ".join(parts)
+            if parts else
+            "I could not get a clear answer from this view."
+        )
+        return (
+            "Visible evidence: " + evidence_text + "\n"
+            "Unknown or unverified: Please try again, holding the camera steady.", True,
+        )
+
     REFRESH_WAIT_SECONDS = 20.0
 
     def _refresh_evidence(self, evidence, wait_seconds=None):
@@ -1216,14 +1304,20 @@ class LocalAnswerPipeline:
         # answer. Such separators carry no spoken content, so omit them and
         # coalesce adjacent spans that use the same voice.
         spoken = []
+        separator = ""
         for text, lang in spans:
             has_speech_content = any(character.isalnum() for character in text)
             if not text.strip() or not has_speech_content:
+                # Never synthesised on its own, but kept between the words it
+                # separates: dropping "; " glued "DEPUIS" and "QUAND" into
+                # "DEPUISQUAND", so the silent French "s" was pronounced.
+                separator += text
                 continue
             if spoken and spoken[-1][1] == lang:
-                spoken[-1] = (spoken[-1][0] + text, lang)
+                spoken[-1] = (spoken[-1][0] + separator + text, lang)
             else:
                 spoken.append((text, lang))
+            separator = ""
         return spoken
 
     def _synthesize(self, answer_text, language, evidence):
