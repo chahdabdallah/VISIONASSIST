@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import SessionStatusPanel from "../features/status/SessionStatusPanel";
 
 describe("SessionStatusPanel", () => {
-  it("renders backend-owned health values and labels absent database health honestly", () => {
+  it("renders backend-owned health values and the database answering the status request", () => {
     render(<SessionStatusPanel
       isLoading={false}
       isFetching={false}
@@ -18,7 +18,7 @@ describe("SessionStatusPanel", () => {
     />);
     expect(screen.getByText("Streaming")).toBeInTheDocument();
     expect(screen.getByText("Database")).toBeInTheDocument();
-    expect(screen.getAllByText("Not available").length).toBeGreaterThan(0);
+    expect(screen.getByText("Connected (PostgreSQL)")).toBeInTheDocument();
     expect(screen.getByText("Processing")).toBeInTheDocument();
   });
 

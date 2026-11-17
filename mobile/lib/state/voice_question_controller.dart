@@ -19,6 +19,7 @@ enum VoiceQuestionStatus {
   processing,
   authenticationRequired,
   answerReady,
+  uncertain,
   playing,
   completed,
   permissionDenied,
@@ -35,6 +36,8 @@ class VoiceQuestionState {
   final String? transcript;
   final String? answer;
   final String? sessionId;
+  final bool answerIsUncertain;
+  final List<String> evidenceFrameIds;
   final int recordingSeconds;
   const VoiceQuestionState({
     required this.status,
@@ -43,6 +46,8 @@ class VoiceQuestionState {
     this.transcript,
     this.answer,
     this.sessionId,
+    this.answerIsUncertain = false,
+    this.evidenceFrameIds = const [],
     this.recordingSeconds = 0,
   });
   VoiceQuestionState copyWith({
@@ -52,6 +57,8 @@ class VoiceQuestionState {
     String? transcript,
     String? answer,
     String? sessionId,
+    bool? answerIsUncertain,
+    List<String>? evidenceFrameIds,
     int? recordingSeconds,
   }) => VoiceQuestionState(
     status: status ?? this.status,
@@ -60,6 +67,8 @@ class VoiceQuestionState {
     transcript: transcript ?? this.transcript,
     answer: answer ?? this.answer,
     sessionId: sessionId ?? this.sessionId,
+    answerIsUncertain: answerIsUncertain ?? this.answerIsUncertain,
+    evidenceFrameIds: evidenceFrameIds ?? this.evidenceFrameIds,
     recordingSeconds: recordingSeconds ?? this.recordingSeconds,
   );
 }
@@ -86,6 +95,8 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
   Timer? _recordingTimer;
   Timer? _pollTimer;
   bool _busy = false;
+  int _operationEpoch = 0;
+  final Set<String> _autoPlaybackStartedQuestionIds = <String>{};
 
   @override
   VoiceQuestionState build() {
@@ -102,7 +113,7 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
   }
 
   void setLanguage(String language) {
-    if ((language == 'en' || language == 'fr') &&
+    if ((language == 'auto' || language == 'en' || language == 'fr') &&
         state.status != VoiceQuestionStatus.recording) {
       state = state.copyWith(language: language, message: null);
     }
@@ -209,6 +220,7 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
       return;
     }
     _busy = true;
+    final operation = ++_operationEpoch;
     state = state.copyWith(
       status: VoiceQuestionStatus.uploading,
       message: 'Confirming the active camera session...',
@@ -236,11 +248,23 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
       await _recorder.delete(file);
       _audioFile = null;
       _questionId = accepted.questionId;
+      if (accepted.sessionId != session ||
+          accepted.language != state.language) {
+        state = state.copyWith(
+          status: VoiceQuestionStatus.processingFailed,
+          message: 'The backend accepted a question for a different session or language.',
+        );
+        return;
+      }
       state = state.copyWith(
         status: VoiceQuestionStatus.processing,
         message: 'Processing your question...',
       );
-      await _pollResult(accepted.questionId);
+      await _pollResult(
+        accepted.questionId,
+        sessionId: session,
+        operation: operation,
+      );
     } on QuestionApiException catch (error) {
       state = state.copyWith(
         status: VoiceQuestionStatus.uploadFailed,
@@ -251,9 +275,32 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
     }
   }
 
-  Future<void> _pollResult(String questionId) async {
+  bool _isCurrentOperation(int operation, String sessionId) {
+    final session = ref.read(sessionLifecycleControllerProvider);
+    return operation == _operationEpoch &&
+        session.sessionId == sessionId &&
+        session.backendStatus != 'stopping' &&
+        session.backendStatus != 'stopped' &&
+        session.backendStatus != 'failed';
+  }
+
+  Future<void> _pollResult(
+    String questionId, {
+    required String sessionId,
+    required int operation,
+  }) async {
     var retryDelay = const Duration(seconds: 2);
     while (true) {
+      if (!_isCurrentOperation(operation, sessionId)) {
+        if (operation == _operationEpoch) {
+          state = state.copyWith(
+            status: VoiceQuestionStatus.cancelled,
+            message:
+                'Question checking stopped because its camera session ended.',
+          );
+        }
+        return;
+      }
       final token = _token;
       if (token == null) {
         ref.read(backendAuthControllerProvider.notifier).signOut();
@@ -265,6 +312,14 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
       }
       try {
         final result = await _api.status(token: token, questionId: questionId);
+        if (!_isCurrentOperation(operation, sessionId)) return;
+        if (result.questionId != questionId || result.sessionId != sessionId) {
+          state = state.copyWith(
+            status: VoiceQuestionStatus.processingFailed,
+            message: 'The backend returned a result for a different session.',
+          );
+          return;
+        }
         retryDelay = const Duration(seconds: 2);
         if (result.isTerminalFailure) {
           state = state.copyWith(
@@ -284,11 +339,12 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
               'Listening to your recording and recognizing the question...',
             'retrieving' =>
               'Question recognized. Searching recent camera evidence...',
-            'generating' => 'Analyzing the selected camera evidence. Keep the phone pointed at the scene...',
+            'generating' => 'Analyzing saved camera evidence...',
             'synthesizing' => 'Preparing the spoken answer...',
             _ => 'Question recognized. Processing the visual answer...',
           };
           state = state.copyWith(
+            language: result.language,
             status: VoiceQuestionStatus.processing,
             transcript: result.transcript,
             message: stageMessage,
@@ -296,13 +352,24 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
         }
         if (result.isCompleted) {
           state = state.copyWith(
-            status: VoiceQuestionStatus.answerReady,
+            language: result.language,
+            status: result.isUncertain
+                ? VoiceQuestionStatus.uncertain
+                : VoiceQuestionStatus.answerReady,
             transcript: result.transcript,
             answer: result.answerText,
+            answerIsUncertain: result.isUncertain,
+            evidenceFrameIds: result.evidenceFrameIds,
             message: result.audioUrl == null
                 ? 'Answer ready. Audio is not available.'
                 : 'Answer ready.',
           );
+          final audioUrl = result.audioUrl;
+          if (audioUrl != null &&
+              _autoPlaybackStartedQuestionIds.add(questionId) &&
+              _isCurrentOperation(operation, sessionId)) {
+            await _playAnswerAudio(audioUrl, token);
+          }
           return;
         }
       } on QuestionApiException catch (error) {
@@ -333,12 +400,18 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
     final questionId = _questionId;
     if (_busy || questionId == null || _token == null) return;
     _busy = true;
+    final sessionId = state.sessionId;
+    if (sessionId == null) {
+      _busy = false;
+      return;
+    }
+    final operation = ++_operationEpoch;
     state = state.copyWith(
       status: VoiceQuestionStatus.processing,
       message: 'Reconnected. Checking the saved answer...',
     );
     try {
-      await _pollResult(questionId);
+      await _pollResult(questionId, sessionId: sessionId, operation: operation);
     } finally {
       _busy = false;
     }
@@ -351,21 +424,15 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
     _busy = true;
     try {
       final result = await _api.status(token: token, questionId: id);
+      if (result.sessionId != state.sessionId || !result.isCompleted) {
+        throw const QuestionApiException(
+          'This answer is no longer available for the active camera session.',
+        );
+      }
       if (result.audioUrl == null) {
         throw const QuestionApiException('Answer audio is not available.');
       }
-      final url = result.audioUrl!.startsWith('http')
-          ? result.audioUrl!
-          : '${ref.read(runtimeConnectionConfigProvider).backendBaseUrl}${result.audioUrl!}';
-      state = state.copyWith(
-        status: VoiceQuestionStatus.playing,
-        message: 'Playing answer.',
-      );
-      await _player.play(url, token);
-      state = state.copyWith(
-        status: VoiceQuestionStatus.completed,
-        message: 'Answer playback completed.',
-      );
+      await _playAnswerAudio(result.audioUrl!, token);
     } catch (error) {
       state = state.copyWith(
         status: VoiceQuestionStatus.playbackFailed,
@@ -378,17 +445,44 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
     }
   }
 
+  Future<void> _playAnswerAudio(String audioUrl, String token) async {
+    final url = audioUrl.startsWith('http')
+        ? audioUrl
+        : '${ref.read(runtimeConnectionConfigProvider).backendBaseUrl}$audioUrl';
+    state = state.copyWith(
+      status: VoiceQuestionStatus.playing,
+      message: 'Playing answer.',
+    );
+    try {
+      await _player.play(url, token);
+      state = state.copyWith(
+        status: VoiceQuestionStatus.completed,
+        message: 'Answer playback completed.',
+      );
+    } catch (error) {
+      state = state.copyWith(
+        status: VoiceQuestionStatus.playbackFailed,
+        message: error is QuestionApiException
+            ? error.message
+            : 'Unable to play answer audio.',
+      );
+    }
+  }
+
   Future<void> stopPlayback() async {
     await _player.stop();
     if (state.answer != null) {
       state = state.copyWith(
-        status: VoiceQuestionStatus.answerReady,
+        status: state.answerIsUncertain
+            ? VoiceQuestionStatus.uncertain
+            : VoiceQuestionStatus.answerReady,
         message: 'Answer playback stopped.',
       );
     }
   }
 
   Future<void> cancel() async {
+    _operationEpoch++;
     _limitTimer?.cancel();
     _recordingTimer?.cancel();
     await _recorder.cancel();

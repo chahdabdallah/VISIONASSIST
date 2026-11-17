@@ -72,3 +72,7 @@ checkpoints/
 !backend/app/models/
 backend/app/models/*
 !backend/app/models/*.py
+
+# Local logs, diagnostics and machine-specific secrets (never commit)
+/.local/
+/.visionassist-patch-backup/

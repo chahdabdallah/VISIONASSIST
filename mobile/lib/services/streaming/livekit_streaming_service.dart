@@ -156,7 +156,26 @@ class LiveKitStreamingService {
         return; // Cancels startup if Stop was requested.
       }
 
-      final room = Room(); // Creates a new LiveKit room.
+      // One 720p layer, no simulcast. With simulcast the SFU often forwarded
+      // only the 320x180 layer to the vision worker, where OCR and object
+      // detection find nothing. Keep resolution and degrade frame rate on a
+      // weak network instead.
+      final room = Room(
+        roomOptions: const RoomOptions(
+          defaultCameraCaptureOptions: CameraCaptureOptions(
+            cameraPosition: CameraPosition.back,
+            params: VideoParametersPresets.h720_169,
+          ),
+          defaultVideoPublishOptions: VideoPublishOptions(
+            simulcast: false,
+            videoEncoding: VideoEncoding(
+              maxFramerate: 24,
+              maxBitrate: 2500 * 1000,
+            ),
+            degradationPreference: DegradationPreference.maintainResolution,
+          ),
+        ),
+      ); // Creates a new LiveKit room.
       _room = room; // Stores the room for later cleanup.
 
       await _startConnectivityMonitoring(); // Prevents a false Live state offline.
@@ -207,6 +226,7 @@ class LiveKitStreamingService {
         true, // Enables and publishes the camera.
         cameraCaptureOptions: const CameraCaptureOptions(
           cameraPosition: CameraPosition.back, // Uses the rear camera.
+          params: VideoParametersPresets.h720_169, // 1280x720 capture.
         ),
       );
 

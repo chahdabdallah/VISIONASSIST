@@ -9,7 +9,7 @@ from vision.storage.repository import _orm, _session_factory
 from vision.embeddings.embedding_service import EmbeddingModelSpec, SentenceTransformerEmbeddingService
 
 def seed(session_id: UUID, count: int = 500):
-    Frame, OCR, Obj, _ = _orm(); factory = _session_factory()
+    Frame, OCR, Obj, *_ = _orm(); factory = _session_factory()
     with factory() as db:
         existing = db.scalar(select(Frame.frame_id).where(Frame.session_id == session_id, Frame.image_path.like("synthetic-eval/%")).limit(1))
         if existing: return []

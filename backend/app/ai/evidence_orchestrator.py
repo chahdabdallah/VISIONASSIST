@@ -58,7 +58,12 @@ class EvidenceOrchestrator:
 
         start, end = intent.start, intent.end
         if intent.kind == IntentKind.CURRENT:
-            start = now - timedelta(seconds=self.freshness_seconds)
+            # Freshness is measured from when the question was asked, the
+            # same moment the retrieval adapter searches around. Measuring it
+            # from now would reject the question's own frame whenever speech
+            # recognition takes longer than the freshness interval. The
+            # anchor is never after now, so this only ever widens the window.
+            start = intent.anchor - timedelta(seconds=self.freshness_seconds)
             # Frames can arrive while the user is finishing the spoken
             # question. For a current-view request, use the newest saved frame
             # available now, while retaining the short freshness bound.
@@ -79,7 +84,11 @@ class EvidenceOrchestrator:
         # If no saved image exists, wait briefly for the next camera frame;
         # do not leave a voice question appearing to process for minutes.
         deadline = loop.time() + self.timeout_seconds
-        current_frame_deadline = loop.time() + min(self.timeout_seconds, 5.0)
+        # Give the vision worker a bounded window to analyse a frame showing
+        # the scene at question time. The adapter itself falls back to the
+        # newest analysed frame after its grace period (40 s after the
+        # question), so this outer bound must be longer than that grace.
+        current_frame_deadline = loop.time() + min(self.timeout_seconds, 75.0)
         candidates = ()
         retrieval_error = None
         while True:
@@ -103,10 +112,17 @@ class EvidenceOrchestrator:
             if candidates:
                 break
             if intent.kind != IntentKind.CURRENT:
-                return EvidenceSelection(
-                    "unavailable",
-                    reason=retrieval_error or "NO_VALID_EVIDENCE",
-                )
+                # Memory questions wait only while the vision worker is still
+                # analysing frames from the asked period (walking fast).
+                waiter = getattr(self.adapter, "should_wait", None)
+                if (
+                    retrieval_error is not None or waiter is None
+                    or not await waiter(request)
+                ):
+                    return EvidenceSelection(
+                        "unavailable",
+                        reason=retrieval_error or "NO_VALID_EVIDENCE",
+                    )
             if loop.time() >= current_frame_deadline:
                 return EvidenceSelection(
                     "unavailable",
@@ -127,6 +143,10 @@ class EvidenceOrchestrator:
         now = self.clock()
         if not aware(now):
             raise ValueError("Invalid evidence clock.")
+        if intent.kind == IntentKind.CURRENT:
+            # While waiting, the worker may have analysed a frame captured
+            # after the wait began: that frame is the current view.
+            end = max(end, now)
         accepted = {}
         for item in candidates:
             if (

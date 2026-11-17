@@ -28,6 +28,7 @@ from backend.app.services.livekit_admin import get_room_admin
 from backend.app.services.worker_coordinator import get_worker_coordinator
 from backend.app.services.session_dispatch import (
     SessionDispatchDenied,
+    ensure_session_worker,
     start_session_worker,
 )
 
@@ -182,6 +183,7 @@ def camera_token(
     user: User = Depends(current_user),
     db: DBSession = Depends(get_session),
     issue: TokenIssuer = Depends(get_token_issuer),
+    coordinator=Depends(get_worker_coordinator),
 ):
     """Rotate an expiring camera credential without creating another session."""
     try:
@@ -201,6 +203,23 @@ def camera_token(
         livekit=connection_for(credential),
         expires_at=credential.expires_at,
     )
+    if coordinator is None:
+        raise HTTPException(status_code=503, detail="Worker coordinator unavailable.")
+    try:
+        ensure_session_worker(
+            db, session_id, user.id,
+            coordinator=coordinator, issue=issue,
+        )
+    except SessionDispatchDenied:
+        raise HTTPException(
+            status_code=409,
+            detail="Session does not permit worker recovery.",
+        ) from None
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Vision worker recovery failed.",
+        ) from None
     db.commit()
     return response
 

@@ -9,11 +9,30 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.api.router import router as api_router
 from backend.app.core.config import get_settings
+from backend.app.core.http_security import ConfiguredCORSMiddleware
+from backend.app.core.logging_setup import configure_logging
+
+configure_logging("backend-app.log")
+
+
+async def _close_abandoned_sessions():
+    """Mark long-abandoned phone sessions stopped; never blocks startup."""
+    import asyncio
+    from backend.app.services.stale_sessions import (
+        close_abandoned_sessions_at_startup,
+    )
+    try:
+        await asyncio.wait_for(
+            asyncio.to_thread(close_abandoned_sessions_at_startup), timeout=10,
+        )
+    except Exception:
+        pass
 
 
 @asynccontextmanager
 async def session_lifespan(app: FastAPI):
     settings = get_settings()
+    await _close_abandoned_sessions()
     coordinator = None
     claim = None
     app.state.worker_coordinator = None
@@ -46,6 +65,9 @@ async def session_lifespan(app: FastAPI):
         coordinator = WorkerCoordinator(
             launch_worker,
             lock_directory=lock_directory,
+            # Pre-load the vision models before the first session.
+            keep_spare=os.environ.get("VISION_SPARE_WORKER", "1").strip().lower()
+            not in {"0", "false", "no"},
         )
         app.state.worker_coordinator = coordinator
 
@@ -117,6 +139,23 @@ app = FastAPI(
 )
 
 app.include_router(api_router, prefix="/api/v1")
+app.add_middleware(ConfiguredCORSMiddleware)
+
+
+@app.middleware("http")
+async def protect_api_responses(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/v1/"):
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        vary = response.headers.get("Vary", "")
+        if "authorization" not in {
+            part.strip().lower() for part in vary.split(",")
+        }:
+            response.headers["Vary"] = ", ".join(
+                filter(None, [vary, "Authorization"])
+            )
+    return response
 
 
 def error_response(
@@ -170,4 +209,15 @@ async def audio_validation_error_handler(
 
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 def health() -> HealthResponse:
+    """Liveness only: the API process answers. See /health/ready."""
     return HealthResponse(status="ok")
+
+
+@app.get("/health/ready", tags=["Health"])
+def health_ready(request: Request) -> JSONResponse:
+    """Every component a voice question needs, checked for real (503 if not)."""
+    from backend.app.core.config import get_settings
+    from backend.app.core.readiness import readiness_report
+
+    report = readiness_report(request.app, get_settings())
+    return JSONResponse(report, status_code=200 if report["status"] == "ready" else 503)

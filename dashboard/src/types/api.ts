@@ -161,7 +161,9 @@ export interface ServiceStatus {
     state: ComponentHealthState; // Vision-worker state.
     last_received_at?: UTCDateTime | null; // Last frame reception.
     last_processed_at?: UTCDateTime | null; // Last completed analysis.
-    processed_frame_count?: number; // Number processed.
+    processed_frame_count?: number; // Frames with OCR/detection results.
+    saved_frame_count?: number; // Frames saved (analysed or not).
+    analysis_state?: "ready" | "loading" | "restarting" | "unavailable" | "in_process" | null; // OCR/detection models.
     queue_depth?: number; // Work waiting in the queue.
   };
 

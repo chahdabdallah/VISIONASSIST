@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Room, RoomEvent, RemoteVideoTrack, Track } from "livekit-client";
 import { QRCodeSVG } from "qrcode.react";
 import { apiRequest } from "../../api/client";
+import { ApiRequestError } from "../../api/errors";
 import type { CurrentSessionResponse, LoginResponse, PairingResponse, ServiceStatus, ViewerTokenResponse } from "../../types/api";
 import SessionStatusPanel from "../status/SessionStatusPanel";
 import { useSessionStatus } from "../status/useSessionStatus";
@@ -109,8 +110,7 @@ export default function LivePage() {
     if (room) void room.disconnect().catch(() => undefined);
   }, []);
 
-  async function connectViewer(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function startViewer() {
     let requestedSessionId = sessionId.trim();
     if (requestedSessionId && !UUID_PATTERN.test(requestedSessionId)) {
       setErrorMessage("Enter a valid session UUID."); setViewerState("failed"); return;
@@ -196,9 +196,35 @@ export default function LivePage() {
       if (requestNumber !== requestNumberRef.current) return;
       const room = roomRef.current; roomRef.current = null; room?.removeAllListeners();
       if (room) await room.disconnect().catch(() => undefined);
-      clearVideo(); setErrorMessage(errorText(error, "Unable to open the authorized live viewer.")); setViewerState("failed");
+      clearVideo();
+      if (error instanceof ApiRequestError && error.status === 401) {
+        // Expired or invalid sign-in: unlock the email and password fields.
+        setBackendToken("");
+        setErrorMessage("Your sign-in has expired. Enter your email and password, then connect again.");
+      } else {
+        setErrorMessage(errorText(error, "Unable to open the authorized live viewer."));
+      }
+      setViewerState("failed");
     }
   }
+
+  async function connectViewer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await startViewer();
+  }
+
+  // Coming back to this tab after visiting another one: the dashboard still
+  // holds the signed-in session, so reconnect the viewer automatically
+  // instead of leaving an empty video area and a locked form.
+  useEffect(() => {
+    if (!dashboardSession.sessionId || !dashboardSession.accessToken) return;
+    // Started from a timer so it runs after the first render, and is
+    // cancelled if the tab is left again before it fires.
+    const timer = window.setTimeout(() => void startViewer(), 0);
+    return () => window.clearTimeout(timer);
+    // Runs once per visit to the tab; startViewer reads the saved session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const busy = viewerState === "authorizing" || viewerState === "connecting" || viewerState === "reconnecting";
   const connected = viewerState === "waiting" || viewerState === "live" || viewerState === "reconnecting";

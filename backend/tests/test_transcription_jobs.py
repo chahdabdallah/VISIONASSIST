@@ -63,6 +63,33 @@ def test_finish_persists_transcript_and_next_state(speech_job):
     assert question.status == "retrieving"
 
 
+def test_auto_detected_language_is_persisted_for_answer_and_voice(speech_job):
+    db, question, original_job = speech_job
+    question.transcription_metadata = {"requested_language": "auto"}
+    db.commit()
+    job = replace(original_job, language="auto")
+
+    finish_speech_job(db, job, result(language="fr"))
+    db.commit()
+    db.refresh(question)
+
+    assert question.language == "fr"
+    assert question.transcription_metadata["requested_language"] == "auto"
+    assert question.transcription_metadata["language"] == "fr"
+
+
+def test_prepare_speech_job_preserves_auto_detection_request(upload_setup):
+    client, db, store = upload_setup
+    question = new_question(
+        transcription_metadata={"requested_language": "auto"},
+    )
+    db.add(question)
+    db.commit()
+
+    job = prepare_speech_job(db, question.id, uuid.uuid4())
+    assert job is not None and job.language == "auto"
+
+
 def test_duplicate_claim_creates_no_second_attempt(speech_job):
     db, question, job = speech_job
     assert prepare_speech_job(db, question.id, uuid.uuid4()) is None

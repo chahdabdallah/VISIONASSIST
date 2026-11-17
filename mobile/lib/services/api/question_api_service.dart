@@ -17,6 +17,46 @@ class QuestionApiService {
   const QuestionApiService(this._client);
   Options _auth(String token) =>
       Options(headers: {'Authorization': 'Bearer $token'});
+
+  QuestionApiException _error(DioException error, {required bool uploading}) {
+    final code = error.response?.statusCode;
+    final payload = error.response?.data;
+    final errorPayload = payload is Map ? payload['error'] : null;
+    final backendMessage = errorPayload is Map
+        ? errorPayload['message'] as String?
+        : payload is Map
+        ? payload['detail'] as String?
+        : null;
+    final fallback = switch (code) {
+      401 => 'Your sign-in expired. Please sign in again.',
+      403 => 'You do not have access to this question.',
+      404 =>
+        uploading
+            ? 'The camera session is no longer available.'
+            : 'This question is no longer available.',
+      409 =>
+        uploading
+            ? 'The camera session is not active or the request conflicts with an earlier submission.'
+            : 'This question can no longer be processed.',
+      413 =>
+        'The recording is too large. Record a shorter question and try again.',
+      415 => 'The recording format is not supported.',
+      422 => 'The recording was rejected by the backend.',
+      429 =>
+        'Too many questions were submitted. Please wait before trying again.',
+      503 =>
+        'The question service is temporarily unavailable. Please try again.',
+      _ =>
+        uploading
+            ? 'Unable to upload the recording. Please try again.'
+            : 'Unable to check question processing.',
+    };
+    return QuestionApiException(
+      backendMessage?.trim().isNotEmpty == true ? backendMessage! : fallback,
+      statusCode: code,
+    );
+  }
+
   Future<QuestionAccepted> upload({
     required String token,
     required String sessionId,
@@ -48,15 +88,7 @@ class QuestionApiService {
         Map<String, dynamic>.from(response.data as Map),
       );
     } on DioException catch (error) {
-      final code = error.response?.statusCode;
-      throw QuestionApiException(
-        code == 401
-            ? 'Your sign-in expired. Please sign in again.'
-            : code == 422
-            ? 'The recording was rejected by the backend.'
-            : 'Unable to upload the recording. Please try again.',
-        statusCode: code,
-      );
+      throw _error(error, uploading: true);
     }
   }
 
@@ -76,13 +108,7 @@ class QuestionApiService {
         Map<String, dynamic>.from(response.data as Map),
       );
     } on DioException catch (error) {
-      final code = error.response?.statusCode;
-      throw QuestionApiException(
-        code == 401
-            ? 'Your sign-in expired. Sign in again to continue checking this question.'
-            : 'Unable to check question processing.',
-        statusCode: code,
-      );
+      throw _error(error, uploading: false);
     }
   }
 }

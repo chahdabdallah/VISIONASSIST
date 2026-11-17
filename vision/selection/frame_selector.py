@@ -60,7 +60,8 @@ class QualityFrameSelector(FrameSelector):
                  unchanged_scene_spacing_seconds=2.0, refresh_seconds=8.0,
                  history_size=20, duplicate_hash_distance=4,
                  duplicate_ssim=0.85, min_brightness=12.0,
-                 max_brightness=245.0):
+                 max_brightness=245.0, blur_floor_ratio=0.2,
+                 sharper_copy_ratio=1.5, motion_gap_seconds=0.5):
         values = (min_sharpness, min_novelty, min_information, max_evaluation_fps,
                   max_retained_fps, unchanged_scene_spacing_seconds, refresh_seconds,
                   min_brightness, max_brightness)
@@ -80,6 +81,16 @@ class QualityFrameSelector(FrameSelector):
         self.unchanged_scene_spacing_seconds, self.refresh_seconds = float(unchanged_scene_spacing_seconds), float(refresh_seconds)
         self.history_size, self.duplicate_hash_distance = int(history_size), int(duplicate_hash_distance)
         self.duplicate_ssim, self.min_brightness, self.max_brightness = float(duplicate_ssim), float(min_brightness), float(max_brightness)
+        if not 0 < blur_floor_ratio <= 1 or sharper_copy_ratio < 1 or motion_gap_seconds < 0:
+            raise ValueError("Invalid blur handling configuration")
+        # Below this the frame is a smear (fast motion): never useful.
+        self.blur_floor_ratio = float(blur_floor_ratio)
+        # A copy of the kept view this much sharper is kept too (the camera
+        # settles on a sign a moment after the user points at it).
+        self.sharper_copy_ratio = float(sharper_copy_ratio)
+        # A new but blurry view is kept unless a frame was kept this recently,
+        # so walking fast still leaves no gap in what was seen.
+        self.motion_gap_seconds = float(motion_gap_seconds)
         self._sessions: dict[UUID, _State] = {}
         self._received = self._evaluated = self._accepted = self._invalid = 0
         self._total_ms = 0.0
@@ -132,19 +143,33 @@ class QualityFrameSelector(FrameSelector):
         values = dict(sharpness=sharpness, information=information, brightness=brightness, contrast=contrast)
         if brightness < self.min_brightness: return self._reject("underexposed", started, novelty=None, **values)
         if brightness > self.max_brightness: return self._reject("overexposed", started, novelty=None, **values)
-        if sharpness < self.min_sharpness and state.current: return self._reject("blurred", started, novelty=None, **values)
+        if sharpness < self.min_sharpness * self.blur_floor_ratio and state.current: return self._reject("blurred", started, novelty=None, **values)
         if information < self.min_information: return self._reject("uninformative", started, novelty=None, **values)
+        blurry = sharpness < self.min_sharpness
         fingerprint = self._hash(gray)
         distances = [int(np.count_nonzero(fingerprint != old)) for old in state.hashes]
-        similarity = max((self._ssim(comparison, old) for old in state.images), default=0.0)
+        # Compare with the most recently kept frame: returning to a scene seen
+        # minutes ago is a new current view and must be stored now, not only
+        # after the refresh interval. Older history still feeds novelty.
+        similarity = self._ssim(comparison, state.images[-1]) if state.images else 0.0
         novelty = 1.0 if not distances else min(distances) / fingerprint.size
         refresh_due = not state.last_accepted or now - state.last_accepted >= timedelta(seconds=self.refresh_seconds)
         # SSIM is robust to the small pixel changes of a held phone view. A
         # hash is still recorded and used as a novelty signal, but a hash
         # change alone must not turn sensor noise into a new observation.
         duplicate = similarity >= self.duplicate_ssim
+        since_kept = now - state.last_accepted if state.last_accepted else None
         if duplicate and not refresh_due:
-            return self._reject("duplicate", started, novelty=novelty, **values)
+            sharper_copy = (
+                not blurry and state.current is not None
+                and sharpness >= (state.current.sharpness_score or 0) * self.sharper_copy_ratio
+            )
+            if not sharper_copy:
+                return self._reject("duplicate", started, novelty=novelty, **values)
+        elif (not duplicate and blurry and since_kept is not None
+              and since_kept < timedelta(seconds=self.motion_gap_seconds)):
+            # Motion burst: a sharper frame of this moment was just kept.
+            return self._reject("blurred", started, novelty=novelty, **values)
         if state.last_accepted and now - state.last_accepted < timedelta(seconds=1 / self.max_retained_fps): return self._reject("retention_rate_limited", started, novelty=novelty, **values)
         selected = SelectedFrame(uuid4(), frame.session_id, now, image.copy(), sharpness, novelty, information)
         state.hashes.append(fingerprint); state.images.append(comparison.copy()); state.current = selected; state.last_accepted = now

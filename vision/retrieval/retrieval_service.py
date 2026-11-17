@@ -95,7 +95,7 @@ class MultimediaRetrievalService(RetrievalService):
         if window.end: out.append(Frame.captured_at<=_utc(window.end))
         return out
     def _evidence(self, db, frames, scores, signals, weak=()):
-        _, OCR, Obj, _=self._orm(); ids=[f.frame_id for f in frames]
+        _, OCR, Obj, *_=self._orm(); ids=[f.frame_id for f in frames]
         if not ids: return []
         os={i:[] for i in ids}; ob={i:[] for i in ids}
         for x in db.scalars(select(OCR).where(OCR.frame_id.in_(ids)).order_by(OCR.frame_id,OCR.ocr_id)): os[x.frame_id].append({"text":x.text,"normalized_text":x.normalized_text,"confidence":x.confidence,"language":x.language,"bounding_box":x.bounding_box})
@@ -128,7 +128,7 @@ class MultimediaRetrievalService(RetrievalService):
     def search_by_objects(self,session_id,labels,limit=DEFAULT_LIMIT,time_window=None):
         _session(session_id); limit=_limit(limit); window=time_window or TimeWindow(); labels=sorted({_query(x).casefold() for x in labels})
         if not labels: raise RetrievalValidationError("at least one object label is required")
-        Frame,_,Obj,_=self._orm()
+        Frame,_,Obj,*_=self._orm()
         with self.session_factory() as db:
             rows=db.execute(select(Frame.frame_id,func.max(Obj.confidence)).join(Obj,Obj.frame_id==Frame.frame_id).where(*self._clauses(Frame,session_id,window),func.lower(Obj.label).in_(labels)).group_by(Frame.frame_id).order_by(func.max(Obj.confidence).desc(),Frame.frame_id.desc()).limit(limit)).all(); ids=[r[0] for r in rows]; scores={r[0]:float(r[1]) for r in rows}; got={f.frame_id:f for f in self._by_ids(db,session_id,ids,window)}
             return tuple(self._evidence(db,[got[i] for i in ids if i in got],scores,{i:{"object"} for i in ids}))

@@ -72,5 +72,10 @@ class WorkerReply(BaseModel):
 
     last_received_at: datetime | None = None
     last_processed_at: datetime | None = None
+    # Frames with OCR/detection results (not merely saved to disk).
     processed_frame_count: int = Field(default=0, ge=0)
+    saved_frame_count: int = Field(default=0, ge=0)
+    analysis_state: Literal[
+        "ready", "loading", "restarting", "unavailable", "in_process",
+    ] | None = None
     queue_depth: int = Field(default=0, ge=0)

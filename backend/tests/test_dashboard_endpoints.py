@@ -91,6 +91,7 @@ def test_completed_answer_is_returned(upload_setup):
     item = response.json()["items"][0]
     assert item["answer_text"] == "Synthetic fixture answer."
     assert item["uncertain"] is True
+    assert item["completed_at"].endswith("Z")
 
 
 def test_history_requires_authentication(upload_setup):

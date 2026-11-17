@@ -12,6 +12,7 @@ from backend.app.services.worker_protocol import (
 from backend.app.services.worker_transport import (
     WorkerPipe,
     WorkerTransportError,
+    WorkerTransportTimeout,
 )
 
 
@@ -27,12 +28,16 @@ import uuid
 
 mode = sys.argv[1]
 started = False
+delayed_once = False
 
 for line in sys.stdin:
     command = json.loads(line)
 
     if mode == "hang":
         time.sleep(60)
+    if mode == "delayed_once" and not delayed_once:
+        delayed_once = True
+        time.sleep(0.35)
     if mode == "exit":
         sys.exit(1)
     if mode == "malformed":
@@ -141,13 +146,19 @@ def test_invalid_reply_stops_child(worker_factory, mode, caplog):
     assert TOKEN not in caplog.text
 
 
-def test_timeout_stops_child(worker_factory):
-    with worker_factory("hang", timeout=0.5) as pipe:
+def test_timeout_keeps_live_child_for_later_recovery(worker_factory):
+    with worker_factory("delayed_once", timeout=0.1) as pipe:
         start = time.monotonic()
-        with pytest.raises(WorkerTransportError):
+        with pytest.raises(WorkerTransportTimeout):
             pipe.request(start_command())
         assert time.monotonic() - start < 8
-        assert pipe.process.poll() is not None
+        assert pipe.process.poll() is None
+
+        # The delayed reply must be consumed without being mistaken for the
+        # next request. A busy inference job therefore cannot kill or poison
+        # the live vision worker.
+        pipe.timeout = 1
+        assert pipe.request(control("status")).state == "ready"
 
 
 def test_close_is_repeatable(worker_factory):

@@ -232,6 +232,13 @@ def livekit_auth_client(monkeypatch, request):
                 state="ready",
             )
 
+        def ensure(self, command):
+            return WorkerReply(
+                request_id=command.request_id,
+                session_id=command.session_id,
+                state="processing",
+            )
+
         def stop(self, session_id):
             return WorkerReply(
                 request_id=uuid.uuid4(), session_id=session_id,
@@ -331,6 +338,15 @@ def test_lifecycle_create_session_scoped_camera_token(livekit_auth_client, monke
     get_settings.cache_clear()
 
 
+def test_camera_token_also_confirms_worker_recovery(livekit_auth_client):
+    owner = {"Authorization": f"Bearer {create_access_token(USER_ID)}"}
+    response = livekit_auth_client.post(
+        f"/api/v1/sessions/{SESSION_ID}/camera-token", headers=owner,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["session_id"] == str(SESSION_ID)
+
+
 def test_lifecycle_requires_auth_and_valid_language(livekit_auth_client, monkeypatch):
     monkeypatch.setenv("LIVEKIT_API_KEY", "test-livekit-key")
     monkeypatch.setenv("LIVEKIT_API_SECRET", "test-livekit-secret-12345678901234567890")
@@ -365,3 +381,66 @@ def test_lifecycle_stopped_session_cannot_issue_viewer_token(livekit_auth_client
     livekit_auth_client.post(f"/api/v1/sessions/{SESSION_ID}/stop", headers=owner)
     response = livekit_auth_client.post(f"/api/v1/sessions/{SESSION_ID}/viewer-token", headers=owner)
     assert response.status_code == 409
+
+
+def test_register_creates_account_and_signs_in(auth_client):
+    response = auth_client.post(
+        "/api/v1/auth/register",
+        json={"email": "  New.User@Example.TEST ", "password": "a-long-password-123"},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["token_type"] == "bearer"
+    token = response.json()["access_token"]
+
+    # The new account signs in normally, with the normalized email.
+    login = auth_client.post(
+        "/api/v1/auth/login",
+        json={"email": "new.user@example.test", "password": "a-long-password-123"},
+    )
+    assert login.status_code == 200
+    # Its token is accepted; it has no phone session yet.
+    current = auth_client.get(
+        "/api/v1/sessions/current", headers={"Authorization": f"Bearer {token}"},
+    )
+    assert current.status_code == 404
+
+
+def test_register_rejects_an_existing_email(auth_client):
+    response = auth_client.post(
+        "/api/v1/auth/register",
+        json={"email": "USER@example.test", "password": "a-long-password-123"},
+    )
+    assert response.status_code == 409
+    # The existing account is unchanged.
+    login = auth_client.post(
+        "/api/v1/auth/login",
+        json={"email": "user@example.test", "password": "correct-password"},
+    )
+    assert login.status_code == 200
+
+
+@pytest.mark.parametrize("email,password", [
+    ("no-at-sign.example", "a-long-password-123"),
+    ("user@nodot", "a-long-password-123"),
+    ("short@example.test", "too-short"),
+])
+def test_register_rejects_invalid_details(auth_client, email, password):
+    response = auth_client.post(
+        "/api/v1/auth/register", json={"email": email, "password": password},
+    )
+    assert response.status_code == 422
+    login = auth_client.post(
+        "/api/v1/auth/login", json={"email": email, "password": password},
+    )
+    assert login.status_code == 401
+
+
+def test_register_does_not_log_password_or_token(auth_client, caplog):
+    password = "a-very-secret-password"
+    response = auth_client.post(
+        "/api/v1/auth/register",
+        json={"email": "logcheck@example.test", "password": password},
+    )
+    assert response.status_code == 201
+    assert password not in caplog.text
+    assert response.json()["access_token"] not in caplog.text

@@ -153,7 +153,9 @@ def test_no_frames_is_missing_evidence_not_absence():
 
 
 def test_ambiguous_question_does_not_call_m2():
-    result, adapter = select([], question="What is that?")
+    # "What is that?" now means the current view; a mixed now/earlier
+    # question remains genuinely ambiguous.
+    result, adapter = select([], question="What is in front of me now compared with earlier?")
     assert result.status == "clarification_required"
     assert adapter.requests == []
 
@@ -208,3 +210,24 @@ def test_naive_timestamp_rejected():
 def test_nonfinite_score_rejected():
     result, adapter = select([evidence(score=float("nan"))])
     assert result.reason == "INVALID_RETRIEVAL_RESULT"
+
+
+def test_question_frame_accepted_when_speech_recognition_was_slow():
+    """The freshness window is measured from when the question was asked."""
+    asked = NOW - timedelta(seconds=10)          # recognised 10 s later
+    item = evidence(captured_at=asked - timedelta(seconds=1), processed_at=NOW)
+    adapter = Adapter([item])
+    orchestrator = EvidenceOrchestrator(
+        adapter, minimum_score=0.5, clock=lambda: NOW, freshness_seconds=3,
+    )
+    intent = interpret_question("What is in front of me?", "en", asked)
+    result = asyncio.run(orchestrator.select(SESSION, intent))
+    assert result.status == "selected" and result.evidence == (item,)
+    assert adapter.requests[0].start == asked - timedelta(seconds=3)
+    # A frame older than the interval before the question is still rejected.
+    old = evidence(captured_at=asked - timedelta(seconds=4), processed_at=NOW)
+    orchestrator = EvidenceOrchestrator(
+        Adapter([old]), minimum_score=0.5, clock=lambda: NOW, freshness_seconds=3,
+        timeout_seconds=1,
+    )
+    assert asyncio.run(orchestrator.select(SESSION, intent)).status == "unavailable"

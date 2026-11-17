@@ -8,6 +8,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import func, select
 
 from backend.app.core.config import get_settings
 from backend.app.models.questions import Question
@@ -38,6 +39,19 @@ def factory_for(db):
     return factory
 
 
+def run_until_maintained(batch, db, question_id):
+    """Walk the bounded cursor until a target row is reached, even on a reused DB."""
+    total = db.scalar(select(func.count()).select_from(Question)) or 0
+    max_batches = (total + batch.batch_size - 1) // batch.batch_size + 2
+    for _ in range(max_batches):
+        batch()
+        db.expire_all()
+        question = db.get(Question, question_id)
+        if question is not None and question.input_deleted_at is not None:
+            return question
+    pytest.fail("Maintenance cursor did not reach the target question.")
+
+
 def test_batch_reconciles_and_deletes_expired_input(upload_setup):
     client, db, store = upload_setup
     question = queued(upload_setup)
@@ -46,9 +60,7 @@ def test_batch_reconciles_and_deletes_expired_input(upload_setup):
     db.commit()
 
     batch = QuestionMaintenanceBatch(factory_for(db), store)
-    batch()
-    db.expire_all()
-    saved = db.get(Question, question_id)
+    saved = run_until_maintained(batch, db, question_id)
 
     assert saved.status == "failed"
     assert saved.input_deleted_at is not None
@@ -81,11 +93,8 @@ def test_cursor_wraps_for_later_cleanup(upload_setup):
     question.status = "failed"
     db.commit()
 
-    batch()  # No IDs after cursor: reset it.
-    batch()  # Revisit the previously retained job.
-    db.expire_all()
-
-    assert db.get(Question, question_id).input_deleted_at is not None
+    saved = run_until_maintained(batch, db, question_id)
+    assert saved.input_deleted_at is not None
 
 
 @pytest.mark.parametrize("size", [0, 21])

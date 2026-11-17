@@ -6,6 +6,7 @@ from pathlib import Path
 import queue
 import subprocess
 import threading
+import time
 
 from backend.app.services.worker_protocol import (
     WorkerControlCommand,
@@ -21,6 +22,17 @@ class WorkerTransportError(RuntimeError):
     pass
 
 
+class WorkerTransportTimeout(WorkerTransportError):
+    """A live worker did not answer before the control deadline.
+
+    A timeout is deliberately distinct from a broken pipe or malformed reply.
+    CPU inference can temporarily delay Python's control loop on Windows; that
+    must not be interpreted as proof that the child is dead.
+    """
+
+    pass
+
+
 class WorkerPipe:
     def __init__(self, command: list[str], *, cwd: Path, timeout: float = 5):
         if not command or timeout <= 0:
@@ -30,6 +42,7 @@ class WorkerPipe:
         self._lock = threading.RLock()
         self._replies = queue.Queue(maxsize=8)
         self._reader_failed = threading.Event()
+        self._expired_requests = set()
 
         blocked = {"LIVEKIT_API_KEY", "LIVEKIT_API_SECRET", "AUTH_JWT_SECRET"}
         environment = {
@@ -39,6 +52,20 @@ class WorkerPipe:
         environment["PYTHONIOENCODING"] = "utf-8"
         environment["PYTHONUNBUFFERED"] = "1"
 
+        # Keep the worker's diagnostics: its stderr used to be discarded, which
+        # hid every frame-processing failure. Never contains tokens/secrets.
+        log_handle = subprocess.DEVNULL
+        try:
+            from backend.app.core.logging_setup import log_directory
+            import time as _time
+
+            log_path = log_directory() / (
+                f"vision-worker-{_time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}.log"
+            )
+            log_handle = open(log_path, "ab", buffering=0)
+            self.log_path = log_path
+        except OSError:
+            self.log_path = None
         try:
             self.process = subprocess.Popen(
                 command,
@@ -46,7 +73,7 @@ class WorkerPipe:
                 env=environment,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
+                stderr=log_handle,
                 text=True,
                 encoding="utf-8",
                 bufsize=1,
@@ -54,6 +81,9 @@ class WorkerPipe:
             )
         except OSError:
             raise WorkerTransportError("Worker launch failed.") from None
+        finally:
+            if log_handle is not subprocess.DEVNULL:
+                log_handle.close()
 
         threading.Thread(target=self._read_replies, daemon=True).start()
 
@@ -105,21 +135,53 @@ class WorkerPipe:
 
             threading.Thread(target=deliver, daemon=True).start()
 
+            deadline = time.monotonic() + self.timeout
             try:
-                line = self._replies.get(timeout=self.timeout)
-                if (
-                    not isinstance(line, str)
-                    or delivery_failed.is_set()
-                    or self._reader_failed.is_set()
-                ):
-                    raise ValueError("No valid worker reply")
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        self._expired_requests.add(command.request_id)
+                        raise WorkerTransportTimeout(
+                            "Worker control reply timed out."
+                        )
+                    try:
+                        line = self._replies.get(timeout=remaining)
+                    except queue.Empty:
+                        self._expired_requests.add(command.request_id)
+                        raise WorkerTransportTimeout(
+                            "Worker control reply timed out."
+                        ) from None
+                    if (
+                        not isinstance(line, str)
+                        or delivery_failed.is_set()
+                        or self._reader_failed.is_set()
+                    ):
+                        raise ValueError("No valid worker reply")
 
-                reply = WorkerReply.model_validate_json(line)
-                if (
-                    reply.request_id != command.request_id
-                    or reply.session_id != command.session_id
-                ):
-                    raise ValueError("Worker reply scope mismatch")
+                    reply = WorkerReply.model_validate_json(line)
+                    if reply.request_id in self._expired_requests:
+                        # A busy worker may answer a previous request after its
+                        # caller stopped waiting. Consume that reply without
+                        # poisoning the next authenticated control exchange.
+                        self._expired_requests.discard(reply.request_id)
+                        continue
+                    if (
+                        reply.request_id != command.request_id
+                        or reply.session_id != command.session_id
+                    ):
+                        raise ValueError("Worker reply scope mismatch")
+                    break
+            except WorkerTransportTimeout:
+                logger.warning(
+                    "worker_control_timeout",
+                    extra={
+                        "session_id": str(command.session_id),
+                        "request_id": str(command.request_id),
+                    },
+                )
+                # The child is still alive. Credential renewal/watchdog code
+                # will retry; killing it here used to destroy live evidence.
+                raise
             except Exception:
                 self.close()
                 logger.warning(

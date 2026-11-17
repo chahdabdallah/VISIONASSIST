@@ -68,6 +68,16 @@ $env:WORKER_COMMAND = @($python, '-m', 'backend.app.services.vision_worker_adapt
 # startup; it is initialized only after the first selected camera frame.
 $env:VISION_OCR_ENABLED = 'true'
 $env:VISION_IMAGE_ENHANCEMENT_ENABLED = 'true'
+$env:VISION_FACE_PERSON_GATE_ENABLED = 'false'
+# The presentation laptop has 16 GB RAM. Running YOLO-World/CLIP, Whisper,
+# PaddleOCR and Qwen-VL together can exhaust memory and make a valid answer
+# fail. YOLOX covers common objects quickly; Qwen-VL remains the visual
+# fallback for doors and broader scene descriptions. The hybrid backend stays
+# available for higher-memory deployments through VISION_DETECTION_BACKEND.
+# YOLO11s + YOLOE consensus (weights in %LOCALAPPDATA%\VISIONASSIST);
+# falls back to YOLOX automatically if they are missing.
+$env:VISION_DETECTION_BACKEND = 'accurate'
+$env:LIVEKIT_TOKEN_TTL_SECONDS = '900'
 $env:QUESTION_PROCESSING_DEADLINE_SECONDS = '86400'
 $env:VISION_IMAGE_ENHANCEMENT_ENABLED = 'true'
 # Loading the real local OCR/detection pipeline can exceed the conservative
@@ -81,17 +91,27 @@ $env:WORKER_CONTROL_TIMEOUT_SECONDS = '30'
 $speechModelDirectory = Read-EnvValue $rootEnv 'STT_MODEL_DIRECTORY'
 if (!$SkipSpeechWorker -and -not [string]::IsNullOrWhiteSpace($speechModelDirectory)) {
     if (Test-Path -LiteralPath (Join-Path $speechModelDirectory 'model.bin')) {
-        $speechLogDirectory = Join-Path $ProjectRoot '.local'
-        New-Item -ItemType Directory -Force -Path $speechLogDirectory | Out-Null
-        $speechOutLog = Join-Path $speechLogDirectory 'speech-worker.stdout.log'
-        $speechErrLog = Join-Path $speechLogDirectory 'speech-worker.stderr.log'
-        Start-Process -FilePath $python `
-            -ArgumentList @('-u', '-m', 'backend.app.speech.worker', '--model-dir', $speechModelDirectory) `
-            -WorkingDirectory $ProjectRoot `
-            -WindowStyle Hidden `
-            -RedirectStandardOutput $speechOutLog `
-            -RedirectStandardError $speechErrLog
-        Write-Host "Speech worker starting (logs: $speechOutLog)" -ForegroundColor Cyan
+        $existingSpeechWorker = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+            $_.CommandLine -match 'backend\.app\.speech\.worker' -and
+            $_.CommandLine.IndexOf($speechModelDirectory, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and
+            (($_.ExecutablePath -ieq $python) -or
+                $_.CommandLine.IndexOf($python, [StringComparison]::OrdinalIgnoreCase) -ge 0)
+        })
+        if ($existingSpeechWorker.Count -gt 0) {
+            Write-Host 'Speech worker is already running with this project and model; reusing it.' -ForegroundColor Green
+        } else {
+            $speechLogDirectory = Join-Path $ProjectRoot '.local'
+            New-Item -ItemType Directory -Force -Path $speechLogDirectory | Out-Null
+            $speechOutLog = Join-Path $speechLogDirectory 'speech-worker.stdout.log'
+            $speechErrLog = Join-Path $speechLogDirectory 'speech-worker.stderr.log'
+            Start-Process -FilePath $python `
+                -ArgumentList @('-u', '-m', 'backend.app.speech.worker', '--model-dir', $speechModelDirectory) `
+                -WorkingDirectory $ProjectRoot `
+                -WindowStyle Hidden `
+                -RedirectStandardOutput $speechOutLog `
+                -RedirectStandardError $speechErrLog
+            Write-Host "Speech worker starting (logs: $speechOutLog)" -ForegroundColor Cyan
+        }
     } else {
         Write-Warning 'STT_MODEL_DIRECTORY does not contain model.bin; speech transcription is not started.'
     }

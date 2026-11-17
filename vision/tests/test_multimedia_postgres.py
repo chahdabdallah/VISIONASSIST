@@ -65,9 +65,29 @@ def test_postgresql_schema_and_repository(tmp_path):
         assert len(repo.get_annotations(s1,frame_id)['objects']) == 1
         assert repo.set_status(s1,frame_id,'completed')
         assert repo.delete_frame(s2,frame_id) is False
-        assert repo.delete_frame(s1,frame_id) is True
+        from vision.storage.reconciliation import inspect_integrity
+        from vision.storage.retention import FrameRetentionService
+        integrity = inspect_integrity(store.root, session_id=s1, session_factory=sf)
+        assert integrity.frame_count == 1
+        assert integrity.ocr_count == 1 and integrity.object_count == 1
+        assert integrity.missing_images == ()
+
+        # Old-enough rows in an active session are never retention candidates.
+        future = datetime.now(timezone.utc) + timedelta(days=2)
+        assert repo.list_expired_frames(future, limit=10, session_id=s1) == []
+        with sf() as db:
+            db.get(Session, s1).status = 'stopped'
+            db.commit()
+        retention = FrameRetentionService(
+            repo, retention_hours=1, batch_size=1, clock=lambda: future,
+        )
+        assert retention.run(dry_run=True, session_id=s1).matched == 1
+        assert store.exists(frame_id)
+        assert retention.run(dry_run=False, session_id=s1).deleted == 1
         assert repo.delete_frame(s1,frame_id) is False
+        assert repo.get_annotations(s1,frame_id) is None
         assert not store.exists(frame_id)
+        assert repo.delete_frame(s1,frame_id) is False
     finally:
         with sf() as db:
             db.query(Session).filter(Session.id.in_([s1, s2])).delete(synchronize_session=False)

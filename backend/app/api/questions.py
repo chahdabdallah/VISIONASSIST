@@ -85,7 +85,7 @@ async def upload_question_audio(
         question_id=question.id,
         session_id=question.session_id,
         status=question.status,
-        language=question.language,
+        language=submission.language,
         created_at=question.created_at.astimezone(timezone.utc),
     )
 

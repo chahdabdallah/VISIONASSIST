@@ -1,0 +1,34 @@
+{
+  "dataset_id": "replace-with-versioned-dataset-id",
+  "label_policy": "Use synthetic, openly licensed, or explicitly consented material; keep held-out examples separate from tuning.",
+  "jsonl_record_examples": [
+    {
+      "sample_id": "scene-0001",
+      "condition": "french_accented_low_contrast",
+      "selection": {"selected": true, "should_select": true, "important": true, "duplicate": false, "evaluation_ms": 3.1},
+      "ocr": {"expected": "ENTRÉE PRINCIPALE", "actual": "ENTRÉE PRINCIPALE", "latency_ms": 0.0},
+      "detection": {
+        "expected_labels": ["door", "exit sign"],
+        "actual_labels": ["door"],
+        "latency_ms": 15.4,
+        "expected_boxes": [{"label": "door", "box": [10, 10, 90, 180]}],
+        "actual_boxes": [{"label": "door", "box": [12, 11, 91, 178], "confidence": 0.92}]
+      },
+      "retrieval": {"relevant_ids": ["frame-a"], "returned_ids": ["frame-a", "frame-b"], "k": 5, "latency_ms": 4.2},
+      "embedding": {"vector": [0.1, 0.2], "latency_ms": 0.0}
+    }
+  ],
+  "required_coverage": [
+    "English and French, including accents; short and long printed signs",
+    "Everyday objects and accessibility categories; empty and multi-object scenes",
+    "Bright, dim, blur, low contrast, angled and duplicate observations",
+    "Current versus historical questions, chronological and semantically similar frames",
+    "Negative questions with no relevant evidence"
+  ],
+  "notes": [
+    "Each JSONL line is one labeled observation; section keys are optional per record.",
+    "The evaluator reports OCR CER/WER/exact match, selection precision/recall and misses, detection label P/R/F1 and interpolated mAP50 when boxes are supplied, retrieval P@K/R@K/MRR/empty accuracy, embedding finiteness/dimension/similarity, and per-stage latency percentiles.",
+    "Embedding stability needs repeated-run data with `similarity_pair` records; mAP50 needs box labels. Cross-condition claims need held-out data.",
+    "Never put personal images, raw transcripts, access tokens, or passwords in the report."
+  ]
+}

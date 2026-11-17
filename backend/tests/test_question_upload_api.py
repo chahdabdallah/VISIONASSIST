@@ -100,6 +100,22 @@ def test_upload_persists_queued_question(upload_setup):
     assert question.input_audio_key not in response.text
 
 
+def test_auto_language_upload_is_resolved_by_speech_worker(upload_setup):
+    client, db, store = upload_setup
+    request_id = uuid.uuid4()
+    response = upload(client, language="auto", request_id=request_id)
+    assert response.status_code == 202
+    assert response.json()["language"] == "auto"
+
+    question = db.get(Question, uuid.UUID(response.json()["question_id"]))
+    assert question.language == "en"  # Supported placeholder before STT.
+    assert question.transcription_metadata == {"requested_language": "auto"}
+
+    retry = upload(client, language="auto", request_id=request_id)
+    assert retry.status_code == 202
+    assert retry.json() == response.json()
+
+
 def test_matching_retry_returns_same_job(upload_setup):
     client, db, store = upload_setup
     request_id = uuid.uuid4()

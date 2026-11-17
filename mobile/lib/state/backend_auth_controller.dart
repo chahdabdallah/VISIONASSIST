@@ -142,6 +142,48 @@ class BackendAuthController extends Notifier<BackendAuthState> {
     } // Ends login error handling.
   } // Ends signIn.
 
+  /// Creates an account, then leaves the user signed in exactly as signIn does.
+  Future<void> register({
+    required String email,
+    required String password,
+  }) async {
+    if (state.status == BackendAuthStatus.signingIn) {
+      return; // Prevents duplicate simultaneous requests.
+    }
+    final requestNumber = ++_requestNumber;
+    _accessToken = null;
+    state = const BackendAuthState(status: BackendAuthStatus.signingIn);
+    try {
+      final result = await ref
+          .read(authApiServiceProvider)
+          .register(email: email, password: password);
+      if (_disposed || requestNumber != _requestNumber) {
+        return;
+      }
+      _accessToken = result.accessToken;
+      state = BackendAuthState(
+        status: BackendAuthStatus.signedIn,
+        expiresAt: result.expiresAt,
+      );
+    } on BackendAuthException catch (error) {
+      if (_disposed || requestNumber != _requestNumber) {
+        return;
+      }
+      state = BackendAuthState(
+        status: BackendAuthStatus.error,
+        errorMessage: error.message,
+      );
+    } catch (_) {
+      if (_disposed || requestNumber != _requestNumber) {
+        return;
+      }
+      state = const BackendAuthState(
+        status: BackendAuthStatus.error,
+        errorMessage: 'The account could not be created.',
+      );
+    }
+  } // Ends register.
+
   void signOut() {
     // Clears local authentication information.
     _requestNumber++; // Cancels any outstanding login result.

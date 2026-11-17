@@ -12,6 +12,7 @@ from backend.app.ai.evidence_orchestrator import EvidenceOrchestrator
 from backend.app.ai.evidence_persistence import persist_selection
 from backend.app.ai.question_intent import interpret_question
 from backend.app.ai.retrieval_jobs import claim_retrieval
+from backend.app.ai.runtime_limits import StageError, StagePolicy
 from backend.app.models.questions import Question
 from backend.app.services.question_jobs import QuestionJobError
 from backend.app.services.question_recovery import reconcile_question
@@ -32,11 +33,13 @@ class RetrievalQueue:
     def __init__(
         self, session_factory, adapter, *, minimum_score,
         timeout_seconds=180, freshness_seconds=120,
-        answer_processor=None,
+        answer_processor=None, stage_runner=None,
     ):
         self.session_factory = session_factory
         self.worker_id = uuid.uuid4()
         self.answer_processor = answer_processor
+        self.stage_runner = stage_runner
+        self.retrieval_policy = StagePolicy(timeout_seconds + 1)
         self.orchestrator = EvidenceOrchestrator(
             adapter,
             minimum_score=minimum_score,
@@ -111,7 +114,29 @@ class RetrievalQueue:
                 self.answer_processor.renew_lease(job),
             )
         try:
-            selection = await self.orchestrator.select(job.session_id, job.intent)
+            try:
+                operation = lambda: self.orchestrator.select(
+                    job.session_id, job.intent,
+                )
+                if self.stage_runner is None:
+                    selection = await operation()
+                else:
+                    selection = await self.stage_runner.run(
+                        "retrieval", operation, self.retrieval_policy,
+                    )
+            except StageError as error:
+                # The claimed question must leave `retrieving` even when the
+                # outer stage cap fires; otherwise it waits for lease recovery.
+                from backend.app.ai.evidence_orchestrator import EvidenceSelection
+
+                reason = (
+                    "RETRIEVAL_TIMEOUT"
+                    if error.code == "timeout"
+                    else "RETRIEVAL_OVERLOADED"
+                    if error.code == "overloaded"
+                    else "RETRIEVAL_FAILED"
+                )
+                selection = EvidenceSelection("unavailable", reason=reason)
             logger.info(
                 "Question %s evidence retrieval finished: outcome=%s items=%d elapsed_seconds=%.1f.",
                 job.question_id,

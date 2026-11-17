@@ -6,11 +6,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
 
 from backend.app.core.security import (
     create_access_token,
     decode_access_token,
+    hash_password,
     verify_password,
 )
 from backend.app.models.identity import Session, User
@@ -81,6 +83,54 @@ def login(payload: LoginRequest, db: DBSession = Depends(get_session)):
     if user is None or not verify_password(payload.password, user.password_hash):
         raise unauthorized()
 
+    return LoginResponse(access_token=create_access_token(user.id))
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+MINIMUM_PASSWORD_LENGTH = 12
+
+
+@router.post(
+    "/auth/register",
+    response_model=LoginResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Authentication"],
+)
+def register(payload: RegisterRequest, db: DBSession = Depends(get_session)):
+    """Create an account (same rules as scripts/create_demo_user.py) and sign in.
+
+    Only creates a user row: the phone creates its own sessions after sign-in,
+    exactly as it does for accounts made with the setup script.
+    """
+    email = payload.email.strip().lower()
+    local, _, domain = email.partition("@")
+    if not local or "." not in domain or " " in email or len(email) > 320:
+        raise HTTPException(status_code=422, detail="Enter a valid email address.")
+    if len(payload.password) < MINIMUM_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Use a password with at least {MINIMUM_PASSWORD_LENGTH} characters.",
+        )
+    if db.scalar(select(User.id).where(User.email == email)) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+    user = User(id=uuid.uuid4(), email=email, password_hash=hash_password(payload.password))
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        # Two simultaneous sign-ups with the same email: the unique index wins.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        ) from None
     return LoginResponse(access_token=create_access_token(user.id))
 
 

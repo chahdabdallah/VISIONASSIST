@@ -26,8 +26,9 @@ def wav(silent=False):
 
 
 class FakeModel:
-    def __init__(self, text="Synthetic transcript."):
+    def __init__(self, text="Synthetic transcript.", detected_language="en"):
         self.text = text
+        self.detected_language = detected_language
         self.calls = []
 
     def transcribe(self, source, **options):
@@ -39,7 +40,7 @@ class FakeModel:
                 no_speech_prob=0.01,
             ),
         ]
-        return iter(segments), SimpleNamespace()
+        return iter(segments), SimpleNamespace(language=self.detected_language)
 
 
 def engine_for(model):
@@ -85,6 +86,21 @@ def test_french_diacritics_preserved():
     result = engine_for(FakeModel(text)).transcribe(wav(), "fr")
     assert result.text == text
     assert text not in repr(result)
+
+
+def test_auto_language_detection_uses_whisper_detected_french():
+    model = FakeModel("Que dit le panneau ?", detected_language="fr")
+    result = engine_for(model).transcribe(wav(), "auto")
+
+    assert model.calls[0]["language"] is None
+    assert result.language == "fr"
+    assert result.text == "Que dit le panneau ?"
+
+
+def test_auto_language_detection_rejects_unsupported_language():
+    with pytest.raises(SpeechError) as caught:
+        engine_for(FakeModel(detected_language="de")).transcribe(wav(), "auto")
+    assert caught.value.code == "STT_UNSUPPORTED_LANGUAGE"
 
 
 @pytest.mark.parametrize("language", ["de", "", None])

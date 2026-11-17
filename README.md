@@ -1,59 +1,143 @@
 # VISIONASSIST
 
-AI-powered visual assistant for blind and visually impaired users. University multimedia database and image processing project, Fall 2026–2027.
+**A voice assistant with eyes for blind and visually impaired people.**
+A phone camera streams live video to a laptop. The user asks a question out loud, in English or French ("What's in front of me?", "What did that sign say?"), and hears a short, honest answer based only on what the camera saw, including things it saw a moment ago.
 
-## Required functionality
-- Phone camera live video streaming (WebRTC via self-hosted LiveKit).
-- Select useful, sharp, novel, informative frames; OCR and object detection.
-- Store images and time/object/text metadata and search by time and meaning.
-- Spoken questions and evidence-grounded, spoken answers in English and French.
-- Accessible Flutter mobile application and React dashboard with live stream, status, timeline and Q&A history.
-- Privacy: no face recognition; delete old media; consent-based testing. Never make safety guarantees or guess when evidence is weak.
+University project, Multimedia Database and Image Processing, Fall 2026–2027.
 
-## Team Responsibilities and Code Ownership
+> VISIONASSIST is a helper, not a replacement for a white cane, a guide dog or other mobility support. It never says that something is "safe", and it says when it is not sure.
 
-VISIONASSIST is developed by three members, each leading a distinct subsystem while participating in shared integration and testing.
+---
 
-| Member | Primary Responsibility | Owned Directories |
+## What it does
+
+| Requirement | How VISIONASSIST does it |
+|---|---|
+| Stream live video from a phone | Flutter app publishes the rear camera over **WebRTC** to a self-hosted **LiveKit** server (720p). |
+| Keep only useful frames | The vision worker scores each frame for **sharpness, novelty and information** and keeps the useful ones; identical still views reuse earlier analysis. |
+| Improve poor images | Dark or low-contrast frames are enhanced with **CLAHE** on the brightness channel before analysis; blurry frames are rejected in favour of the next sharp one. |
+| Read signs and spot objects | **PaddleOCR PP-OCRv5** (English and French text) and a **YOLO11s + YOLOE-11s consensus detector** (everyday objects plus doors, stairs, signs, paintings…). |
+| Store frames with text, objects and time | **PostgreSQL + pgvector**: each frame's time, OCR text, objects and a multilingual meaning vector. Images are stored on disk, privately. |
+| Find frames by time or by meaning | Time-window search, keyword/object search and semantic search (`paraphrase-multilingual-MiniLM-L12-v2`), with recency ranking for "the sign I just passed". |
+| Speech in, speech out | **faster-whisper (small)** for English/French speech recognition; **Piper** voices for the spoken answer (English, French). |
+| Short, grounded answers | Instant answers from the detector and OCR (about 1 s); detailed descriptions from **Qwen2.5-VL 3B** (local, CPU) only when needed. If the evidence is weak, the answer says so. |
+| Remember what it saw | Memory questions ("What did the sign say?") search the recent frames of the session. |
+| Two languages | Full English and French: questions, answers, voices and the app interface. |
+| Accessible mobile app | Large touch targets, screen-reader labels, high-contrast dark theme, Atkinson Hyperlegible typeface (designed for low-vision readers). |
+| Web dashboard | Live status, live camera stream, frame timeline with text/object tags, and question & answer history with the supporting frames. |
+| Privacy | No face recognition. Faces are blurred before any frame is saved. Old frames can be deleted with the retention tool. |
+
+## How it works
+
+```
+ Phone (Flutter)                      Laptop
+ ───────────────                      ─────────────────────────────────────────────
+ 1. Stream   camera ──WebRTC──▶ LiveKit ──▶ Vision worker
+                                              • pick useful frames
+                                              • enhance dark frames, blur faces
+ 2. Remember                                  • OCR + object detection
+                                              • save to PostgreSQL + image store
+ 3. Ask      voice ──HTTP──▶ FastAPI ──▶ Whisper (speech → text)
+                                       ──▶ find the right frames (time / meaning)
+ 4. Answer   speaker ◀──────────────── ◀── OCR/detector answer, or Qwen2.5-VL
+                                       ◀── Piper (text → speech)
+ Dashboard (React) ◀── status, live video, timeline, Q&A history
+```
+
+Questions are answered one at a time, in order: the user hears one answer at a time, and the laptop never runs two heavy models at once.
+
+## Technology
+
+| Part | Technology |
+|---|---|
+| Mobile app | Flutter (Dart), Riverpod, `livekit_client`, `record`, `just_audio` |
+| Streaming | LiveKit (self-hosted, Docker), WebRTC |
+| Backend API | Python 3.11, FastAPI, SQLAlchemy, Alembic, JWT authentication |
+| Database | PostgreSQL 16 + pgvector |
+| Vision | OpenCV, PaddleOCR PP-OCRv5, Ultralytics YOLO11s + YOLOE-11s, sentence-transformers |
+| Speech | faster-whisper (small), Piper TTS (`en_US-ljspeech`, `fr_FR-siwis`) |
+| Visual language model | Qwen2.5-VL 3B (weights from Ollama, served locally by `llama-server`) |
+| Dashboard | React, TypeScript, Vite, TanStack Query |
+
+Everything runs locally on one CPU-only laptop and one Android phone on the same Wi-Fi. No cloud service receives images or audio.
+
+## Repository structure
+
+| Folder | Contents |
+|---|---|
+| `mobile/` | Flutter Android app |
+| `dashboard/` | React dashboard |
+| `backend/` | FastAPI API, speech, retrieval and answer pipeline, tests |
+| `vision/` | Vision worker: ingestion, frame selection, enhancement, privacy, OCR, detection, embeddings, storage |
+| `database/` | Shared SQLAlchemy models and Alembic migrations |
+| `infra/` | LiveKit configuration (Docker) |
+| `scripts/` | Windows launch and setup scripts |
+| `docs/` | Architecture, contracts and test reports |
+
+## Running the demo (Windows)
+
+**Prerequisites:** Python 3.11 virtual environment in `.venv` with `backend/requirements*.txt` and `vision/requirements.txt`; PostgreSQL 16 with pgvector on port 5433 (database `visionassist`); Docker Desktop (LiveKit); Ollama with `qwen2.5vl:3b`; Node.js (dashboard, `npm ci` once in `dashboard/`); Flutter SDK and Android platform tools (phone app). Copy `.env.example` to `.env` and fill in your own values; never commit `.env`.
+
+1. **Start everything:** `scripts\start-demo.ps1`
+   It starts LiveKit for the current Wi-Fi address, checks Ollama, starts FastAPI on port 8000 and the dashboard on <http://127.0.0.1:5173>.
+2. **Install the phone app:** connect the phone by USB (USB debugging on) and double-click `UPDATE-PHONE-APP.cmd`. It checks the code, runs the app tests, builds and installs, and stops before installing if anything fails.
+3. **Pair the phone:** open the dashboard's Live Stream page and scan its QR code from the app (Settings → Connection).
+4. **Sign in or create an account** in the app, start the camera and ask a question.
+
+Accounts can also be created on the laptop with `backend/scripts/create_demo_user.py`.
+
+## Tests
+
+| Part | Command |
+|---|---|
+| Backend | `.venv\Scripts\python.exe -m pytest backend/tests` |
+| Vision | `.venv\Scripts\python.exe -m pytest vision/tests` |
+| Dashboard | `cd dashboard` then `npm test` |
+| Phone app | `cd mobile` then `flutter test` |
+
+Run the test suites while the demo services are stopped: the integration tests use the same local PostgreSQL server.
+
+**Measured on the demo laptop (CPU only):**
+
+| Question type | Typical answer time |
+|---|---|
+| "What's in front of me?" (detector) | about 1 s |
+| Reading a sign (OCR) | under 3 s |
+| Memory ("What did the sign say?") | under 1 s once the frame is analysed |
+| Detailed description (Qwen2.5-VL) | 30–70 s |
+
+Detailed evaluation reports are in [`docs/testing/`](docs/testing/README.md).
+
+## Privacy and safety
+
+- **No face recognition.** Faces are detected only to blur them, before a frame is written to disk.
+- **Private storage.** Frames, audio and answers are served only to the signed-in owner of the session.
+- **Retention.** `vision/scripts/maintain_multimedia.py --apply-retention --confirm-delete` deletes frames older than 24 hours from finished sessions.
+- **Honest answers.** Uncertain answers say what was verified and what was not; the answer pipeline never claims that a route or obstacle is safe.
+- **Consent.** Test only with people who agree to be filmed.
+
+## Known limitations
+
+- Detailed descriptions take 30–70 seconds on a CPU-only laptop; a question asked meanwhile waits its turn.
+- The live video shown on the dashboard is not blurred (only saved frames are).
+- Unprompted warnings (e.g. "closed door ahead") are not implemented yet; the detector already recognises doors and stairs.
+- Designed for a trusted local network (plain HTTP on the LAN), not for public deployment.
+
+## Team responsibilities
+
+| Member | Responsibility | Main folders |
 |---|---|---|
-| Member 1 | Flutter Android application, React dashboard, LiveKit streaming infrastructure, accessibility and user experience | `mobile/`, `dashboard/`, `infra/livekit/` |
-| Member 2 | Python vision worker, frame selection, PaddleOCR, YOLOX, image enhancement, multimedia storage, embeddings and hybrid retrieval | `vision/`, `docs/vision/` |
-| Member 3 | FastAPI backend, authentication, session/token management, shared database infrastructure, speech recognition, visual question answering and text-to-speech | `backend/app/`, shared database configuration and migration integration |
+| Member 1 | Flutter Android app, React dashboard, LiveKit streaming, accessibility | `mobile/`, `dashboard/`, `infra/livekit/` |
+| Member 2 | Vision worker: frame selection, enhancement, OCR, object detection, multimedia storage, embeddings and retrieval | `vision/`, `docs/vision/` |
+| Member 3 | FastAPI backend, authentication, sessions, shared database, speech recognition, visual question answering, text-to-speech | `backend/`, `database/` |
 
-### Shared Database Ownership
-
-The project uses one PostgreSQL database and one coordinated Alembic migration history.
-
-- Member 3 owns `database/base.py`, `database/session.py`, the Alembic environment and migration integration.
-- Member 2 owns multimedia models, visual-table migration contributions and visual data repositories.
-- Changes affecting shared database relationships require coordination between Members 2 and 3.
-- No member creates an independent database schema, Alembic environment or competing implementation.
-
-For the definitive repository structure and file ownership rules, see [Code Ownership and Repository Structure](docs/architecture/CODE_OWNERSHIP.md).
-
-## Workflow
-- `main`: stable demonstration release; `develop`: shared integration.
-- Use `feature/<task-id>-<slug>` created from fresh `develop`.
-- All task work enters `develop` by reviewed PR; update `main` only after end-to-end testing.
-- Link each PR to its GitHub issue. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Project stage
-Repository foundation only. Dependencies, runtime services and model weights are installed and benchmarked in Week 1 tasks; no untested model version or machine capability is assumed.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and pull-request workflow and [docs/architecture/CODE_OWNERSHIP.md](docs/architecture/CODE_OWNERSHIP.md) for ownership rules.
 
 ## Key documents
 
 - [Architecture overview](docs/architecture/overview.md)
-- [Shared API and integration contract](docs/contracts/API_CONTRACT.md)
-- [Shared database and migration contract](docs/contracts/DATABASE_CONTRACT.md)
-- [LiveKit streaming and session lifecycle contract](docs/contracts/STREAMING_CONTRACT.md)
-- [Collaboration rules](CONTRIBUTING.md)
-- [Environment template](.env.example)
-- [Code ownership and repository structure](docs/architecture/CODE_OWNERSHIP.md)
-- [Integration decisions and implementation gates](docs/architecture/INTEGRATION_DECISIONS.md)
-
-The three shared contracts above are the authoritative technical specifications for cross-member integration. Any proposed change to their interfaces, ownership or lifecycle rules must be coordinated through a pull request targeting `develop`.
-
-These contracts define the planned architecture. Functionality is considered implemented only after its code and required tests are completed.
-
-## Getting started
-Clone repository and checkout `develop`. Follow module README files as features are implemented. Never commit `.env`, recorded audio, private media, or model weights.
+- [API contract](docs/contracts/API_CONTRACT.md)
+- [Database contract](docs/contracts/DATABASE_CONTRACT.md)
+- [Streaming contract](docs/contracts/STREAMING_CONTRACT.md)
+- [Phone pairing on the LAN](docs/lan-pairing.md)
+- [Test reports](docs/testing/README.md)

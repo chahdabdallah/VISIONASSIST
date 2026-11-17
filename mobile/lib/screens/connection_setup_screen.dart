@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../app/app_localizations.dart';
 import '../config/runtime_connection_config.dart';
 import '../state/runtime_connection_config_controller.dart';
 
@@ -55,8 +56,8 @@ class _ConnectionSetupScreenState extends ConsumerState<ConnectionSetupScreen> {
       await ref.read(runtimeConnectionConfigProvider.notifier).save(config);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Connection saved. Sign in or start a new session.'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).get('connectionSaved')),
           ),
         );
         Navigator.of(context).pop();
@@ -73,26 +74,24 @@ class _ConnectionSetupScreenState extends ConsumerState<ConnectionSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Connect to VISIONASSIST')),
+      appBar: AppBar(title: Text(strings.get('connectTitle'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const Text(
-              'Pair this phone',
+            Text(
+              strings.get('pairThisPhone'),
               style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'On the laptop dashboard, open Live Stream and scan the Pair phone QR code. '
-              'This saves only server addresses—never your email, password, or access token.',
-            ),
+            Text(strings.get('pairingInstructions')),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _saving ? null : _scanPairingCode,
               icon: const Icon(Icons.qr_code_scanner),
-              label: const Text('Scan pairing QR code'),
+              label: Text(strings.get('scanPairingCode')),
             ),
             const SizedBox(height: 24),
             const Divider(),
@@ -102,8 +101,8 @@ class _ConnectionSetupScreenState extends ConsumerState<ConnectionSetupScreen> {
               keyboardType: TextInputType.url,
               autocorrect: false,
               enableSuggestions: false,
-              decoration: const InputDecoration(
-                labelText: 'FastAPI address',
+              decoration: InputDecoration(
+                labelText: strings.get('backendAddress'),
                 hintText: 'http://192.168.x.x:8000',
               ),
             ),
@@ -113,20 +112,22 @@ class _ConnectionSetupScreenState extends ConsumerState<ConnectionSetupScreen> {
               keyboardType: TextInputType.url,
               autocorrect: false,
               enableSuggestions: false,
-              decoration: const InputDecoration(
-                labelText: 'LiveKit address',
+              decoration: InputDecoration(
+                labelText: strings.get('livekitAddress'),
                 hintText: 'ws://192.168.x.x:7880',
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Manual entry is useful for a stable Tailscale hostname. Use the exact endpoints shown by the dashboard.',
+            Text(
+              strings.get('manualConnectionHelp'),
               style: TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Saving…' : 'Save connection'),
+              child: Text(
+                _saving ? strings.get('saving') : strings.get('saveConnection'),
+              ),
             ),
           ],
         ),
@@ -174,8 +175,9 @@ class _PairingScannerScreenState extends State<_PairingScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan pairing QR code')),
+      appBar: AppBar(title: Text(strings.get('scanPairingTitle'))),
       body: Stack(
         fit: StackFit.expand,
         children: [

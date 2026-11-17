@@ -37,7 +37,11 @@ with factory() as db:
         if question is None:
             raise SystemExit(2)
         db.commit()
-        os._exit(0)
+        # The separate process exits after committing its lease without
+        # completing the job, which leaves a realistic abandoned lease for
+        # the recovery process to reconcile.
+        engine.dispose()
+        raise SystemExit(0)
     else:
         question = reconcile_question(db, question_id)
         db.commit()

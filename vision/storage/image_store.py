@@ -84,6 +84,34 @@ class ImageStore:
 
         return path.name
 
+    def replace(self, frame_id: UUID, image: np.ndarray) -> str:
+        """Atomically overwrite an existing frame (privacy re-redaction)."""
+        path = self._path(frame_id)
+        if not isinstance(image, np.ndarray) or image.ndim != 3 or image.shape[2] != 3 or image.dtype != np.uint8:
+            raise ValueError("Image must be a uint8 BGR color image")
+        if not path.exists():
+            raise FileNotFoundError(f"Frame {frame_id} does not exist")
+        success, encoded = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        if not success:
+            raise ImageStorageError("JPEG encoding failed")
+        temporary_path = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb", suffix=".tmp", prefix=".frame-", dir=self.root, delete=False,
+            ) as temporary:
+                temporary_path = Path(temporary.name)
+                temporary.write(encoded.tobytes())
+                temporary.flush()
+                os.fsync(temporary.fileno())
+            os.replace(temporary_path, path)
+            temporary_path = None
+        except OSError as exc:
+            raise ImageStorageError("Image file could not be replaced") from exc
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
+        return path.name
+
     def matches_image(self, frame_id: UUID, image: np.ndarray) -> bool:
         """Compare a retry against the exact JPEG previously saved."""
         path = self._path(frame_id)
