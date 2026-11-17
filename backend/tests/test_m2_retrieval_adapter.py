@@ -413,6 +413,28 @@ def test_sign_we_just_saw_is_the_most_recent_readable_one(auth_client, tmp_path)
         generator.close()
 
 
+def test_sign_just_shown_beats_an_older_screen_full_of_words(auth_client, tmp_path):
+    """Live run: EXIT was shown in front of the laptop (screen and keyboard
+    read as many words), then a DOOR sign; "the sign we just saw" must be
+    DOOR, not the older, wordier frame."""
+    generator, db = _db()
+    try:
+        now = datetime.now(timezone.utc)
+        _frame(db, tmp_path, age=100, now=now,
+               text="EXIT Search Delete Insert PrtSc Enter Vision project")
+        door = _frame(db, tmp_path, age=8, now=now, text="DOOR")
+        db.commit()
+        adapter = M2RetrievalAdapter(
+            service=_Service(db), image_storage_directory=tmp_path, clock=lambda: now,
+        )
+        evidence = adapter._retrieve(_request(
+            IntentKind.RECENT, "What was written on the sign we just saw?", now,
+        ))
+        assert evidence[0].frame_id == door
+    finally:
+        generator.close()
+
+
 def test_sign_question_is_not_crowded_out_by_ocr_fragments(auth_client, tmp_path):
     """After the sign, the camera pointed at a busy scene: OCR found "SS",
     "TS" in 40 newer frames. The sign must still be found."""

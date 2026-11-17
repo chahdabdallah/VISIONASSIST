@@ -155,8 +155,16 @@ def get_frame(
 
 
 def get_image_store():
+    from pathlib import Path
     from vision.storage.image_store import ImageStore
-    return ImageStore(os.environ.get("VISION_IMAGE_STORAGE_DIR", "vision/data/frames"))
+    # Same folder the vision worker saves frames to (and the answer pipeline
+    # reads from): %LOCALAPPDATA%\VISIONASSIST\frames unless overridden.
+    # The old default "vision/data/frames" was always empty, so every
+    # dashboard image showed "Image unavailable or expired".
+    return ImageStore(os.environ.get(
+        "VISION_IMAGE_STORAGE_DIR",
+        Path(os.environ.get("LOCALAPPDATA", Path.home())) / "VISIONASSIST" / "frames",
+    ))
 
 
 @router.get("/frames/{frame_id}/image")

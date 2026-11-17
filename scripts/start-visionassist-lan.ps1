@@ -159,7 +159,7 @@ try { $rawDbPwd = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
 finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
 $encodedDbPwd = [uri]::EscapeDataString($rawDbPwd)
 Remove-Variable rawDbPwd,dbPwd -ErrorAction SilentlyContinue
-$env:DATABASE_URL = "postgresql+psycopg://postgres:${encodedDbPwd}@127.0.0.1:5433/visionassist_test"
+$env:DATABASE_URL = "postgresql+psycopg://postgres:${encodedDbPwd}@127.0.0.1:5433/visionassist"
 $env:AUTH_JWT_SECRET = $authSecret
 $env:LIVEKIT_URL = "ws://${ip}:7880"
 $env:PUBLIC_BACKEND_URL = "http://${ip}:8000"

@@ -169,10 +169,7 @@ class LiveKitStreamingService {
           defaultVideoPublishOptions: VideoPublishOptions(
             simulcast: false,
             videoEncoding: VideoEncoding(
-              // The vision worker samples ~6 fps; 12 fps leaves the whole
-              // 2.5 Mbps budget for sharp 720p frames, so the encoder no
-              // longer drops to 360p/180p when Wi-Fi or the laptop is busy.
-              maxFramerate: 12,
+              maxFramerate: 24,
               maxBitrate: 2500 * 1000,
             ),
             degradationPreference: DegradationPreference.maintainResolution,

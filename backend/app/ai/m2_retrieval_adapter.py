@@ -147,6 +147,8 @@ class M2RetrievalAdapter:
             total += confidence * len(tokens)
         return total
 
+    READABLE_SCORE_CAP = 2.0
+
     def _rank_memory(self, db, request, rows, candidate_map, OCR):
         if not rows:
             return rows
@@ -168,6 +170,11 @@ class M2RetrievalAdapter:
             exact = bool(candidate and set(candidate.match_signals) & {"ocr", "object"})
             readable = self._readable_score(texts[row.frame_id])
             if reading:
+                # Capped: a laptop screen or keyboard in view reads as a dozen
+                # words ("Search", "Delete", "F10"...) and must not outweigh
+                # the sign shown a minute later. Two words is enough to beat a
+                # one-word fragment; beyond that, recency decides.
+                readable = min(readable, self.READABLE_SCORE_CAP)
                 # Clear text, weighted by recency (half-life 60 s): "the sign
                 # we just saw" beats a sign from a minute ago, and a whole
                 # receipt beats one stray misread fragment ("BOS").

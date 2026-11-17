@@ -3,7 +3,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import LivePage from "../features/live/LivePage";
-import { DashboardSessionProvider } from "../app/DashboardSessionContext";
+import { DashboardSessionProvider, useDashboardSession } from "../app/DashboardSessionContext";
+import { ApiRequestError } from "../api/errors";
+import { useState } from "react";
 import { apiRequest } from "../api/client";
 
 vi.mock("../api/client", () => ({ apiRequest: vi.fn() }));
@@ -102,4 +104,47 @@ describe("Authorized React viewer", () => {
   });
 });
 
+describe("Returning to the Live Stream tab", () => {
+  it("reconnects the viewer automatically with the saved dashboard session", async () => {
+    vi.mocked(apiRequest).mockResolvedValue({
+      status: "active",
+      livekit: {
+        url: "ws://127.0.0.1:7880",
+        room_name: `visionassist_${SESSION_ID}`,
+        participant_identity: "dashboard_test",
+        access_token: "viewer-test-jwt",
+      },
+      expires_at: "2026-11-04T12:15:00Z",
+    });
+    function Harness() {
+      const session = useDashboardSession();
+      const [onLiveTab, setOnLiveTab] = useState(false);
+      return <>
+        <button type="button" onClick={() => { session.setSession(SESSION_ID, "saved-jwt"); setOnLiveTab(true); }}>back to live</button>
+        {onLiveTab && <LivePage />}
+      </>;
+    }
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <DashboardSessionProvider><Harness /></DashboardSessionProvider>
+      </QueryClientProvider>,
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "back to live" }));
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith(
+      `/sessions/${SESSION_ID}/viewer-token`,
+      { method: "POST", headers: { Authorization: "Bearer saved-jwt" } },
+    ));
+  });
 
+  it("unlocks email and password when the saved sign-in has expired", async () => {
+    vi.mocked(apiRequest).mockRejectedValue(new ApiRequestError("Invalid authentication credentials", 401));
+    renderLivePage();
+    const user = await fillFields();
+    expect(screen.getByLabelText("VISIONASSIST email")).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Connect viewer" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("sign-in has expired"));
+    expect(screen.getByLabelText("VISIONASSIST email")).toBeEnabled();
+    expect(screen.getByLabelText("VISIONASSIST password")).toBeEnabled();
+  });
+});

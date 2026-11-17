@@ -6,6 +6,7 @@ import 'package:livekit_client/livekit_client.dart'; // Provides the live camera
 
 import '../state/backend_auth_controller.dart'; // Provides backend login state and actions.
 import '../app/app_localizations.dart';
+import '../app/app_theme.dart'; // Provides the VISIONASSIST colour palette.
 import '../state/runtime_connection_config_controller.dart'; // Provides saved runtime network settings.
 import '../state/session_lifecycle_controller.dart'; // Provides streaming session state and actions.
 import 'voice_question_screen.dart'; // Provides the in-session voice interaction screen.
@@ -20,6 +21,16 @@ String _localizedSessionMessage(String message, AppLocalizations strings) =>
       ),
       'Cannot connect to FastAPI.' => strings.get('cannotConnect'),
       'Unable to sign in.' => strings.get('signInFailed'),
+      'Enter a valid email address.' => strings.get('invalidEmail'),
+      'Use a password with at least 12 characters.' => strings.get(
+        'passwordTooShort',
+      ),
+      'An account with this email already exists. Sign in instead.' =>
+        strings.get('accountExists'),
+      'The account could not be created.' => strings.get(
+        'accountCreationFailed',
+      ),
+      'The passwords do not match.' => strings.get('passwordsDoNotMatch'),
       _ => message,
     };
 
@@ -46,6 +57,10 @@ class _CameraSessionScreenState
       TextEditingController(); // Holds the email entered for backend login.
   final TextEditingController _passwordController =
       TextEditingController(); // Holds the password entered for backend login.
+  final TextEditingController _confirmController =
+      TextEditingController(); // Holds the repeated password when creating an account.
+  bool _creatingAccount = false; // Shows the Create account form instead of Sign In.
+  String? _localAuthError; // A form problem found before contacting the backend.
 
   late final BackendAuthController
   _authController; // Holds the Riverpod backend authentication controller.
@@ -122,6 +137,8 @@ class _CameraSessionScreenState
     _emailController.dispose(); // Releases the email text controller.
     _passwordController.clear(); // Removes the password from the input field.
     _passwordController.dispose(); // Releases the password text controller.
+    _confirmController.clear(); // Removes the repeated password.
+    _confirmController.dispose(); // Releases the repeated-password controller.
 
     super.dispose(); // Completes Flutter widget cleanup.
   } // Ends screen disposal.
@@ -139,6 +156,32 @@ class _CameraSessionScreenState
       _passwordController.clear(); // Removes the password from the text field.
     } // Ends mounted check.
   } // Ends login action.
+
+  Future<void> _register() async {
+    // Creates an account, then the user is signed in exactly as after Sign In.
+    if (_passwordController.text != _confirmController.text) {
+      setState(() => _localAuthError = 'The passwords do not match.');
+      return;
+    }
+    setState(() => _localAuthError = null);
+    await _authController.register(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+    if (mounted) {
+      _passwordController.clear();
+      _confirmController.clear();
+    }
+  } // Ends account creation.
+
+  void _toggleCreateAccount() {
+    // Switches between the Sign In and Create account forms.
+    setState(() {
+      _creatingAccount = !_creatingAccount;
+      _localAuthError = null;
+      _confirmController.clear();
+    });
+  }
 
   Future<void> _signOut() async {
     // Ends the session before clearing authentication.
@@ -174,6 +217,24 @@ class _CameraSessionScreenState
       MediaQuery.orientationOf(context) == Orientation.landscape
       ? 16 / 9
       : 9 / 16;
+
+  /// In landscape the full-width 16:9 preview is taller than the screen, so
+  /// its edges needed scrolling. Cap its height there and centre it; portrait
+  /// keeps the full-width preview exactly as before.
+  Widget _fitPreviewToScreen(BuildContext context, Widget preview) {
+    if (MediaQuery.orientationOf(context) != Orientation.landscape) {
+      return preview;
+    }
+    final size = MediaQuery.sizeOf(context);
+    final padding = MediaQuery.paddingOf(context);
+    final available = size.height - padding.vertical - kToolbarHeight - 24;
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: available.clamp(160.0, size.height)),
+        child: preview,
+      ),
+    );
+  }
 
   Future<void> _showExpandedPreview(LocalVideoTrack track) => showDialog<void>(
     context: context,
@@ -330,6 +391,7 @@ class _CameraSessionScreenState
           padding: const EdgeInsets.all(24), // Adds spacing around the content.
           child: Column(
             // Arranges screen elements vertically.
+            spacing: 10, // Keeps stacked buttons from touching.
             crossAxisAlignment: CrossAxisAlignment
                 .stretch, // Makes controls use available width.
             children: [
@@ -341,8 +403,8 @@ class _CameraSessionScreenState
                     : Icons.videocam_off, // Uses a camera icon only while live.
                 size: 64, // Makes the icon easy to recognize.
                 color: live
-                    ? Colors.green
-                    : Colors.blueGrey, // Uses green only for confirmed video.
+                    ? AppColors.cyan
+                    : AppColors.muted, // Uses cyan only for confirmed video.
               ), // Ends the camera icon.
 
               const SizedBox(height: 16), // Adds vertical spacing.
@@ -409,32 +471,62 @@ class _CameraSessionScreenState
                   enabled: !signingIn, // Prevents editing during login.
                 ), // Ends password field.
 
+                if (_creatingAccount) ...[
+                  // Repeats the password so a typo cannot lock the user out.
+                  TextField(
+                    controller: _confirmController,
+                    obscureText: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: InputDecoration(
+                      labelText: strings.get('confirmPassword'),
+                      helperText: strings.get('passwordRule'),
+                      border: const OutlineInputBorder(),
+                    ),
+                    enabled: !signingIn,
+                  ),
+                ],
+
                 const SizedBox(
                   height: 12,
                 ), // Adds spacing before the login button.
 
                 FilledButton(
-                  // Creates the login action button.
+                  // Creates the login (or account creation) action button.
                   onPressed:
                       signingIn ||
                           !backendConfigured // Checks whether login may start.
                       ? null // Disables login when configuration is missing or a login is active.
                       : () => unawaited(
-                          _signIn(),
+                          _creatingAccount ? _register() : _signIn(),
                         ), // Starts the authenticated FastAPI login.
                   child: Text(
-                    signingIn
-                        ? strings.get('signingIn')
-                        : strings.get('signIn'),
+                    _creatingAccount
+                        ? (signingIn
+                              ? strings.get('creatingAccount')
+                              : strings.get('createAccount'))
+                        : (signingIn
+                              ? strings.get('signingIn')
+                              : strings.get('signIn')),
                   ), // Displays the appropriate button label.
                 ), // Ends login button.
 
-                if (auth.errorMessage !=
+                TextButton(
+                  // Switches between signing in and creating an account.
+                  onPressed: signingIn ? null : _toggleCreateAccount,
+                  child: Text(
+                    _creatingAccount
+                        ? strings.get('haveAccount')
+                        : strings.get('createAccountPrompt'),
+                  ),
+                ),
+
+                if ((_localAuthError ?? auth.errorMessage) !=
                     null) // Displays expected backend login errors.
                   Text(
                     // Shows the readable authentication error.
                     _localizedSessionMessage(
-                      auth.errorMessage!,
+                      (_localAuthError ?? auth.errorMessage)!,
                       strings,
                     ), // Uses a localized safe message.
                     style: TextStyle(
@@ -497,7 +589,9 @@ class _CameraSessionScreenState
               const SizedBox(height: 16), // Adds spacing before camera preview.
 
               if (live) // Renders the camera preview only when video is confirmed.
-                AspectRatio(
+                _fitPreviewToScreen(
+                  context,
+                  AspectRatio(
                   // Matches the phone's orientation so portrait video uses the full width.
                   aspectRatio: _previewAspectRatio(context),
                   child: ClipRRect(
@@ -530,6 +624,7 @@ class _CameraSessionScreenState
                     ),
                   ), // Ends the rounded preview.
                 ), // Ends video aspect ratio.
+                ), // Ends the screen-fitting wrapper.
 
               if (session.status ==
                   SessionLifecycleStatus

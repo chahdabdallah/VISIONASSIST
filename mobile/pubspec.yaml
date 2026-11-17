@@ -70,6 +70,15 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Atkinson Hyperlegible, designed by the Braille Institute for low-vision
+  # readers (SIL Open Font License, see fonts/OFL-AtkinsonHyperlegible.txt).
+  fonts:
+    - family: AtkinsonHyperlegible
+      fonts:
+        - asset: fonts/AtkinsonHyperlegible-Regular.ttf
+        - asset: fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

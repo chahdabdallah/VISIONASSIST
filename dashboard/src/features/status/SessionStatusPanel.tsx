@@ -57,7 +57,8 @@ export default function SessionStatusPanel({
             <div><dt>Streaming</dt><dd>{stateLabel(status.stream.state)}</dd></div>
             <div><dt>Camera publishing</dt><dd>{status.stream.camera_publishing ? "Yes" : "No"}</dd></div>
             <div><dt>Vision processing</dt><dd>{stateLabel(status.vision_worker.state)}</dd></div>
-            <div><dt>Database</dt><dd>Not available</dd></div>
+            {/* This status is read from PostgreSQL, so receiving it proves the database answered. */}
+            <div><dt>Database</dt><dd>Connected (PostgreSQL)</dd></div>
             <div><dt>AI service</dt><dd>{stateLabel(status.ai_service.state)}</dd></div>
             <div><dt>Last processed frame</dt><dd>{status.vision_worker.last_processed_at ? new Date(status.vision_worker.last_processed_at).toLocaleString() : "Not available"}</dd></div>
           </dl>

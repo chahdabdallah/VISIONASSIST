@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_theme.dart';
 import '../app/app_localizations.dart';
 
 class ErrorDisplay extends StatelessWidget {
@@ -16,7 +17,7 @@ class ErrorDisplay extends StatelessWidget {
       children: [
         const Icon(
           Icons.error_outline,
-          color: Colors.red,
+          color: AppColors.danger,
           size: 40,
           semanticLabel: 'Error',
         ),

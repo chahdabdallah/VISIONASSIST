@@ -154,6 +154,74 @@ class AuthApiService {
       ); // Provides a safe fallback message.
     } // Ends network exception handling.
   } // Ends login.
+
+  /// Creates an account on the backend and returns its sign-in token.
+  /// Same rules as the backend: a valid email and at least 12 characters.
+  Future<BackendLoginResult> register({
+    required String email,
+    required String password,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final at = normalizedEmail.indexOf('@');
+    if (at <= 0 ||
+        !normalizedEmail.substring(at + 1).contains('.') ||
+        normalizedEmail.contains(' ')) {
+      throw const BackendAuthException('Enter a valid email address.');
+    }
+    if (password.length < 12) {
+      throw const BackendAuthException(
+        'Use a password with at least 12 characters.',
+      );
+    }
+
+    try {
+      final response = await _client.dio.post<dynamic>(
+        '/api/v1/auth/register',
+        data: {'email': normalizedEmail, 'password': password},
+      );
+      if (response.statusCode != 201) {
+        throw const BackendAuthException('The account could not be created.');
+      }
+      final data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const BackendAuthException('The account could not be created.');
+      }
+      final token = data['access_token'];
+      final tokenType = data['token_type'];
+      final expiresIn = data['expires_in'];
+      if (token is! String ||
+          token.trim().isEmpty ||
+          tokenType != 'bearer' ||
+          expiresIn is! int ||
+          expiresIn <= 0) {
+        throw const BackendAuthException('The account could not be created.');
+      }
+      return BackendLoginResult(
+        accessToken: token.trim(),
+        expiresAt: DateTime.now().toUtc().add(Duration(seconds: expiresIn)),
+      );
+    } on DioException catch (error) {
+      final statusCode = error.response?.statusCode;
+      if (statusCode == 409) {
+        throw const BackendAuthException(
+          'An account with this email already exists. Sign in instead.',
+        );
+      }
+      if (statusCode == 422) {
+        throw const BackendAuthException('The account could not be created.');
+      }
+      if (statusCode == 503) {
+        throw const BackendAuthException('The backend is unavailable.');
+      }
+      if (error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        throw const BackendAuthException('Cannot connect to FastAPI.');
+      }
+      throw const BackendAuthException('The account could not be created.');
+    }
+  } // Ends register.
 } // Ends AuthApiService.
 
 final authApiServiceProvider = Provider<AuthApiService>((ref) {

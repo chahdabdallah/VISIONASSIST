@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_theme.dart';
 import '../app/app_localizations.dart';
 
 class ConnectionIndicator extends StatelessWidget {
@@ -26,13 +27,28 @@ class ConnectionIndicator extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.circle,
-            color: isConnected ? Colors.green.shade700 : Colors.red.shade700,
-            size: 14,
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isConnected ? AppColors.cyan : AppColors.muted,
+              boxShadow: isConnected
+                  ? [
+                      BoxShadow(
+                        color: AppColors.cyan.withValues(alpha: 0.35),
+                        blurRadius: 8,
+                        spreadRadius: 2,
+                      ),
+                    ]
+                  : null,
+            ),
           ),
-          const SizedBox(width: 8),
-          Text(status, style: const TextStyle(fontSize: 18)),
+          const SizedBox(width: 10),
+          Text(
+            status,
+            style: const TextStyle(fontSize: 18, color: AppColors.soft),
+          ),
         ],
       ),
     );

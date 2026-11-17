@@ -163,3 +163,12 @@ def test_storage_failure_hides_private_details(image_setup, monkeypatch):
     assert response.status_code == 503
     assert "PRIVATE_STORAGE" not in response.text
     assert "no-store" in response.headers["cache-control"]
+
+
+def test_dashboard_reads_images_from_the_folder_the_worker_saves_to(monkeypatch, tmp_path):
+    from backend.app.api import frames as frame_api
+
+    monkeypatch.delenv("VISION_IMAGE_STORAGE_DIR", raising=False)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    store = frame_api.get_image_store()
+    assert store.root == (tmp_path / "VISIONASSIST" / "frames").resolve()

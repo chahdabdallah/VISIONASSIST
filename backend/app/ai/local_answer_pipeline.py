@@ -607,6 +607,84 @@ class LocalAnswerPipeline:
                 kept.append(region)
         return [region["text"] for region in kept]
 
+    CONSENSUS_SECONDS = 15.0
+
+    @staticmethod
+    def _consensus_readings(phrases, evidence):
+        """Multi-frame OCR vote: repair a reading cut off or garbled in one
+        frame using neighbouring frames of the same sign.
+
+        A sign at the edge of the picture reads "CHOOL" in one frame and
+        "SCHOOL" in the next; a blurred one reads "EXTT" once and "EXIT" in
+        most frames. Only clearly read text (confidence >= 0.8) from frames
+        taken within 15 s of the quoted one is used, and a reading is only
+        replaced by a longer one that contains it (at most 3 letters more) or
+        by a same-length variant that more frames agree on.
+        """
+        from difflib import SequenceMatcher
+
+        def key(text):
+            return re.sub(r"[^\w]", "", unicodedata.normalize("NFKC", text).casefold())
+
+        frames = [
+            item for item in list(evidence or ())[:5]
+            if getattr(item, "processing_status", None) == "completed"
+        ]
+        if not frames or not phrases:
+            return list(phrases)
+        reference = getattr(frames[0], "captured_at", None)
+        votes = {}                     # normalized text -> [frames, best confidence, text]
+        for item in frames:
+            captured = getattr(item, "captured_at", None)
+            if reference is not None and captured is not None:
+                try:
+                    if abs((captured - reference).total_seconds()) > LocalAnswerPipeline.CONSENSUS_SECONDS:
+                        continue
+                except TypeError:
+                    continue
+            in_frame = set()
+            for region in getattr(item, "ocr", ()) or ():
+                if not isinstance(region, dict) or not isinstance(region.get("text"), str):
+                    continue
+                try:
+                    confidence = float(region.get("confidence", 0))
+                except (TypeError, ValueError):
+                    continue
+                text = " ".join(region["text"].split())
+                normalized = key(text)
+                if confidence < 0.8 or len(normalized) < 3 or normalized in in_frame:
+                    continue
+                in_frame.add(normalized)
+                entry = votes.setdefault(normalized, [0, 0.0, text])
+                entry[0] += 1
+                if confidence > entry[1]:
+                    entry[1], entry[2] = confidence, text
+        repaired, seen = [], set()
+        for phrase in phrases:
+            own = key(phrase)
+            own_votes = votes.get(own, [0])[0]
+            best = None
+            if len(own) >= 3:
+                for other, (count, confidence, text) in votes.items():
+                    if other == own:
+                        continue
+                    longer = own in other and 0 < len(other) - len(own) <= 3
+                    variant = (
+                        len(other) == len(own)
+                        and count > own_votes
+                        and SequenceMatcher(None, own, other).ratio() >= 0.75
+                    )
+                    if longer or variant:
+                        rank = (count, len(other), confidence)
+                        if best is None or rank > best[0]:
+                            best = (rank, text)
+            chosen = best[1] if best else phrase
+            if key(chosen) in seen:
+                continue
+            seen.add(key(chosen))
+            repaired.append(chosen)
+        return repaired
+
     @staticmethod
     def _ocr_regions(evidence, *, max_frames=5, max_regions=20):
         regions = []
@@ -733,11 +811,13 @@ class LocalAnswerPipeline:
                     if region["frame_index"] == frame_index
                 ][:3])
             phrases = LocalAnswerPipeline._distinct_readings(ordered)[:8]
+            phrases = LocalAnswerPipeline._consensus_readings(phrases, evidence)
         else:
             phrases = [
                 region["text"]
                 for region in LocalAnswerPipeline._ocr_regions(evidence[:1])[:8]
             ]
+            phrases = LocalAnswerPipeline._consensus_readings(phrases, evidence)
         # OCR is a fast path only when it has evidence to quote. If it found
         # nothing, let the image model inspect the pixels instead of claiming
         # that no readable text exists.

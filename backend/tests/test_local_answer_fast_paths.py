@@ -93,3 +93,37 @@ def test_separate_sign_words_are_not_glued_together_for_speech():
     assert "DEPUISQUAND" not in spoken
     assert "DEPUIS; QUAND" in spoken
     assert all(lang == "fr" for _, lang in segments)
+
+
+def _sign_frame(text, seconds_before, confidence=0.97):
+    from dataclasses import replace
+
+    return replace(
+        evidence(text=text, language=None),
+        captured_at=NOW - timedelta(seconds=seconds_before),
+        ocr=({"text": text, "confidence": confidence, "language": None,
+              "bounding_box": [0, 0, 1, 1]},),
+    )
+
+
+def test_cut_off_sign_is_completed_from_neighbouring_frames():
+    frames = (_sign_frame("CHOOL", 2), _sign_frame("SCHOOL", 3), _sign_frame("SCHOO", 4))
+    answer, _ = LocalAnswerPipeline._answer_from_ocr("What does the sign say?", "en", frames, NOW)
+    assert "SCHOOL" in answer and "CHOOL;" not in answer and "“CHOOL" not in answer
+
+
+def test_misread_letter_is_outvoted_by_other_frames():
+    frames = (_sign_frame("EXTT", 2), _sign_frame("EXIT", 3), _sign_frame("EXIT", 4))
+    answer, _ = LocalAnswerPipeline._answer_from_ocr("What does the sign say?", "en", frames, NOW)
+    assert "EXIT" in answer and "EXTT" not in answer
+
+
+def test_consensus_never_uses_unclear_or_old_frames_or_different_text():
+    unclear = (_sign_frame("CHOOL", 2), _sign_frame("SCHOOL", 3, confidence=0.5))
+    assert LocalAnswerPipeline._consensus_readings(["CHOOL"], unclear) == ["CHOOL"]
+    old = (_sign_frame("CHOOL", 2), _sign_frame("SCHOOL", 40))
+    assert LocalAnswerPipeline._consensus_readings(["CHOOL"], old) == ["CHOOL"]
+    other_sign = (_sign_frame("EXIT", 2), _sign_frame("EXIT ONLY HERE", 3))
+    assert LocalAnswerPipeline._consensus_readings(["EXIT"], other_sign) == ["EXIT"]
+    single = (_sign_frame("EXTT", 2), _sign_frame("EXIT", 3))   # 1 vs 1: no majority
+    assert LocalAnswerPipeline._consensus_readings(["EXTT"], single) == ["EXTT"]

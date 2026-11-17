@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:livekit_client/livekit_client.dart';
 
 import '../app/app_localizations.dart';
+import '../app/app_theme.dart';
 import '../state/backend_auth_controller.dart';
 import '../state/voice_question_controller.dart';
 import '../state/session_lifecycle_controller.dart';
@@ -199,17 +200,21 @@ class VoiceQuestionScreen extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  key: const Key('record-button'),
-                  icon: Icon(recording ? Icons.stop : Icons.mic),
-                  label: Text(
-                    recording
-                        ? strings.get('stopRecording')
-                        : strings.get('startRecording'),
+                SizedBox(
+                  height: 84,
+                  child: ElevatedButton.icon(
+                    key: const Key('record-button'),
+                    icon: Icon(recording ? Icons.stop : Icons.mic, size: 30),
+                    label: Text(
+                      recording
+                          ? strings.get('stopRecording')
+                          : strings.get('startRecording'),
+                      style: const TextStyle(fontSize: 22),
+                    ),
+                    onPressed: recording
+                        ? controller.stopRecording
+                        : controller.startRecording,
                   ),
-                  onPressed: recording
-                      ? controller.stopRecording
-                      : controller.startRecording,
                 ),
                 if (recorded)
                   Container(
@@ -254,19 +259,33 @@ class VoiceQuestionScreen extends ConsumerWidget {
                     ),
                   ),
                 if (state.answer != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
+                  Container(
+                    margin: const EdgeInsets.only(top: 12),
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: AppColors.panel,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.violetLine, width: 1.5),
+                    ),
                     child: Text(
                       strings
                           .get('answer')
                           .replaceFirst('{text}', state.answer!),
-                      style: Theme.of(context).textTheme.bodyLarge,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text,
+                      ),
                     ),
                   ),
                 if (state.answerIsUncertain)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(strings.get('uncertainty')),
+                    child: Text(
+                      strings.get('uncertainty'),
+                      style: const TextStyle(color: AppColors.violet),
+                    ),
                   ),
                 if (state.evidenceFrameIds.isNotEmpty)
                   Padding(
