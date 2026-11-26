@@ -46,7 +46,12 @@ University project, Multimedia Database and Image Processing, Fall 2026–2027.
                                        ──▶ find the right frames (time / meaning)
  4. Answer   speaker ◀──────────────── ◀── OCR/detector answer, or Qwen2.5-VL
                                        ◀── Piper (text → speech)
- Dashboard (React) ◀── status, live video, timeline, Q&A history
+ Dashboard (React) ◀── status, live video, timeline, Q&A history, trip summary
+
+ Helper features (same LiveKit room, live only, never recorded)
+ Dashboard mic ◀──audio──▶ phone speaker / phone mic   (talk / mute, walkie-talkie)
+ Dashboard message ──data──▶ phone reads it aloud      (EN / FR, quick phrases)
+ Phone battery + network ──data──▶ dashboard status bar
 ```
 
 Questions are answered one at a time, in order: the user hears one answer at a time, and the laptop never runs two heavy models at once.
@@ -62,7 +67,8 @@ Questions are answered one at a time, in order: the user hears one answer at a t
 | Vision | OpenCV, PaddleOCR PP-OCRv5, Ultralytics YOLO11s + YOLOE-11s, sentence-transformers |
 | Speech | faster-whisper (small), Piper TTS (`en_US-ljspeech`, `fr_FR-siwis`) |
 | Visual language model | Qwen2.5-VL 3B (weights from Ollama, served locally by `llama-server`) |
-| Dashboard | React, TypeScript, Vite, TanStack Query |
+| Dashboard | React, TypeScript, Vite, TanStack Query, `livekit-client` (live video and helper call) |
+| Native Android helper | Small Kotlin code in the app (no extra packages): vibration patterns, battery level, the phone's text-to-speech for helper messages, shake detection |
 
 Everything runs locally on one CPU-only laptop and one Android phone on the same Wi-Fi. No cloud service receives images or audio.
 
@@ -78,6 +84,8 @@ Everything runs locally on one CPU-only laptop and one Android phone on the same
 | `infra/` | LiveKit configuration (Docker) |
 | `scripts/` | Windows launch and setup scripts |
 | `docs/` | Architecture, contracts and test reports |
+| `test-data/` | Small sample images used by the vision tests |
+| Root `.cmd` files | Double-click helpers for Windows: `UPDATE-PHONE-APP.cmd` (test, build, install the app), `INSTALL-PHONE-APP-ONLY.cmd`, `ALLOW-FIREWALL.cmd` (let the phone reach the laptop), `NETWORK-CHECK.cmd` (network and LiveKit diagnostics), `TUNE-MEMORY.cmd` (limit Ollama and Docker memory) |
 
 ## Running the demo (Windows)
 
@@ -90,6 +98,14 @@ Everything runs locally on one CPU-only laptop and one Android phone on the same
 4. **Sign in or create an account** in the app, start the camera and ask a question.
 
 Accounts can also be created on the laptop with `backend/scripts/create_demo_user.py`.
+The dashboard must sign in with the **same account** as the phone; leave the Session ID empty to open the phone's current session.
+
+**Network checklist (new Wi-Fi, hotspot or university network):**
+
+- The phone and the laptop must be on the **same network**. Rerun `scripts\start-demo.ps1` after every network change and scan the QR code again.
+- Set the Wi-Fi to a **Private** network in Windows, and run `ALLOW-FIREWALL.cmd` once (it opens ports 8000, 7880–7882 for local devices only).
+- University and public Wi-Fi often block devices from reaching each other. Use the phone's hotspot instead (it works even with mobile data off).
+- `NETWORK-CHECK.cmd` writes a diagnostic report (addresses, firewall rules, LiveKit log, latest sessions) to `.local\diag\network-check.txt`.
 
 ## Tests
 
@@ -128,14 +144,16 @@ Detailed evaluation reports are in [`docs/testing/`](docs/testing/README.md).
 - The live video shown on the dashboard is not blurred (only saved frames are).
 - Unprompted warnings (e.g. "closed door ahead") are not implemented yet; the detector already recognises doors and stairs.
 - Designed for a trusted local network (plain HTTP on the LAN), not for public deployment.
+- Helper call: with the phone and laptop in the same room and no headphones, sound can echo between them; walkie-talkie muting reduces it, and headphones or distance remove it.
+- Helper messages are read with the phone's own Android voice (instant, no laptop load); spoken answers use the Piper voices.
 
 ## Team responsibilities
 
 | Member | Responsibility | Main folders |
 |---|---|---|
-| Member 1 | Flutter Android app, React dashboard, LiveKit streaming, accessibility | `mobile/`, `dashboard/`, `infra/livekit/` |
-| Member 2 | Vision worker: frame selection, enhancement, OCR, object detection, multimedia storage, embeddings and retrieval | `vision/`, `docs/vision/` |
-| Member 3 | FastAPI backend, authentication, sessions, shared database, speech recognition, visual question answering, text-to-speech | `backend/`, `database/` |
+| Lynn Helou | Flutter Android app, React dashboard, LiveKit streaming, accessibility | `mobile/`, `dashboard/`, `infra/livekit/` |
+| Chahd Abdallah | Vision worker: frame selection, enhancement, OCR, object detection, multimedia storage, embeddings and retrieval | `vision/`, `docs/vision/` |
+| Alaa Awala | FastAPI backend, authentication, sessions, shared database, speech recognition, visual question answering, text-to-speech | `backend/`, `database/` |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and pull-request workflow and [docs/architecture/CODE_OWNERSHIP.md](docs/architecture/CODE_OWNERSHIP.md) for ownership rules.
 
