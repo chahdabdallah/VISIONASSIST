@@ -6,51 +6,32 @@ import 'package:visionassist/main.dart'; // Imports our application.
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  // Defines the widget tests.
-  testWidgets('Home screen displays required content', (tester) async {
-    // Tests the Home screen.
-    await tester.pumpWidget(
-      const ProviderScope(child: VisionAssistApp()),
-    ); // Launches the app in a test environment.
 
-    expect(
-      find.text('VISIONASSIST'),
-      findsWidgets,
-    ); // Checks the application title.
-    expect(
-      find.text('Your Visual Assistant'),
-      findsOneWidget,
-    ); // Checks the subtitle.
-    expect(
-      find.text('Start Camera'),
-      findsOneWidget,
-    ); // Checks the camera button.
-    expect(
-      find.text('Not connected'),
-      findsOneWidget,
-    ); // Checks the Home connection indicator.
+  testWidgets('Home screen displays required content', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: VisionAssistApp()));
+
+    expect(find.text('VISIONASSIST'), findsOneWidget); // Brand name.
+    expect(find.text('Your visual assistant'), findsOneWidget); // Headline.
+    expect(find.text('Start camera'), findsOneWidget); // Main action.
+    expect(find.byTooltip('Open settings'), findsOneWidget);
+    // No developer wording on the phone.
+    expect(find.textContaining('FastAPI'), findsNothing);
+    expect(find.textContaining('LiveKit'), findsNothing);
   });
 
-  testWidgets('Camera screen displays disconnected state', (tester) async {
-    // Tests the Camera Session screen.
-    await tester.pumpWidget(
-      const ProviderScope(child: VisionAssistApp()),
-    ); // Launches the app for testing.
-    await tester.tap(find.text('Start Camera')); // Opens Camera Session.
-    await tester.pumpAndSettle(); // Completes the navigation animation.
+  testWidgets('Camera screen asks the user to sign in first', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: VisionAssistApp()));
+    await tester.ensureVisible(find.text('Start camera'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start camera'));
+    await tester.pumpAndSettle();
 
-    expect(
-      find.text('Status: Idle'),
-      findsOneWidget,
-    ); // Checks the initial streaming state.
-    expect(
-      find.text('Backend email'),
-      findsOneWidget,
-    ); // Checks the development-token field.
-    expect(
-      find.text('Sign In'),
-      findsOneWidget,
-    ); // Checks that the Start button is present.
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Sign in'), findsOneWidget);
+    expect(find.text('New here? Create an account'), findsOneWidget);
+    expect(find.textContaining('Session ID'), findsNothing);
   });
 
   testWidgets('Settings changes the app language and persists the selection', (
@@ -60,13 +41,12 @@ void main() {
     await tester.tap(find.byTooltip('Open settings'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Language'), findsWidgets);
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Français').last);
+    expect(find.text('App language'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+    await tester.tap(find.text('Français'));
     await tester.pumpAndSettle();
     expect(find.text('Paramètres'), findsWidgets);
-    expect(find.text('Langue'), findsWidgets);
+    expect(find.text('Langue de l’application'), findsOneWidget);
     expect(
       (await SharedPreferences.getInstance()).getString(
         'visionassist.ui_language',
