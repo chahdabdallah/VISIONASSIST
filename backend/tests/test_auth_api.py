@@ -291,8 +291,10 @@ def test_viewer_token_is_subscriber_only(livekit_auth_client, monkeypatch):
         assert grant["room"] == room_name_for_session(SESSION_ID)
         assert grant["roomJoin"] is True
         assert grant["canSubscribe"] is True
-        assert grant["canPublish"] is False
-        assert grant["canPublishData"] is False
+        # The dashboard may talk to the phone, with a microphone only.
+        assert grant["canPublish"] is True
+        assert grant["canPublishSources"] == ["microphone"]
+        assert grant["canPublishData"] is True
     finally:
         get_settings.cache_clear()
 
@@ -332,9 +334,10 @@ def test_lifecycle_create_session_scoped_camera_token(livekit_auth_client, monke
     claims = jwt.decode(body["livekit"]["access_token"], "test-livekit-secret-12345678901234567890", algorithms=["HS256"])
     grant = claims["video"]
     assert grant["roomJoin"] is True and grant["canPublish"] is True
-    assert grant["canSubscribe"] is False and grant["canPublishData"] is False
+    # The phone hears the dashboard helper and signals question recording.
+    assert grant["canSubscribe"] is True and grant["canPublishData"] is True
     assert grant["room"] == room_name_for_session(session_id)
-    assert grant["canPublishSources"] == ["camera"]
+    assert grant["canPublishSources"] == ["camera", "microphone"]
     get_settings.cache_clear()
 
 

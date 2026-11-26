@@ -10,6 +10,7 @@ import OverviewPage from "../features/overview/OverviewPage";
 import LivePage from "../features/live/LivePage";
 import FramesPage from "../features/frames/FramesPage";
 import QuestionsPage from "../features/questions/QuestionsPage";
+import SummaryPage from "../features/summary/SummaryPage";
 
 // Render the real dashboard layout with an in-memory router.
 function renderDashboard() {
@@ -26,6 +27,7 @@ function renderDashboard() {
               <Route path="live" element={<LivePage />} />
               <Route path="frames" element={<FramesPage />} />
               <Route path="questions" element={<QuestionsPage />} />
+              <Route path="summary" element={<SummaryPage />} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -68,6 +70,12 @@ describe("Dashboard navigation", () => {
     await user.click(screen.getByRole("link", { name: "Q&A History" }));
     expect(
       screen.getByRole("heading", { name: "Q&A History" })
+    ).toBeInTheDocument();
+
+    // Test the Trip Summary navigation link.
+    await user.click(screen.getByRole("link", { name: "Trip Summary" }));
+    expect(
+      screen.getByRole("heading", { name: "Trip Summary" })
     ).toBeInTheDocument();
 
     // Return to the Overview page.

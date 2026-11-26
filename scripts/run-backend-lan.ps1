@@ -14,8 +14,16 @@ $network = @(Get-NetIPConfiguration | Where-Object {
     $_.IPv4Address -and $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' -and
     $_.InterfaceAlias -notmatch 'VMware|Hyper-V|WSL|Loopback'
 })
+if ($network.Count -eq 0) {
+    # A phone hotspot with mobile data off may hand out no default gateway.
+    $network = @(Get-NetIPConfiguration | Where-Object {
+        $_.IPv4Address -and $_.NetAdapter.Status -eq 'Up' -and
+        $_.IPv4Address[0].IPAddress -notmatch '^169\.254\.' -and
+        $_.InterfaceAlias -notmatch '(?i)VMware|Hyper-V|WSL|Loopback|vEthernet|Bluetooth|Local Area Connection\*'
+    })
+}
 if ($network.Count -ne 1) {
-    $network | Format-Table InterfaceAlias, IPv4Address, IPv4DefaultGateway
+    Get-NetIPConfiguration | Where-Object { $_.IPv4Address } | Format-Table InterfaceAlias, IPv4Address, IPv4DefaultGateway
     throw 'Connect one trusted Wi-Fi or hotspot network, then run this command again.'
 }
 

@@ -154,8 +154,17 @@ $networks = @(Get-NetIPConfiguration | Where-Object {
     $_.IPv4Address -and $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' -and
     $_.InterfaceAlias -notmatch '(?i)VMware|Hyper-V|WSL|Loopback'
 })
+if ($networks.Count -eq 0) {
+    # A phone hotspot with mobile data off may hand out no default gateway.
+    # Fall back to the single connected Wi-Fi/LAN adapter with a real IPv4.
+    $networks = @(Get-NetIPConfiguration | Where-Object {
+        $_.IPv4Address -and $_.NetAdapter.Status -eq 'Up' -and
+        $_.IPv4Address[0].IPAddress -notmatch '^169\.254\.' -and
+        $_.InterfaceAlias -notmatch '(?i)VMware|Hyper-V|WSL|Loopback|vEthernet|Bluetooth|Local Area Connection\*'
+    })
+}
 if ($networks.Count -ne 1) {
-    $networks | Format-Table InterfaceAlias, IPv4Address, IPv4DefaultGateway
+    Get-NetIPConfiguration | Where-Object { $_.IPv4Address } | Format-Table InterfaceAlias, IPv4Address, IPv4DefaultGateway
     throw 'Connect the PC to one Wi-Fi or hotspot network, then run this launcher again.'
 }
 $ip = $networks[0].IPv4Address[0].IPAddress

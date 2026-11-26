@@ -27,6 +27,7 @@ export default function App() { // Define the shared dashboard layout.
         <NavLink to="/live">Live Stream</NavLink> {/* Link to the Live Stream page. */}
         <NavLink to="/frames">Frame Timeline</NavLink> {/* Link to the frames page. */}
         <NavLink to="/questions">Q&amp;A History</NavLink> {/* Link to the questions page. */}
+        <NavLink to="/summary">Trip Summary</NavLink> {/* Link to the trip summary page. */}
       </nav>
 
       <main className="dashboard-main" id="main-content"> {/* Provide the main content area. */}

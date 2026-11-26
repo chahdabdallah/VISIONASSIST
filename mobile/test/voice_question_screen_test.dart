@@ -11,11 +11,16 @@ void main() {
       const ProviderScope(child: MaterialApp(home: VoiceQuestionScreen())),
     );
     expect(find.text('Ask a question'), findsOneWidget);
+    // Short language labels that never wrap onto two lines.
     expect(find.text('Auto'), findsOneWidget);
-    expect(find.text('English'), findsOneWidget);
-    expect(find.text('Français'), findsOneWidget);
-    expect(find.text('Start Recording'), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
+    expect(find.text('FR'), findsOneWidget);
+    expect(find.text('Tap to ask'), findsOneWidget);
+    expect(find.bySemanticsLabel('Start recording'), findsOneWidget);
     expect(find.text('No active camera session available.'), findsOneWidget);
+    // No developer details on the phone.
+    expect(find.textContaining('Session:'), findsNothing);
+    expect(find.textContaining('Evidence frames'), findsNothing);
   });
 
   testWidgets('record action clearly rejects missing camera session', (
@@ -30,5 +35,7 @@ void main() {
       find.text('Start a camera session before asking a question.'),
       findsOneWidget,
     );
+    // Nothing was recorded, so there is nothing to send.
+    expect(find.text('Send question'), findsNothing);
   });
 }
