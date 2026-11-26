@@ -9,6 +9,10 @@ import SessionStatusPanel from "../status/SessionStatusPanel";
 import { useSessionStatus } from "../status/useSessionStatus";
 import { useDashboardSession } from "../../app/DashboardSessionContext";
 import HelperCallPanel from "./HelperCallPanel";
+import HelperMessages from "./HelperMessages";
+import type { SentMessage } from "./HelperMessages";
+import PhoneStatusBar from "./PhoneStatusBar";
+import type { PhoneStatus, SignalQuality } from "./PhoneStatusBar";
 import "./live-viewer.css";
 
 // The browser watches the phone camera. It never uses a browser camera; it
@@ -75,6 +79,10 @@ export default function LivePage() {
   const [userAsking, setUserAsking] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [callError, setCallError] = useState("");
+  const [phoneStatus, setPhoneStatus] = useState<PhoneStatus>();
+  const [signal, setSignal] = useState<SignalQuality>("unknown");
+  const [sentMessages, setSentMessages] = useState<SentMessage[]>([]);
+  const messageIdRef = useRef(0);
   const audioBoxRef = useRef<HTMLDivElement | null>(null);
   const userAudioRef = useRef<RemoteAudioTrack | null>(null);
   // True while the helper has "Talk" switched on.
@@ -114,6 +122,7 @@ export default function LivePage() {
     talkSignalRef.current = false;
     setMicOn(false); setMicBusy(false); setUserMicOn(false);
     setUserAsking(false); setAudioBlocked(false); setCallError("");
+    setPhoneStatus(undefined); setSignal("unknown"); setSentMessages([]);
   }
 
   function attachUserAudio(track: RemoteAudioTrack, muted: boolean) {
@@ -133,10 +142,12 @@ export default function LivePage() {
     if (!room) return false;
     let ok = true;
     try {
-      // No automatic gain: it would boost the echo into a loud squeal.
+      // Automatic gain keeps the helper's voice at a clear level. Echo is
+      // prevented by the walkie-talkie rule: while this microphone is on, the
+      // phone's microphone is off and the phone's sound is not played here.
       await room.localParticipant.setMicrophoneEnabled(
         enabled,
-        enabled ? { echoCancellation: true, noiseSuppression: true, autoGainControl: false } : undefined,
+        enabled ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true } : undefined,
       );
       setCallError("");
     } catch {
@@ -196,6 +207,22 @@ export default function LivePage() {
     if (!wantTalkRef.current) return;
     wantTalkRef.current = false;
     void applyMic();
+  }
+
+  // Typed message: the phone reads it aloud and shows it on screen.
+  async function sendHelperMessage(text: string, language: "en" | "fr") {
+    const room = roomRef.current;
+    if (!room) return false;
+    try {
+      const payload = new TextEncoder().encode(JSON.stringify({ type: "helperMessage", text, language }));
+      await room.localParticipant.publishData(payload, { reliable: true, topic: CALL_TOPIC });
+    } catch {
+      return false;
+    }
+    messageIdRef.current += 1;
+    const sent: SentMessage = { id: messageIdRef.current, text, language, at: new Date() };
+    setSentMessages((previous) => [sent, ...previous].slice(0, 5));
+    return true;
   }
 
   function toggleTalk() {
@@ -314,14 +341,24 @@ export default function LivePage() {
       room.on(RoomEvent.TrackUnmuted, (publication, participant) => {
         if (requestNumber === requestNumberRef.current && !participant.isLocal && publication.source === Track.Source.Microphone) setUserMicOn(true);
       });
+      room.on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+        if (requestNumber === requestNumberRef.current && !participant.isLocal) setSignal(quality as SignalQuality);
+      });
       room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
         if (requestNumber === requestNumberRef.current) setAudioBlocked(room.canPlaybackAudio === false);
       });
       room.on(RoomEvent.DataReceived, (payload, _participant, _kind, topic) => {
         if (requestNumber !== requestNumberRef.current || topic !== CALL_TOPIC) return;
         try {
-          const message = JSON.parse(new TextDecoder().decode(payload)) as { type?: string; active?: boolean };
+          const message = JSON.parse(new TextDecoder().decode(payload)) as { type?: string; active?: boolean; battery?: unknown; charging?: unknown; network?: unknown };
           if (message.type === "asking") handleUserAsking(message.active === true);
+          if (message.type === "phoneStatus") {
+            setPhoneStatus({
+              battery: typeof message.battery === "number" ? Math.max(0, Math.min(100, Math.round(message.battery))) : null,
+              charging: message.charging === true,
+              network: typeof message.network === "string" ? message.network : "other",
+            });
+          }
         } catch { /* ignore malformed messages */ }
       });
       room.on(RoomEvent.Reconnecting, () => {
@@ -415,7 +452,9 @@ export default function LivePage() {
       {viewingSessionId && <p className="session-identifier">Viewing session: {viewingSessionId}</p>}
       {errorMessage && <p role="alert" className="live-viewer-error">{errorMessage}</p>}
       <div className="live-viewer-video" role="region" aria-label="Camera video area"><video ref={videoRef} autoPlay playsInline muted aria-label="Live Android camera" />{!cameraAvailable && <p>{viewerState === "reconnecting" ? "Reconnecting to the live camera..." : "No live camera video is available yet."}</p>}</div>
+      {connected && <PhoneStatusBar status={phoneStatus} signal={signal} />}
       {connected && <HelperCallPanel micOn={micOn} micBusy={micBusy} userMicOn={userMicOn} userAsking={userAsking} audioBlocked={audioBlocked} error={callError} onToggleTalk={toggleTalk} onEnableSound={() => void enableSound()} />}
+      {connected && <HelperMessages onSend={sendHelperMessage} sent={sentMessages} disabled={viewerState !== "live" && viewerState !== "waiting"} />}
       <div ref={audioBoxRef} hidden />
       <p className="live-viewer-help">This dashboard never uses a browser camera. Your microphone is used only while "Talk to the user" is on. Viewer and login credentials are kept only in page memory.</p>
     </div><SessionStatusPanel status={status.data} isLoading={status.isLoading} isFetching={status.isFetching} errorMessage={status.error ? errorText(status.error, "Unable to reach the backend.") : undefined} updatedAt={status.dataUpdatedAt || undefined} /></div>

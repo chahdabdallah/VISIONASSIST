@@ -243,6 +243,9 @@ const _english = <String, String>{
   'helperOnLine': 'Your helper is talking',
   'micPermissionCall': 'Allow the microphone in Android Settings to talk to your helper.',
   'micUnavailable': 'The microphone could not be switched. Try again.',
+  'helperSays': 'MESSAGE FROM YOUR HELPER',
+  'shakeToAsk': 'Shake to ask',
+  'shakeToAskHelp': 'While the camera is live, shake the phone firmly to ask a question. The phone vibrates when it starts listening.',
 };
 
 const _french = <String, String>{
@@ -460,4 +463,7 @@ const _french = <String, String>{
   'helperOnLine': 'Votre aide vous parle',
   'micPermissionCall': 'Autorisez le micro dans les paramètres Android pour parler à votre aide.',
   'micUnavailable': 'Le micro n’a pas pu être changé. Réessayez.',
+  'helperSays': 'MESSAGE DE VOTRE AIDE',
+  'shakeToAsk': 'Secouer pour demander',
+  'shakeToAskHelp': 'Pendant que la caméra est active, secouez fermement le téléphone pour poser une question. Il vibre quand il commence à écouter.',
 };

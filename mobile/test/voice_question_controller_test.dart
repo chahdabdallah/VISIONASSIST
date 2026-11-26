@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:visionassist/services/device/device_channel.dart';
 import 'package:visionassist/state/helper_call_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:visionassist/models/question_answer.dart';
@@ -153,6 +154,34 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(call.events, ['pause', 'resume']);
   });
+
+  test('recording and the answer each have their own vibration', () async {
+    final device = _FakeDevice();
+    final container = ProviderContainer(
+      overrides: [
+        sessionLifecycleControllerProvider.overrideWith(
+          _FakeSessionController.new,
+        ),
+        backendAuthControllerProvider.overrideWith(_FakeAuthController.new),
+        audioRecordingServiceProvider.overrideWithValue(_FakeRecorder()),
+        audioPlaybackServiceProvider.overrideWithValue(_FakePlayer()),
+        questionApiServiceProvider.overrideWithValue(_FakeQuestionApi()),
+        helperCallControllerProvider.overrideWith(_FakeHelperCall.new),
+        deviceChannelProvider.overrideWithValue(device),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final controller = container.read(voiceQuestionControllerProvider.notifier);
+    await controller.startRecording();
+    await controller.stopRecording();
+    await controller.submit();
+    expect(device.vibrations, [
+      Haptics.recordingStarted,
+      Haptics.recordingStopped,
+      Haptics.answerReady,
+    ]);
+  });
 }
 
 class _FakeHelperCall extends HelperCallController {
@@ -166,4 +195,11 @@ class _FakeHelperCall extends HelperCallController {
 
   @override
   Future<void> resumeAfterQuestion() async => events.add('resume');
+}
+
+class _FakeDevice extends DeviceChannel {
+  final vibrations = <List<int>>[];
+
+  @override
+  Future<void> vibrate(List<int> pattern) async => vibrations.add(pattern);
 }

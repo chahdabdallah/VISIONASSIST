@@ -8,7 +8,9 @@ import '../state/backend_auth_controller.dart'; // Provides backend login state 
 import '../app/app_localizations.dart';
 import '../app/app_theme.dart'; // Provides the VISIONASSIST colour palette.
 import '../state/runtime_connection_config_controller.dart'; // Provides saved runtime network settings.
+import '../services/device/device_channel.dart'; // Vibration and shake-to-ask.
 import '../state/helper_call_controller.dart'; // Provides the helper voice call state.
+import '../state/voice_question_controller.dart'; // Starts a question after a shake.
 import '../state/session_lifecycle_controller.dart'; // Provides streaming session state and actions.
 import '../widgets/signal_widgets.dart'; // Provides the shared Signal design widgets.
 import 'connection_setup_screen.dart'; // Lets the user pair this phone from an error.
@@ -133,6 +135,9 @@ class _CameraSessionScreenState
     WidgetsBinding.instance.removeObserver(
       this,
     ); // Stops receiving application lifecycle events.
+    final shakes = _shakeSubscription;
+    _shakeSubscription = null;
+    if (shakes != null) unawaited(shakes.cancel()); // Stops the motion sensor.
 
     unawaited(
       _sessionController.stopSession(),
@@ -302,6 +307,29 @@ class _CameraSessionScreenState
     final connection = ref.watch(
       runtimeConnectionConfigProvider,
     ); // Observes the phone's saved server addresses.
+    // Vibrations for going live / losing the connection, and shake-to-ask
+    // only while the camera is live.
+    ref.listen<SessionLifecycleViewState>(sessionLifecycleControllerProvider, (
+      previous,
+      next,
+    ) {
+      final wasLive = previous?.status == SessionLifecycleStatus.streaming;
+      final isLive =
+          next.status == SessionLifecycleStatus.streaming &&
+          next.videoTrack != null;
+      if (isLive && !wasLive) _vibrate(Haptics.live);
+      if (wasLive &&
+          (next.status == SessionLifecycleStatus.stopping ||
+              next.status == SessionLifecycleStatus.stopped)) {
+        _vibrate(Haptics.cameraStopped);
+      }
+      if (wasLive &&
+          (next.status == SessionLifecycleStatus.reconnecting ||
+              next.status == SessionLifecycleStatus.error)) {
+        _vibrate(Haptics.connectionLost);
+      }
+      _syncShakeListener(isLive);
+    });
     final backendConfigured = connection.backendBaseUrl.isNotEmpty;
     final signedIn = auth.status == BackendAuthStatus.signedIn;
     final signingIn = auth.status == BackendAuthStatus.signingIn;
@@ -368,6 +396,56 @@ class _CameraSessionScreenState
       ),
       body: SafeArea(child: content),
     );
+  }
+
+  StreamSubscription<void>? _shakeSubscription;
+  bool _voiceOpen = false;
+
+  void _vibrate(List<int> pattern) {
+    unawaited(ref.read(deviceChannelProvider).vibrate(pattern));
+  }
+
+  void _syncShakeListener(bool live) {
+    if (live && _shakeSubscription == null) {
+      _shakeSubscription = ref
+          .read(deviceChannelProvider)
+          .shakes()
+          .listen((_) => _onShake(), onError: (Object _) {});
+    } else if (!live && _shakeSubscription != null) {
+      final shakes = _shakeSubscription!;
+      _shakeSubscription = null;
+      unawaited(shakes.cancel());
+    }
+  }
+
+  /// Shake to ask: opens the question screen and starts recording.
+  void _onShake() {
+    final session = ref.read(sessionLifecycleControllerProvider);
+    final live =
+        session.status == SessionLifecycleStatus.streaming &&
+        session.videoTrack != null;
+    if (!mounted || !live || _voiceOpen) return;
+    _openVoiceQuestion(startRecording: true);
+  }
+
+  void _openVoiceQuestion({bool startRecording = false}) {
+    if (_voiceOpen) return;
+    _voiceOpen = true;
+    final route = Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const VoiceQuestionScreen()),
+    );
+    unawaited(route.whenComplete(() => _voiceOpen = false));
+    if (startRecording) {
+      // Lets the screen open first; recording start vibrates the phone.
+      unawaited(
+        Future<void>.delayed(const Duration(milliseconds: 400), () {
+          if (!mounted) return;
+          unawaited(
+            ref.read(voiceQuestionControllerProvider.notifier).startRecording(),
+          );
+        }),
+      );
+    }
   }
 
   void _openConnectionSetup() {
@@ -691,6 +769,7 @@ class _CameraSessionScreenState
     AppLocalizations strings,
     LocalVideoTrack track, {
     bool helperOn = false,
+    String? helperMessage,
   }) {
     return Semantics(
       label: strings.get('cameraPreview'),
@@ -714,7 +793,58 @@ class _CameraSessionScreenState
                   child: SignalLivePill(label: strings.get('liveBadge')),
                 ),
               ),
-              if (helperOn)
+              if (helperMessage != null)
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 12,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xF22B2147),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppColors.violet),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 18,
+                              color: AppColors.violet,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              strings.get('helperSays'),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                                color: AppColors.violet,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          helperMessage,
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            height: 1.3,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (helperOn)
                 Positioned(
                   left: 14,
                   bottom: 14,
@@ -759,13 +889,7 @@ class _CameraSessionScreenState
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(56),
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const VoiceQuestionScreen(),
-            ),
-          );
-        },
+        onTap: _openVoiceQuestion,
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Row(
@@ -792,10 +916,12 @@ class _CameraSessionScreenState
                 ),
               ),
               const SizedBox(width: 16),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 150),
+              // Takes only the width that is left, so a large phone text
+              // size wraps the words instead of overflowing.
+              Flexible(
                 child: Text(
                   strings.get('askAQuestion'),
+                  softWrap: true,
                   style: const TextStyle(
                     fontSize: 22,
                     height: 1.15,
@@ -844,6 +970,7 @@ class _CameraSessionScreenState
       strings,
       session.videoTrack!,
       helperOn: call.helperTalking || call.helperMicrophoneOn,
+      helperMessage: call.helperMessage,
     );
     final callError = call.errorMessage == null
         ? null

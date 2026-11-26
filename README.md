@@ -26,6 +26,10 @@ University project, Multimedia Database and Image Processing, Fall 2026–2027.
 | Accessible mobile app | Large touch targets, screen-reader labels, high-contrast dark theme, Atkinson Hyperlegible typeface (designed for low-vision readers). |
 | Web dashboard | Live status, live camera stream, frame timeline with text/object tags, and question & answer history with the supporting frames. |
 | Helper voice call | From the Live Stream page, a helper can talk to the user (for example "stop, there is a step") and hear them back, like a call. Both microphones start muted; while the user records a question, the helper's microphone pauses and comes back on by itself. The call is live only and never recorded. |
+| Helper messages | The helper can type a message or tap a quick phrase ("Stop!", "Turn left."); the phone reads it aloud with its own voice, in English or French, and shows it on screen. |
+| Phone status | The dashboard shows the phone's battery, network type and video signal quality next to the live video, with a low-battery warning. |
+| Vibrations and shake to ask | Distinct vibration patterns tell the user when recording starts and stops, when the answer is ready, when the helper speaks, and when the connection drops. Shaking the phone during a live session starts a question. |
+| Trip summary | A dashboard page summarises a session: signs read, objects seen most, and questions with their answers on one timeline with thumbnails; it can be printed or saved as a PDF. |
 | Privacy | No face recognition. Faces are blurred before any frame is saved. Old frames can be deleted with the retention tool. |
 
 ## How it works

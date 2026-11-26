@@ -2,8 +2,13 @@ import 'dart:async'; // Provides unawaited for asynchronous event cleanup.
 import 'dart:convert'; // Encodes the small helper-call messages.
 
 import 'package:connectivity_plus/connectivity_plus.dart'; // Reports device network availability.
+// flutter_webrtc comes with livekit_client; only its volume helper is used.
+// ignore: depend_on_referenced_packages
+import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc; // Amplifies the helper's voice.
 import 'package:livekit_client/livekit_client.dart'; // Provides LiveKit rooms, tracks, and events.
 import 'package:permission_handler/permission_handler.dart'; // Handles camera permissions.
+
+import '../device/device_channel.dart'; // Reads the battery level for the dashboard.
 
 enum StreamingStatus {
   disconnected, // No active streaming session.
@@ -32,6 +37,9 @@ class LiveKitStreamingService {
   /// Notifies the helper-call screen state. Kept apart from [onStateChanged]
   /// so audio events never affect the camera session logic.
   void Function()? onCallChanged;
+
+  /// Receives a typed message from the dashboard helper (text, language).
+  void Function(String text, String language)? onHelperMessage;
 
   void _notifyStateChanged() {
     onStateChanged?.call(); // Sends the latest status to the controller.
@@ -213,6 +221,7 @@ class LiveKitStreamingService {
         ..on<TrackSubscribedEvent>((event) {
           if (identical(_room, room) && event.track is RemoteAudioTrack) {
             unawaited(_preferSpeaker());
+            unawaited(_makeHelperLoud(event.track));
             if (_pausedForQuestion) unawaited(event.track.disable());
             _notifyCallChanged();
           }
@@ -232,6 +241,13 @@ class LiveKitStreamingService {
         ..on<DataReceivedEvent>((event) {
           if (identical(_room, room) && event.topic == callTopic) {
             unawaited(_handleCallMessage(room, event.data));
+          }
+        })
+        ..on<ParticipantConnectedEvent>((event) {
+          // A dashboard just joined: tell it the phone's battery/network now.
+          if (identical(_room, room) &&
+              event.participant.identity.startsWith('dashboard_')) {
+            unawaited(_sendPhoneStatus(room));
           }
         });
 
@@ -272,6 +288,7 @@ class LiveKitStreamingService {
       status = StreamingStatus.connected; // Reports successful streaming.
       errorMessage = null; // Clears errors.
       _notifyStateChanged(); // Displays the camera preview.
+      _startStatusUpdates(room); // Battery and network for the dashboard.
     } catch (error) {
       // Handles connection, permission, and publication failures.
       try {
@@ -348,6 +365,9 @@ class LiveKitStreamingService {
     _helperTalking = false;
     _restoreMicAfterHelper = false;
     _speakerPreferred = false;
+    _pendingHelperMessages.clear();
+    _statusTimer?.cancel();
+    _statusTimer = null;
     _notifyCallChanged();
 
     try {
@@ -394,6 +414,58 @@ class LiveKitStreamingService {
   bool _helperTalking = false;
   bool _restoreMicAfterHelper = false;
   bool _speakerPreferred = false;
+  final List<(String, String)> _pendingHelperMessages = [];
+  Timer? _statusTimer;
+  static const _statusInterval = Duration(seconds: 30);
+
+  // ---- Phone status for the dashboard (battery and network) ---------------
+
+  void _startStatusUpdates(Room room) {
+    _statusTimer?.cancel();
+    unawaited(_sendPhoneStatus(room));
+    _statusTimer = Timer.periodic(_statusInterval, (_) {
+      if (identical(_room, room)) unawaited(_sendPhoneStatus(room));
+    });
+  }
+
+  Future<void> _sendPhoneStatus(Room room) async {
+    try {
+      final battery = await const DeviceChannel().battery();
+      final links = await Connectivity().checkConnectivity();
+      final network = links.contains(ConnectivityResult.wifi)
+          ? 'wifi'
+          : links.contains(ConnectivityResult.mobile)
+          ? 'mobile'
+          : links.contains(ConnectivityResult.ethernet)
+          ? 'ethernet'
+          : links.contains(ConnectivityResult.none)
+          ? 'none'
+          : 'other';
+      if (!identical(_room, room)) return;
+      await room.localParticipant?.publishData(
+        utf8.encode(
+          jsonEncode({
+            'type': 'phoneStatus',
+            'battery': battery?.level,
+            'charging': battery?.charging ?? false,
+            'network': network,
+          }),
+        ),
+        reliable: true,
+        topic: callTopic,
+      );
+    } catch (_) {
+      // The dashboard simply shows the last known status.
+    }
+  }
+
+  void _deliverHelperMessage(String text, String language) {
+    try {
+      onHelperMessage?.call(text, language);
+    } catch (_) {
+      // A display problem never breaks the camera session.
+    }
+  }
 
   void _notifyCallChanged() {
     onCallChanged?.call();
@@ -425,6 +497,19 @@ class LiveKitStreamingService {
       }
     }
     return false;
+  }
+
+  /// The helper's voice was hard to hear: amplify it in WebRTC (gain 0-10)
+  /// and make sure Android's call volume is not low.
+  static const _helperVoiceGain = 2.5;
+
+  Future<void> _makeHelperLoud(Track track) async {
+    try {
+      await rtc.Helper.setVolume(_helperVoiceGain, track.mediaStreamTrack);
+    } catch (_) {
+      // Normal volume still works.
+    }
+    await const DeviceChannel().raiseCallVolume();
   }
 
   Future<void> _preferSpeaker() async {
@@ -501,7 +586,23 @@ class LiveKitStreamingService {
   Future<void> _handleCallMessage(Room room, List<int> data) async {
     try {
       final message = jsonDecode(utf8.decode(data));
-      if (message is! Map || message['type'] != 'helperTalking') return;
+      if (message is! Map) return;
+      if (message['type'] == 'helperMessage') {
+        final raw = message['text'];
+        if (raw is! String) return;
+        var text = raw.trim();
+        if (text.isEmpty) return;
+        if (text.length > 300) text = text.substring(0, 300);
+        final language = message['language'] == 'fr' ? 'fr' : 'en';
+        if (_pausedForQuestion) {
+          // Reading it now would record it into the question: wait.
+          _pendingHelperMessages.add((text, language));
+        } else {
+          _deliverHelperMessage(text, language);
+        }
+        return;
+      }
+      if (message['type'] != 'helperTalking') return;
       final active = message['active'] == true;
       if (active == _helperTalking) return;
       _helperTalking = active;
@@ -570,6 +671,11 @@ class LiveKitStreamingService {
         true,
         audioCaptureOptions: _microphoneOptions,
       );
+    }
+    final waiting = List.of(_pendingHelperMessages);
+    _pendingHelperMessages.clear();
+    for (final (text, language) in waiting) {
+      _deliverHelperMessage(text, language);
     }
     await _sendCallState(room, asking: false);
     _notifyCallChanged();

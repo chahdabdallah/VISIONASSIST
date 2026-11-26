@@ -110,6 +110,11 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: strings.get('accessibilityShort'),
                 ),
                 _SettingRow(
+                  icon: Icons.vibration_rounded,
+                  title: strings.get('shakeToAsk'),
+                  subtitle: strings.get('shakeToAskHelp'),
+                ),
+                _SettingRow(
                   icon: Icons.info_outline_rounded,
                   title: strings.get('about'),
                   subtitle: strings.get('aboutShort'),

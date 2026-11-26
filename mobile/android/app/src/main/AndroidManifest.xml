@@ -3,6 +3,8 @@
 <uses-permission android:name="android.permission.CAMERA" />
 <uses-permission android:name="android.permission.RECORD_AUDIO" />
 <uses-permission android:name="android.permission.INTERNET" />
+<!-- Vibration patterns for blind users (no prompt is shown). -->
+<uses-permission android:name="android.permission.VIBRATE" />
     <application
         android:label="visionassist"
         android:name="${applicationName}"
@@ -44,6 +46,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Lets the app find the phone's text-to-speech engine (helper messages). -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
     </queries>
 </manifest>

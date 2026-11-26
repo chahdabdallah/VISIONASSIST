@@ -41,3 +41,31 @@
 .call-banner { margin: 0; padding: 12px 14px; border-radius: 14px; background: #2e2512; color: var(--warn); font-weight: 600; }
 .call-sound { justify-self: start; min-height: 44px; padding: 8px 16px; border-radius: 14px; border: 1.5px solid var(--violet-line); background: transparent; color: var(--violet); font: inherit; font-weight: 700; cursor: pointer; }
 .helper-call-note { margin: 0; color: var(--muted); font-size: 13px; }
+/* Phone status */
+.phone-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 0; }
+.phone-stat { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--panel); }
+.phone-stat strong { font-size: 17px; color: var(--text); }
+.phone-stat-label { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.phone-stat-warn { border-color: #6a5320; background: #2e2512; }
+.phone-stat-warn strong { color: var(--warn); }
+.phone-status-alert { grid-column: 1 / -1; margin: 0; color: var(--warn); font-weight: 600; }
+/* Helper messages */
+.helper-messages { display: grid; gap: 14px; margin: 8px 0; padding: 20px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--panel); }
+.helper-messages h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.message-language { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; border: 1.5px solid var(--line-strong); }
+.message-language button { min-width: 44px; min-height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--soft); font: inherit; font-weight: 700; cursor: pointer; }
+.message-language button[aria-pressed="true"] { background: #2b2147; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--violet); }
+.quick-phrases { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick-phrases button { min-height: 44px; padding: 8px 14px; border-radius: 14px; border: 1.5px solid var(--line-strong); background: var(--inset); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.quick-phrases button:hover:not(:disabled) { border-color: var(--violet-line); }
+.quick-phrases button:disabled, .message-form button:disabled { opacity: .5; cursor: not-allowed; }
+.message-form { display: grid; gap: 8px; }
+.message-form label { font-family: var(--mono); font-size: 13px; letter-spacing: .06em; color: var(--muted); }
+.message-form-row { display: flex; gap: 10px; }
+.message-form-row input { flex: 1; min-width: 0; padding: 11px 14px; font: inherit; }
+.message-form-row button { min-height: 48px; padding: 10px 22px; border: 0; border-radius: 14px; background: var(--accent); color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
+.quick-phrases button:focus-visible, .message-form button:focus-visible, .message-language button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.sent-messages { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sent-messages li { display: flex; gap: 10px; color: var(--soft); }
+.sent-messages time { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+@media (max-width: 640px) { .phone-status { grid-template-columns: 1fr; } }

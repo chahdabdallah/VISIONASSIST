@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../services/api/question_api_service.dart';
 import '../services/audio/audio_playback_service.dart';
 import '../services/audio/audio_recording_service.dart';
+import '../services/device/device_channel.dart';
 import 'backend_auth_controller.dart';
 import 'helper_call_controller.dart';
 import 'runtime_connection_config_controller.dart';
@@ -166,6 +167,7 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
         recordingSeconds: 0,
         message: 'Recording. Tap Stop Recording when you finish.',
       );
+      _vibrate(Haptics.recordingStarted);
       _limitTimer?.cancel();
       _limitTimer = Timer(const Duration(seconds: 30), stopRecording);
       _recordingTimer?.cancel();
@@ -188,6 +190,15 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
       rethrow;
     } finally {
       _busy = false;
+    }
+  }
+
+  /// Best-effort vibration; never affects the question flow.
+  void _vibrate(List<int> pattern) {
+    try {
+      unawaited(ref.read(deviceChannelProvider).vibrate(pattern));
+    } catch (_) {
+      // No vibration available.
     }
   }
 
@@ -220,6 +231,7 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
         status: VoiceQuestionStatus.recorded,
         message: 'Recording ready to submit.',
       );
+      _vibrate(Haptics.recordingStopped);
     } on AudioRecordingException catch (error) {
       state = state.copyWith(
         status: VoiceQuestionStatus.uploadFailed,
@@ -392,6 +404,7 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
                 ? 'Answer ready. Audio is not available.'
                 : 'Answer ready.',
           );
+          _vibrate(Haptics.answerReady);
           final audioUrl = result.audioUrl;
           if (audioUrl != null &&
               _autoPlaybackStartedQuestionIds.add(questionId) &&
