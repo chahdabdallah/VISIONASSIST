@@ -112,7 +112,9 @@ def test_create_matches_contract(session_client, language):
         algorithms=["HS256"], issuer=KEY,
     )
     assert claims["video"]["canPublish"] is True
-    assert claims["video"]["canSubscribe"] is False
+    # The phone also hears the dashboard helper (voice call).
+    assert claims["video"]["canSubscribe"] is True
+    assert claims["video"]["canPublishSources"] == ["camera", "microphone"]
     assert SECRET not in response.text
 
     lookup = session_client.get(
@@ -163,7 +165,9 @@ def test_viewer_scope_and_unique_identity(session_client):
             algorithms=["HS256"], issuer=KEY,
         )
         assert claims["video"]["room"] == f"visionassist_{SESSION_ID}"
-        assert claims["video"]["canPublish"] is False
+        # The dashboard helper may talk to the phone: microphone only.
+        assert claims["video"]["canPublish"] is True
+        assert claims["video"]["canPublishSources"] == ["microphone"]
         assert claims["video"]["canSubscribe"] is True
         assert SECRET not in response.text
 

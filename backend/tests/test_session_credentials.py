@@ -57,8 +57,12 @@ def test_owned_live_session_can_renew(session_client, state, role):
         algorithms=["HS256"], issuer=KEY,
     )
     assert claims["video"]["room"] == f"visionassist_{SESSION_ID}"
-    assert claims["video"]["canPublish"] is (role == "camera")
-    assert claims["video"]["canSubscribe"] is (role == "dashboard")
+    assert claims["video"]["canPublish"] is True
+    assert claims["video"]["canSubscribe"] is True
+    expected_sources = (
+        ["camera", "microphone"] if role == "camera" else ["microphone"]
+    )
+    assert claims["video"]["canPublishSources"] == expected_sources
 
 
 @pytest.mark.parametrize("state", ["stopping", "stopped", "failed"])

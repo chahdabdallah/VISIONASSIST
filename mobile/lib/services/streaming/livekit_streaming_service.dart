@@ -1,4 +1,5 @@
 import 'dart:async'; // Provides unawaited for asynchronous event cleanup.
+import 'dart:convert'; // Encodes the small helper-call messages.
 
 import 'package:connectivity_plus/connectivity_plus.dart'; // Reports device network availability.
 import 'package:livekit_client/livekit_client.dart'; // Provides LiveKit rooms, tracks, and events.
@@ -27,6 +28,10 @@ class LiveKitStreamingService {
   String? errorMessage; // Stores an error message when needed.
 
   void Function()? onStateChanged; // Notifies Riverpod when streaming changes.
+
+  /// Notifies the helper-call screen state. Kept apart from [onStateChanged]
+  /// so audio events never affect the camera session logic.
+  void Function()? onCallChanged;
 
   void _notifyStateChanged() {
     onStateChanged?.call(); // Sends the latest status to the controller.
@@ -203,6 +208,31 @@ class LiveKitStreamingService {
           if (identical(_room, room)) {
             unawaited(_handleUnexpectedDisconnect(room));
           }
+        })
+        // Helper voice call: the dashboard helper's microphone.
+        ..on<TrackSubscribedEvent>((event) {
+          if (identical(_room, room) && event.track is RemoteAudioTrack) {
+            unawaited(_preferSpeaker());
+            if (_pausedForQuestion) unawaited(event.track.disable());
+            _notifyCallChanged();
+          }
+        })
+        ..on<TrackUnsubscribedEvent>((_) {
+          if (identical(_room, room)) _notifyCallChanged();
+        })
+        ..on<TrackMutedEvent>((_) {
+          if (identical(_room, room)) _notifyCallChanged();
+        })
+        ..on<TrackUnmutedEvent>((_) {
+          if (identical(_room, room)) _notifyCallChanged();
+        })
+        ..on<ParticipantDisconnectedEvent>((_) {
+          if (identical(_room, room)) _notifyCallChanged();
+        })
+        ..on<DataReceivedEvent>((event) {
+          if (identical(_room, room) && event.topic == callTopic) {
+            unawaited(_handleCallMessage(room, event.data));
+          }
         });
 
       await room.connect(
@@ -312,6 +342,13 @@ class LiveKitStreamingService {
     _room = null; // Prevents old room events from affecting a new session.
     _roomListener = null; // Removes the saved listener reference.
     _connectivityListener = null; // Prevents stale network events after Stop.
+    // A new camera start always begins with the microphone muted.
+    _pausedForQuestion = false;
+    _restoreMicAfterQuestion = false;
+    _helperTalking = false;
+    _restoreMicAfterHelper = false;
+    _speakerPreferred = false;
+    _notifyCallChanged();
 
     try {
       if (connectivityListener != null) {
@@ -336,5 +373,205 @@ class LiveKitStreamingService {
         }
       }
     }
+  }
+
+  // ---- Helper voice call (dashboard <-> phone) ----------------------------
+  // The phone microphone starts muted. The dashboard helper's voice plays on
+  // the phone speaker. While a voice question is recorded, the helper is
+  // silenced on the phone and the phone microphone is released, so only the
+  // user's question is recorded; both come back afterwards.
+
+  static const callTopic = 'visionassist.call';
+
+  /// No automatic gain: it would boost the other device's sound in the same
+  /// room into a loud feedback squeal. Echo cancellation stays on.
+  static const _microphoneOptions = AudioCaptureOptions(
+    autoGainControl: false,
+  );
+
+  bool _pausedForQuestion = false;
+  bool _restoreMicAfterQuestion = false;
+  bool _helperTalking = false;
+  bool _restoreMicAfterHelper = false;
+  bool _speakerPreferred = false;
+
+  void _notifyCallChanged() {
+    onCallChanged?.call();
+  }
+
+  /// Whether the phone microphone is currently sent to the helper.
+  bool get microphoneEnabled =>
+      _room?.localParticipant?.isMicrophoneEnabled() ?? false;
+
+  /// Whether a voice question is being recorded right now.
+  bool get pausedForQuestion => _pausedForQuestion;
+
+  /// Whether the microphone is off only for a moment (question or helper
+  /// talking) and turns back on by itself afterwards.
+  bool get microphoneWillResume =>
+      _restoreMicAfterQuestion || _restoreMicAfterHelper;
+
+  /// Whether the dashboard helper is holding "Talk" right now.
+  bool get helperTalking => _helperTalking;
+
+  /// Whether a dashboard helper has an open (unmuted) microphone.
+  bool get helperMicrophoneOn {
+    final room = _room;
+    if (room == null) return false;
+    for (final participant in room.remoteParticipants.values) {
+      if (!participant.identity.startsWith('dashboard_')) continue;
+      for (final publication in participant.audioTrackPublications) {
+        if (publication.subscribed && !publication.muted) return true;
+      }
+    }
+    return false;
+  }
+
+  Future<void> _preferSpeaker() async {
+    if (_speakerPreferred) return;
+    _speakerPreferred = true;
+    try {
+      await AudioManager.instance.setSpeakerOutputPreferred(true);
+    } catch (_) {
+      // The default audio output still works.
+    }
+  }
+
+  void _setHelperAudioEnabled(Room room, bool enabled) {
+    for (final participant in room.remoteParticipants.values) {
+      for (final publication in participant.audioTrackPublications) {
+        final track = publication.track;
+        if (track == null) continue;
+        unawaited(enabled ? track.enable() : track.disable());
+      }
+    }
+  }
+
+  Future<void> _sendCallState(Room room, {required bool asking}) async {
+    try {
+      await room.localParticipant?.publishData(
+        utf8.encode(jsonEncode({'type': 'asking', 'active': asking})),
+        reliable: true,
+        topic: callTopic,
+      );
+    } catch (_) {
+      // The dashboard banner is a convenience; recording still works.
+    }
+  }
+
+  /// Turns the phone microphone on or off for the helper call.
+  Future<void> setMicrophoneEnabled(bool enabled) async {
+    final room = _room;
+    final participant = room?.localParticipant;
+    if (room == null ||
+        participant == null ||
+        status != StreamingStatus.connected) {
+      throw StateError('Start the camera before using the microphone.');
+    }
+    if (_pausedForQuestion) {
+      // Applied when the question recording ends.
+      _restoreMicAfterQuestion = enabled;
+      _notifyCallChanged();
+      return;
+    }
+    if (_helperTalking) {
+      // Applied when the helper releases "Talk".
+      _restoreMicAfterHelper = enabled;
+      _notifyCallChanged();
+      return;
+    }
+    if (enabled) {
+      final permission = await Permission.microphone.request();
+      if (!permission.isGranted) {
+        throw StateError(
+          'Microphone permission is required to talk to your helper.',
+        );
+      }
+      await _preferSpeaker();
+    }
+    await participant.setMicrophoneEnabled(
+      enabled,
+      audioCaptureOptions: _microphoneOptions,
+    );
+    _notifyCallChanged();
+  }
+
+  /// Walkie-talkie: while the helper talks, the phone microphone is off so
+  /// the two devices cannot feed each other's sound back in a loop.
+  Future<void> _handleCallMessage(Room room, List<int> data) async {
+    try {
+      final message = jsonDecode(utf8.decode(data));
+      if (message is! Map || message['type'] != 'helperTalking') return;
+      final active = message['active'] == true;
+      if (active == _helperTalking) return;
+      _helperTalking = active;
+      final participant = room.localParticipant;
+      if (active) {
+        if (!_pausedForQuestion && microphoneEnabled) {
+          _restoreMicAfterHelper = true;
+          await participant?.setMicrophoneEnabled(
+            false,
+            audioCaptureOptions: _microphoneOptions,
+          );
+        }
+      } else if (_restoreMicAfterHelper) {
+        _restoreMicAfterHelper = false;
+        if (!_pausedForQuestion) {
+          await participant?.setMicrophoneEnabled(
+            true,
+            audioCaptureOptions: _microphoneOptions,
+          );
+        } else {
+          _restoreMicAfterQuestion = true;
+        }
+      }
+    } catch (_) {
+      // A malformed or late message never breaks the camera session.
+    }
+    _notifyCallChanged();
+  }
+
+  /// Called just before a voice question starts recording.
+  Future<void> pauseCallForQuestion() async {
+    final room = _room;
+    if (room == null || _pausedForQuestion) return;
+    _pausedForQuestion = true;
+    await _sendCallState(room, asking: true);
+    _setHelperAudioEnabled(room, false);
+    final micOn = microphoneEnabled;
+    _restoreMicAfterQuestion = micOn || _restoreMicAfterHelper;
+    _restoreMicAfterHelper = false;
+    if (micOn) {
+      // Muting stops the capture, which frees the microphone for recording.
+      await room.localParticipant?.setMicrophoneEnabled(
+        false,
+        audioCaptureOptions: _microphoneOptions,
+      );
+    }
+    _notifyCallChanged();
+  }
+
+  /// Called when the voice question recording has ended.
+  Future<void> resumeCallAfterQuestion() async {
+    final room = _room;
+    if (!_pausedForQuestion) return;
+    _pausedForQuestion = false;
+    final restoreMic = _restoreMicAfterQuestion;
+    _restoreMicAfterQuestion = false;
+    if (room == null) {
+      _notifyCallChanged();
+      return;
+    }
+    _setHelperAudioEnabled(room, true);
+    if (restoreMic && _helperTalking) {
+      _restoreMicAfterHelper = true;
+    } else if (restoreMic) {
+      await room.localParticipant?.setMicrophoneEnabled(
+        true,
+        audioCaptureOptions: _microphoneOptions,
+      );
+    }
+    await _sendCallState(room, asking: false);
+    _notifyCallChanged();
   }
 }

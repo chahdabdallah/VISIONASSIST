@@ -7,6 +7,7 @@ import { DashboardSessionProvider, useDashboardSession } from "../app/DashboardS
 import { ApiRequestError } from "../api/errors";
 import { useState } from "react";
 import { apiRequest } from "../api/client";
+import * as livekit from "livekit-client";
 
 vi.mock("../api/client", () => ({ apiRequest: vi.fn() }));
 vi.mock("../features/status/useSessionStatus", () => ({
@@ -21,16 +22,28 @@ vi.mock("../features/status/useSessionStatus", () => ({
 vi.mock("livekit-client", () => {
   class TestRoom {
     remoteParticipants = new Map();
-    on() { return this; }
+    canPlaybackAudio = true;
+    handlers = new Map<string, (...args: unknown[]) => void>();
+    localParticipant = {
+      isMicrophoneEnabled: false,
+      setMicrophoneEnabled: vi.fn(async function (this: { isMicrophoneEnabled: boolean }, enabled: boolean) { this.isMicrophoneEnabled = enabled; }),
+      publishData: vi.fn().mockResolvedValue(undefined),
+    };
+    constructor() { rooms.push(this); }
+    on(event: string, handler: (...args: unknown[]) => void) { this.handlers.set(event, handler); return this; }
     removeAllListeners() { return this; }
+    startAudio = vi.fn().mockResolvedValue(undefined);
     connect = vi.fn().mockResolvedValue(undefined);
     disconnect = vi.fn().mockResolvedValue(undefined);
   }
+  const rooms: TestRoom[] = [];
   return {
     Room: TestRoom,
-    RoomEvent: { TrackSubscribed: "subscribed", TrackUnsubscribed: "unsubscribed", Disconnected: "disconnected", Reconnecting: "reconnecting", Reconnected: "reconnected" },
-    Track: { Source: { Camera: "camera" } },
+    rooms,
+    RoomEvent: { TrackSubscribed: "subscribed", TrackUnsubscribed: "unsubscribed", Disconnected: "disconnected", Reconnecting: "reconnecting", Reconnected: "reconnected", TrackMuted: "muted", TrackUnmuted: "unmuted", AudioPlaybackStatusChanged: "playback", DataReceived: "data" },
+    Track: { Source: { Camera: "camera", Microphone: "microphone" } },
     RemoteVideoTrack: class {},
+    RemoteAudioTrack: class {},
   };
 });
 
@@ -146,5 +159,89 @@ describe("Returning to the Live Stream tab", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("sign-in has expired"));
     expect(screen.getByLabelText("VISIONASSIST email")).toBeEnabled();
     expect(screen.getByLabelText("VISIONASSIST password")).toBeEnabled();
+  });
+});
+
+describe("Helper voice call", () => {
+  type FakeRoom = {
+    handlers: Map<string, (...args: unknown[]) => void>;
+    localParticipant: {
+      isMicrophoneEnabled: boolean;
+      setMicrophoneEnabled: ReturnType<typeof vi.fn>;
+      publishData: ReturnType<typeof vi.fn>;
+    };
+  };
+  const latestRoom = () => {
+    const rooms = (livekit as unknown as { rooms: FakeRoom[] }).rooms;
+    return rooms[rooms.length - 1];
+  };
+  function sendAsking(room: FakeRoom, active: boolean) {
+    const payload = new TextEncoder().encode(JSON.stringify({ type: "asking", active }));
+    room.handlers.get("data")?.(payload, undefined, undefined, "visionassist.call");
+  }
+  function sentMessages(room: FakeRoom) {
+    return room.localParticipant.publishData.mock.calls.map(
+      ([payload]) => JSON.parse(new TextDecoder().decode(payload as Uint8Array)) as { type: string; active: boolean },
+    );
+  }
+
+  async function connect() {
+    vi.mocked(apiRequest).mockResolvedValue({
+      livekit: {
+        url: "ws://127.0.0.1:7880",
+        room_name: `visionassist_${SESSION_ID}`,
+        participant_identity: "dashboard_test",
+        access_token: "viewer-test-jwt",
+      },
+      expires_at: "2026-11-04T12:15:00Z",
+    });
+    renderLivePage();
+    const user = await fillFields();
+    await user.click(screen.getByRole("button", { name: "Connect viewer" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Waiting for the phone camera"));
+    return user;
+  }
+
+  it("starts muted, and a tap opens and closes the microphone", async () => {
+    const user = await connect();
+    const talk = screen.getByRole("button", { name: "Talk to the user" });
+    expect(talk).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Muted")).toBeInTheDocument();
+    const room = latestRoom();
+
+    await user.click(talk);
+    await waitFor(() => expect(screen.getByText("On air")).toBeInTheDocument());
+    // Microphone without automatic gain, and the phone is told to stay quiet.
+    expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(
+      true, { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
+    );
+    expect(sentMessages(room)).toEqual([{ type: "helperTalking", active: true }]);
+    expect(screen.getByRole("button", { name: "Mute my mic" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name: "Mute my mic" }));
+    await waitFor(() => expect(screen.getByText("Muted")).toBeInTheDocument());
+    expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(false, undefined);
+    expect(sentMessages(room)).toEqual([
+      { type: "helperTalking", active: true },
+      { type: "helperTalking", active: false },
+    ]);
+  });
+
+  it("stops talking while the user records a question", async () => {
+    const user = await connect();
+    await user.click(screen.getByRole("button", { name: "Talk to the user" }));
+    await waitFor(() => expect(screen.getByText("On air")).toBeInTheDocument());
+    const room = latestRoom();
+
+    sendAsking(room, true);
+    await waitFor(() => expect(screen.getByText(/asking a question/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Muted")).toBeInTheDocument());
+    expect(room.localParticipant.setMicrophoneEnabled).toHaveBeenLastCalledWith(false, undefined);
+    expect(screen.getByRole("button", { name: "Talk to the user" })).toBeDisabled();
+
+    sendAsking(room, false);
+    await waitFor(() => expect(screen.queryByText(/asking a question/)).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Talk to the user" })).toBeEnabled();
+    expect(screen.getByText("Muted")).toBeInTheDocument();
   });
 });

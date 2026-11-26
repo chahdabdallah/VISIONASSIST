@@ -8,6 +8,7 @@ import '../state/backend_auth_controller.dart'; // Provides backend login state 
 import '../app/app_localizations.dart';
 import '../app/app_theme.dart'; // Provides the VISIONASSIST colour palette.
 import '../state/runtime_connection_config_controller.dart'; // Provides saved runtime network settings.
+import '../state/helper_call_controller.dart'; // Provides the helper voice call state.
 import '../state/session_lifecycle_controller.dart'; // Provides streaming session state and actions.
 import '../widgets/signal_widgets.dart'; // Provides the shared Signal design widgets.
 import 'connection_setup_screen.dart'; // Lets the user pair this phone from an error.
@@ -686,7 +687,11 @@ class _CameraSessionScreenState
     ]);
   }
 
-  Widget _livePreview(AppLocalizations strings, LocalVideoTrack track) {
+  Widget _livePreview(
+    AppLocalizations strings,
+    LocalVideoTrack track, {
+    bool helperOn = false,
+  }) {
     return Semantics(
       label: strings.get('cameraPreview'),
       image: true,
@@ -709,6 +714,24 @@ class _CameraSessionScreenState
                   child: SignalLivePill(label: strings.get('liveBadge')),
                 ),
               ),
+              if (helperOn)
+                Positioned(
+                  left: 14,
+                  bottom: 14,
+                  right: 14,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      liveRegion: true,
+                      child: SignalChip(
+                        label: strings.get('helperOnLine'),
+                        icon: Icons.record_voice_over_rounded,
+                        foreground: const Color(0xFFDCC4FF),
+                        background: const Color(0xE62B2147),
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 top: 12,
                 right: 12,
@@ -794,6 +817,14 @@ class _CameraSessionScreenState
     bool canStopCamera,
     bool canStopSession,
   ) {
+    final call = ref.watch(helperCallControllerProvider);
+    final talk = _TalkToggle(
+      call: call,
+      strings: strings,
+      onPressed: () => unawaited(
+        ref.read(helperCallControllerProvider.notifier).toggleMicrophone(),
+      ),
+    );
     final pause = SignalSecondaryButton(
       label: strings.get('pause'),
       icon: Icons.pause_rounded,
@@ -809,7 +840,25 @@ class _CameraSessionScreenState
           ? () => unawaited(_sessionController.stopSession())
           : null,
     );
-    final preview = _livePreview(strings, session.videoTrack!);
+    final preview = _livePreview(
+      strings,
+      session.videoTrack!,
+      helperOn: call.helperTalking || call.helperMicrophoneOn,
+    );
+    final callError = call.errorMessage == null
+        ? null
+        : Semantics(
+            liveRegion: true,
+            child: Text(
+              _localizedCallMessage(call.errorMessage!, strings),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 15,
+                height: 1.4,
+                color: Color(0xFFFF9B9B),
+              ),
+            ),
+          );
     if (MediaQuery.orientationOf(context) == Orientation.landscape) {
       // Landscape: preview on the left, controls on the right.
       return Padding(
@@ -827,8 +876,10 @@ class _CameraSessionScreenState
                   spacing: 12,
                   children: [
                     Center(child: _askButton(strings)),
+                    talk,
                     pause,
                     end,
+                    if (callError != null) callError,
                   ],
                 ),
               ),
@@ -842,6 +893,8 @@ class _CameraSessionScreenState
       const SizedBox(height: 12),
       Center(child: _askButton(strings)),
       const SizedBox(height: 12),
+      talk,
+      const SizedBox(height: 10),
       Row(
         children: [
           Expanded(child: pause),
@@ -849,6 +902,7 @@ class _CameraSessionScreenState
           Expanded(child: end),
         ],
       ),
+      if (callError != null) ...[const SizedBox(height: 10), callError],
     ]);
   }
 
@@ -988,3 +1042,62 @@ class _CameraSessionScreenState
     ]);
   }
 } // Ends the private screen state.
+
+String _localizedCallMessage(String message, AppLocalizations strings) =>
+    switch (message) {
+      'Microphone permission is required to talk to your helper.' =>
+        strings.get('micPermissionCall'),
+      _ => strings.get('micUnavailable'),
+    };
+
+/// Mute / unmute button for the helper voice call. Starts muted.
+class _TalkToggle extends StatelessWidget {
+  const _TalkToggle({
+    required this.call,
+    required this.strings,
+    required this.onPressed,
+  });
+
+  final HelperCallState call;
+  final AppLocalizations strings;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    // During a question, or while the helper talks, the button shows what
+    // happens afterwards.
+    final on = call.pausedForQuestion || call.helperTalking
+        ? call.microphoneWillResume
+        : call.microphoneOn;
+    return Semantics(
+      button: true,
+      toggled: on,
+      label: on
+          ? strings.get('micOnSemantics')
+          : strings.get('micOffSemantics'),
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 56,
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: call.busy ? null : onPressed,
+          style: on
+              ? OutlinedButton.styleFrom(
+                  backgroundColor: const Color(0xFF122329),
+                  foregroundColor: AppColors.cyan,
+                  side: const BorderSide(color: AppColors.cyan, width: 1.5),
+                )
+              : null,
+          icon: Icon(
+            on ? Icons.mic_rounded : Icons.mic_off_rounded,
+            size: 22,
+          ),
+          label: Text(
+            on ? strings.get('muteShort') : strings.get('talkShort'),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
+  }
+}

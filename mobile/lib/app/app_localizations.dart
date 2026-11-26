@@ -236,6 +236,13 @@ const _english = <String, String>{
   'scanInstruction': 'Point at the QR code on the laptop screen',
   'scanHint': 'It connects by itself once the code is read.',
   'ok': 'OK',
+  'talkShort': 'Talk to my helper',
+  'muteShort': 'Mute my microphone',
+  'micOffSemantics': 'Microphone off. Tap to talk to your helper.',
+  'micOnSemantics': 'Microphone on. Your helper hears you. Tap to mute.',
+  'helperOnLine': 'Your helper is talking',
+  'micPermissionCall': 'Allow the microphone in Android Settings to talk to your helper.',
+  'micUnavailable': 'The microphone could not be switched. Try again.',
 };
 
 const _french = <String, String>{
@@ -446,4 +453,11 @@ const _french = <String, String>{
   'scanInstruction': 'Visez le code QR sur l’écran de l’ordinateur',
   'scanHint': 'La connexion se fait dès que le code est lu.',
   'ok': 'OK',
+  'talkShort': 'Parler à mon aide',
+  'muteShort': 'Couper mon micro',
+  'micOffSemantics': 'Micro coupé. Touchez pour parler à votre aide.',
+  'micOnSemantics': 'Micro activé. Votre aide vous entend. Touchez pour couper.',
+  'helperOnLine': 'Votre aide vous parle',
+  'micPermissionCall': 'Autorisez le micro dans les paramètres Android pour parler à votre aide.',
+  'micUnavailable': 'Le micro n’a pas pu être changé. Réessayez.',
 };

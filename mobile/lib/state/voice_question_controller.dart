@@ -8,6 +8,7 @@ import '../services/api/question_api_service.dart';
 import '../services/audio/audio_playback_service.dart';
 import '../services/audio/audio_recording_service.dart';
 import 'backend_auth_controller.dart';
+import 'helper_call_controller.dart';
 import 'runtime_connection_config_controller.dart';
 import 'session_lifecycle_controller.dart';
 
@@ -154,6 +155,8 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
     }
     _busy = true;
     try {
+      // Silence the helper call so only the user's question is recorded.
+      await _pauseHelperCall();
       await _recorder.start();
       _requestId = const Uuid().v4();
       state = VoiceQuestionState(
@@ -174,12 +177,35 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
         state = state.copyWith(recordingSeconds: state.recordingSeconds + 1);
       });
     } on AudioRecordingException catch (error) {
+      unawaited(_resumeHelperCall());
       state = state.copyWith(
         status: VoiceQuestionStatus.permissionDenied,
         message: error.message,
       );
+    } catch (_) {
+      // Any other start failure behaves as before, with the call restored.
+      unawaited(_resumeHelperCall());
+      rethrow;
     } finally {
       _busy = false;
+    }
+  }
+
+  Future<void> _pauseHelperCall() async {
+    try {
+      await ref.read(helperCallControllerProvider.notifier).pauseForQuestion();
+    } catch (_) {
+      // The question is recorded even if the call cannot be paused.
+    }
+  }
+
+  Future<void> _resumeHelperCall() async {
+    try {
+      await ref
+          .read(helperCallControllerProvider.notifier)
+          .resumeAfterQuestion();
+    } catch (_) {
+      // The question flow continues even if the call cannot resume.
     }
   }
 
@@ -201,6 +227,8 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
       );
     } finally {
       _busy = false;
+      // The microphone is free again: restore the helper call.
+      unawaited(_resumeHelperCall());
     }
   }
 
@@ -486,6 +514,7 @@ class VoiceQuestionController extends Notifier<VoiceQuestionState> {
     _limitTimer?.cancel();
     _recordingTimer?.cancel();
     await _recorder.cancel();
+    unawaited(_resumeHelperCall());
     final file = _audioFile;
     if (file != null) await _recorder.delete(file);
     _audioFile = null;

@@ -40,13 +40,19 @@ def test_role_permissions_and_expiry(role):
 
     assert grants["room"] == f"visionassist_{SESSION_ID}"
     assert grants["roomJoin"] is True
-    assert grants["canPublish"] is (role == "camera")
-    assert grants["canSubscribe"] is (role != "camera")
-    assert grants["canPublishData"] is False
+    # Helper voice call: phone and dashboard may publish a microphone and
+    # call messages; the vision worker never publishes anything.
+    assert grants["canPublish"] is (role in ("camera", "dashboard"))
+    assert grants["canSubscribe"] is True
+    assert grants["canPublishData"] is (role in ("camera", "dashboard"))
     assert grants["canUpdateOwnMetadata"] is False
 
     if role == "camera":
-        assert grants["canPublishSources"] == ["camera"]
+        assert grants["canPublishSources"] == ["camera", "microphone"]
+    elif role == "dashboard":
+        assert grants["canPublishSources"] == ["microphone"]
+    else:
+        assert not grants.get("canPublishSources")
 
     for permission in ("roomAdmin", "roomCreate", "roomList", "roomRecord"):
         assert not grants.get(permission, False)

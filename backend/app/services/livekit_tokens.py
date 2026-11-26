@@ -44,14 +44,25 @@ def issue_room_credential(
     if role == "dashboard":
         identity += f"_{uuid.uuid4().hex}"
 
+    # Helper voice call: the phone (camera) and the dashboard may publish a
+    # microphone and exchange small call messages (data), e.g. "a question is
+    # being recorded" or "the helper is talking". The vision worker stays a
+    # video-only listener that never publishes anything.
     camera = role == "camera"
+    dashboard = role == "dashboard"
+    if camera:
+        sources = ["camera", "microphone"]
+    elif dashboard:
+        sources = ["microphone"]
+    else:
+        sources = None
     grants = api.VideoGrants(
         room_join=True,
         room=room,
-        can_publish=camera,
-        can_publish_sources=["camera"] if camera else None,
-        can_subscribe=not camera,
-        can_publish_data=False,
+        can_publish=camera or dashboard,
+        can_publish_sources=sources,
+        can_subscribe=True,
+        can_publish_data=camera or dashboard,
         can_update_own_metadata=False,
     )
 

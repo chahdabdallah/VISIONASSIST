@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Room, RoomEvent, RemoteVideoTrack, Track } from "livekit-client";
+import { Room, RoomEvent, RemoteAudioTrack, RemoteVideoTrack, Track } from "livekit-client";
 import { QRCodeSVG } from "qrcode.react";
 import { apiRequest } from "../../api/client";
 import { ApiRequestError } from "../../api/errors";
@@ -8,10 +8,14 @@ import type { CurrentSessionResponse, LoginResponse, PairingResponse, ServiceSta
 import SessionStatusPanel from "../status/SessionStatusPanel";
 import { useSessionStatus } from "../status/useSessionStatus";
 import { useDashboardSession } from "../../app/DashboardSessionContext";
+import HelperCallPanel from "./HelperCallPanel";
 import "./live-viewer.css";
 
-// The browser is a read-only LiveKit subscriber. It never requests or publishes
-// a browser camera or microphone track.
+// The browser watches the phone camera. It never uses a browser camera; it
+// publishes the browser microphone only while the helper turns "Talk" on.
+// Messages from the phone (e.g. "a question is being recorded") arrive on
+// this topic.
+const CALL_TOPIC = "visionassist.call";
 type ViewerState = "disconnected" | "authorizing" | "connecting" | "live" | "reconnecting" | "waiting" | "failed";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,7 +46,7 @@ function PairPhoneCard() {
   if (!pairing) return null;
   const payload = `visionassist://pair?${new URLSearchParams({ backend: pairing.backend_url, livekit: pairing.livekit_url }).toString()}`;
   return <aside className="pair-phone-card" aria-label="Phone pairing">
-    <div><h2>Pair phone</h2><p>On Android: Settings → Connection → Scan pairing QR code.</p></div>
+    <div><h2>Pair phone</h2><p>On Android: Settings → Connection → Scan pairing QR.</p></div>
     <QRCodeSVG value={payload} size={148} level="M" includeMargin title="VISIONASSIST phone pairing code" />
     <details><summary>Manual connection addresses</summary><code>{pairing.backend_url}</code><code>{pairing.livekit_url}</code></details>
     <p className="pair-phone-note">This code contains only network addresses, never a password or access token.</p>
@@ -64,6 +68,19 @@ export default function LivePage() {
   const requestNumberRef = useRef(0);
   const activeTrackRef = useRef<RemoteVideoTrack | null>(null);
   const manualDisconnectRef = useRef(false);
+  // Helper voice call state. Both microphones start muted.
+  const [micOn, setMicOn] = useState(false);
+  const [micBusy, setMicBusy] = useState(false);
+  const [userMicOn, setUserMicOn] = useState(false);
+  const [userAsking, setUserAsking] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const [callError, setCallError] = useState("");
+  const audioBoxRef = useRef<HTMLDivElement | null>(null);
+  const userAudioRef = useRef<RemoteAudioTrack | null>(null);
+  // True while the helper has "Talk" switched on.
+  const wantTalkRef = useRef(false);
+  const applyingMicRef = useRef(false);
+  const talkSignalRef = useRef(false);
   const status = useSessionStatus(viewingSessionId, backendToken.trim() || undefined);
 
   function clearVideo() {
@@ -85,12 +102,128 @@ export default function LivePage() {
     setViewerState("live");
   }
 
+  function detachUserAudio() {
+    const track = userAudioRef.current;
+    if (track) track.detach().forEach((element) => element.remove());
+    userAudioRef.current = null;
+  }
+
+  function clearCall() {
+    detachUserAudio();
+    wantTalkRef.current = false;
+    talkSignalRef.current = false;
+    setMicOn(false); setMicBusy(false); setUserMicOn(false);
+    setUserAsking(false); setAudioBlocked(false); setCallError("");
+  }
+
+  function attachUserAudio(track: RemoteAudioTrack, muted: boolean) {
+    if (userAudioRef.current !== track) {
+      detachUserAudio();
+      userAudioRef.current = track;
+      const element = track.attach();
+      // Walkie-talkie: stay silent while the helper is talking.
+      element.muted = talkSignalRef.current;
+      audioBoxRef.current?.appendChild(element);
+    }
+    setUserMicOn(!muted);
+  }
+
+  async function setLocalMic(enabled: boolean): Promise<boolean> {
+    const room = roomRef.current;
+    if (!room) return false;
+    let ok = true;
+    try {
+      // No automatic gain: it would boost the echo into a loud squeal.
+      await room.localParticipant.setMicrophoneEnabled(
+        enabled,
+        enabled ? { echoCancellation: true, noiseSuppression: true, autoGainControl: false } : undefined,
+      );
+      setCallError("");
+    } catch {
+      ok = false;
+      setCallError(enabled
+        ? "The browser blocked the microphone. Allow microphone access for this page, then try again."
+        : "The microphone could not be muted. Try again.");
+    }
+    if (roomRef.current === room) setMicOn(room.localParticipant.isMicrophoneEnabled);
+    return ok;
+  }
+
+  // Walkie-talkie: while the helper talks, the phone's speaker sound is not
+  // played here and the phone switches its own microphone off, so the two
+  // devices cannot feed each other's sound back in a loop.
+  function signalHelperTalking(active: boolean) {
+    const room = roomRef.current;
+    if (!room || talkSignalRef.current === active) return;
+    talkSignalRef.current = active;
+    const track = userAudioRef.current;
+    if (track) for (const element of track.attachedElements) element.muted = active;
+    const payload = new TextEncoder().encode(JSON.stringify({ type: "helperTalking", active }));
+    void room.localParticipant.publishData(payload, { reliable: true, topic: CALL_TOPIC }).catch(() => undefined);
+  }
+
+  // Brings the microphone to what the Talk button wants, one change at a time.
+  async function applyMic() {
+    if (applyingMicRef.current) return;
+    applyingMicRef.current = true;
+    setMicBusy(true);
+    try {
+      for (;;) {
+        const room = roomRef.current;
+        if (!room) return;
+        const want = wantTalkRef.current;
+        if (room.localParticipant.isMicrophoneEnabled === want) break;
+        if (want) signalHelperTalking(true);
+        if (!(await setLocalMic(want))) { wantTalkRef.current = false; if (!want) break; }
+      }
+      if (!wantTalkRef.current) signalHelperTalking(false);
+    } finally {
+      applyingMicRef.current = false;
+      setMicBusy(false);
+    }
+  }
+
+  function startTalking() {
+    const room = roomRef.current;
+    if (!room || userAsking || wantTalkRef.current) return;
+    wantTalkRef.current = true;
+    // A click is a user gesture, so the browser also allows sound playback.
+    if (room.canPlaybackAudio === false) void room.startAudio().catch(() => undefined);
+    void applyMic();
+  }
+
+  function stopTalking() {
+    if (!wantTalkRef.current) return;
+    wantTalkRef.current = false;
+    void applyMic();
+  }
+
+  function toggleTalk() {
+    if (wantTalkRef.current) stopTalking();
+    else startTalking();
+  }
+
+  async function enableSound() {
+    const room = roomRef.current;
+    if (!room) return;
+    await room.startAudio().catch(() => undefined);
+    setAudioBlocked(room.canPlaybackAudio === false);
+  }
+
+  // While the phone records a voice question, the helper's voice would be
+  // recorded into it, so talking is paused until the question is recorded.
+  function handleUserAsking(active: boolean) {
+    setUserAsking(active);
+    if (active) stopTalking();
+  }
+
   async function disconnectViewer() {
     manualDisconnectRef.current = true;
     requestNumberRef.current += 1;
     const room = roomRef.current;
     roomRef.current = null;
     clearVideo();
+    clearCall();
     setViewingSessionId(undefined);
     if (room) {
       room.removeAllListeners();
@@ -106,6 +239,8 @@ export default function LivePage() {
     roomRef.current = null;
     if (activeTrackRef.current && videoRef.current) activeTrackRef.current.detach(videoRef.current);
     activeTrackRef.current = null;
+    if (userAudioRef.current) userAudioRef.current.detach().forEach((element) => element.remove());
+    userAudioRef.current = null;
     room?.removeAllListeners();
     if (room) void room.disconnect().catch(() => undefined);
   }, []);
@@ -164,10 +299,30 @@ export default function LivePage() {
       const room = new Room({ adaptiveStream: true, dynacast: false });
       roomRef.current = room;
       room.on(RoomEvent.TrackSubscribed, (track, publication) => {
-        if (requestNumber === requestNumberRef.current && track instanceof RemoteVideoTrack && publication.source === Track.Source.Camera) attachCameraTrack(track);
+        if (requestNumber !== requestNumberRef.current) return;
+        if (track instanceof RemoteVideoTrack && publication.source === Track.Source.Camera) attachCameraTrack(track);
+        else if (track instanceof RemoteAudioTrack && publication.source === Track.Source.Microphone) attachUserAudio(track, publication.isMuted);
       });
       room.on(RoomEvent.TrackUnsubscribed, (track) => {
-        if (requestNumber === requestNumberRef.current && track === activeTrackRef.current) { clearVideo(); setViewerState("waiting"); }
+        if (requestNumber !== requestNumberRef.current) return;
+        if (track === activeTrackRef.current) { clearVideo(); setViewerState("waiting"); }
+        else if (track === userAudioRef.current) { detachUserAudio(); setUserMicOn(false); }
+      });
+      room.on(RoomEvent.TrackMuted, (publication, participant) => {
+        if (requestNumber === requestNumberRef.current && !participant.isLocal && publication.source === Track.Source.Microphone) setUserMicOn(false);
+      });
+      room.on(RoomEvent.TrackUnmuted, (publication, participant) => {
+        if (requestNumber === requestNumberRef.current && !participant.isLocal && publication.source === Track.Source.Microphone) setUserMicOn(true);
+      });
+      room.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+        if (requestNumber === requestNumberRef.current) setAudioBlocked(room.canPlaybackAudio === false);
+      });
+      room.on(RoomEvent.DataReceived, (payload, _participant, _kind, topic) => {
+        if (requestNumber !== requestNumberRef.current || topic !== CALL_TOPIC) return;
+        try {
+          const message = JSON.parse(new TextDecoder().decode(payload)) as { type?: string; active?: boolean };
+          if (message.type === "asking") handleUserAsking(message.active === true);
+        } catch { /* ignore malformed messages */ }
       });
       room.on(RoomEvent.Reconnecting, () => {
         if (requestNumber === requestNumberRef.current) { clearVideo(); setViewerState("reconnecting"); }
@@ -177,7 +332,7 @@ export default function LivePage() {
       });
       room.on(RoomEvent.Disconnected, () => {
         if (requestNumber !== requestNumberRef.current || manualDisconnectRef.current) return;
-        clearVideo(); roomRef.current = null; setViewerState("disconnected");
+        clearVideo(); clearCall(); roomRef.current = null; setViewerState("disconnected");
         setErrorMessage("The live viewer disconnected. Request a new viewer token and reconnect.");
       });
       setViewerState("connecting");
@@ -185,6 +340,14 @@ export default function LivePage() {
       if (requestNumber !== requestNumberRef.current) { await room.disconnect(); return; }
       setViewingSessionId(requestedSessionId); setViewerState("waiting");
       dashboardSession.setSession(requestedSessionId, accessToken);
+      setAudioBlocked(room.canPlaybackAudio === false);
+      for (const participant of room.remoteParticipants.values()) {
+        for (const publication of participant.audioTrackPublications.values()) {
+          if (publication.source === Track.Source.Microphone && publication.track instanceof RemoteAudioTrack) {
+            attachUserAudio(publication.track, publication.isMuted);
+          }
+        }
+      }
       for (const participant of room.remoteParticipants.values()) {
         for (const publication of participant.videoTrackPublications.values()) {
           if (publication.source === Track.Source.Camera && publication.track instanceof RemoteVideoTrack) {
@@ -197,6 +360,7 @@ export default function LivePage() {
       const room = roomRef.current; roomRef.current = null; room?.removeAllListeners();
       if (room) await room.disconnect().catch(() => undefined);
       clearVideo();
+      clearCall();
       if (error instanceof ApiRequestError && error.status === 401) {
         // Expired or invalid sign-in: unlock the email and password fields.
         setBackendToken("");
@@ -234,7 +398,7 @@ export default function LivePage() {
 
   return <section aria-labelledby="live-title" className="live-viewer">
     <h1 id="live-title">Live Stream and Monitoring</h1>
-    <p>View the Android camera through an authorized, subscribe-only LiveKit session.</p>
+    <p>Watch the phone camera live, and talk with the user when they need help.</p>
     <PairPhoneCard />
     <div className="live-dashboard-grid"><div>
       <form className="live-viewer-form" onSubmit={(event) => void connectViewer(event)}>
@@ -251,7 +415,9 @@ export default function LivePage() {
       {viewingSessionId && <p className="session-identifier">Viewing session: {viewingSessionId}</p>}
       {errorMessage && <p role="alert" className="live-viewer-error">{errorMessage}</p>}
       <div className="live-viewer-video" role="region" aria-label="Camera video area"><video ref={videoRef} autoPlay playsInline muted aria-label="Live Android camera" />{!cameraAvailable && <p>{viewerState === "reconnecting" ? "Reconnecting to the live camera..." : "No live camera video is available yet."}</p>}</div>
-      <p className="live-viewer-help">This dashboard never publishes browser audio or video. Viewer and login credentials are kept only in page memory.</p>
+      {connected && <HelperCallPanel micOn={micOn} micBusy={micBusy} userMicOn={userMicOn} userAsking={userAsking} audioBlocked={audioBlocked} error={callError} onToggleTalk={toggleTalk} onEnableSound={() => void enableSound()} />}
+      <div ref={audioBoxRef} hidden />
+      <p className="live-viewer-help">This dashboard never uses a browser camera. Your microphone is used only while "Talk to the user" is on. Viewer and login credentials are kept only in page memory.</p>
     </div><SessionStatusPanel status={status.data} isLoading={status.isLoading} isFetching={status.isFetching} errorMessage={status.error ? errorText(status.error, "Unable to reach the backend.") : undefined} updatedAt={status.dataUpdatedAt || undefined} /></div>
   </section>;
 }
