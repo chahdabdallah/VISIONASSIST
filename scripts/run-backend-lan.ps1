@@ -10,24 +10,45 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
 
-$network = @(Get-NetIPConfiguration | Where-Object {
-    $_.IPv4Address -and $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' -and
-    $_.InterfaceAlias -notmatch 'VMware|Hyper-V|WSL|Loopback'
+# This laptop's own Windows mobile hotspot (always 192.168.137.x): the phone
+# joins the laptop, so use that address first. A phone acting as the hotspot
+# cannot carry the live video (Android WebRTC ignores its own hotspot network).
+# Private VPN (Tailscale or ZeroTier): the phone reaches the laptop from any
+# network, including 4G. Used first when connected; set VISIONASSIST_NETWORK=lan
+# before starting to use the Wi-Fi/hotspot address instead.
+$vpn = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {
+    $_.IPAddress -notmatch '^169\.254\.' -and
+    (($_.InterfaceAlias -match '(?i)^Tailscale' -and $_.IPAddress -like '100.*') -or $_.InterfaceAlias -match '(?i)ZeroTier')
+} | Sort-Object { if ($_.InterfaceAlias -match '(?i)^Tailscale') { 0 } else { 1 } })
+$hotspot = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {
+    $_.IPAddress -like '192.168.137.*' -and $_.InterfaceAlias -match '(?i)Local Area Connection\*'
 })
-if ($network.Count -eq 0) {
-    # A phone hotspot with mobile data off may hand out no default gateway.
+if ($vpn.Count -ge 1 -and $env:VISIONASSIST_NETWORK -ne 'lan') {
+    $ip = $vpn[0].IPAddress
+    Write-Host "Using private VPN $($vpn[0].InterfaceAlias) at $ip (phone must be connected to the same VPN)" -ForegroundColor Cyan
+} elseif ($hotspot.Count -eq 1) {
+    $ip = $hotspot[0].IPAddress
+    Write-Host "Using this laptop's mobile hotspot at $ip" -ForegroundColor Cyan
+} else {
     $network = @(Get-NetIPConfiguration | Where-Object {
-        $_.IPv4Address -and $_.NetAdapter.Status -eq 'Up' -and
-        $_.IPv4Address[0].IPAddress -notmatch '^169\.254\.' -and
-        $_.InterfaceAlias -notmatch '(?i)VMware|Hyper-V|WSL|Loopback|vEthernet|Bluetooth|Local Area Connection\*'
+        $_.IPv4Address -and $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' -and
+        $_.InterfaceAlias -notmatch 'VMware|Hyper-V|WSL|Loopback'
     })
+    if ($network.Count -eq 0) {
+        # A phone hotspot with mobile data off may hand out no default gateway.
+        $network = @(Get-NetIPConfiguration | Where-Object {
+            $_.IPv4Address -and $_.NetAdapter.Status -eq 'Up' -and
+            $_.IPv4Address[0].IPAddress -notmatch '^169\.254\.' -and $_.NetAdapter.InterfaceDescription -notmatch '(?i)VirtualBox|VMware|Hyper-V|ZeroTier|Tailscale' -and
+            $_.InterfaceAlias -notmatch '(?i)VMware|Hyper-V|WSL|Loopback|vEthernet|Bluetooth|Local Area Connection\*'
+        })
+    }
+    if ($network.Count -ne 1) {
+        Get-NetIPConfiguration | Where-Object { $_.IPv4Address } | Format-Table InterfaceAlias, IPv4Address, IPv4DefaultGateway
+        throw 'Connect one trusted Wi-Fi or hotspot network, then run this command again.'
+    }
+    
+    $ip = $network[0].IPv4Address[0].IPAddress
 }
-if ($network.Count -ne 1) {
-    Get-NetIPConfiguration | Where-Object { $_.IPv4Address } | Format-Table InterfaceAlias, IPv4Address, IPv4DefaultGateway
-    throw 'Connect one trusted Wi-Fi or hotspot network, then run this command again.'
-}
-
-$ip = $network[0].IPv4Address[0].IPAddress
 $backendUrl = "http://${ip}:8000"
 $livekitUrl = "ws://${ip}:7880"
 
