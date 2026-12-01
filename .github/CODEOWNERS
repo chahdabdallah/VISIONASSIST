@@ -1,0 +1,14 @@
+# OWNERSHIP REFERENCE ONLY — not enforced until actual member GitHub handles are added.
+# Do not insert placeholders like @MEMBER1 as active rules.
+# Definitive policy: docs/architecture/CODE_OWNERSHIP.md
+# After all members are invited, replace placeholders with actual usernames and
+# enable the available review/branch rules in repository Settings.
+# /mobile/ @MEMBER1_GITHUB_HANDLE
+# /dashboard/ @MEMBER1_GITHUB_HANDLE
+# /infra/livekit/ @MEMBER1_GITHUB_HANDLE
+# /vision/ @MEMBER2_GITHUB_HANDLE
+# /docs/vision/ @MEMBER2_GITHUB_HANDLE
+# /backend/app/ @MEMBER3_GITHUB_HANDLE
+# /database/ @MEMBER3_GITHUB_HANDLE @MEMBER2_GITHUB_HANDLE
+# /docs/contracts/ @MEMBER1_GITHUB_HANDLE @MEMBER2_GITHUB_HANDLE @MEMBER3_GITHUB_HANDLE
+# /docs/architecture/ @MEMBER1_GITHUB_HANDLE @MEMBER2_GITHUB_HANDLE @MEMBER3_GITHUB_HANDLE

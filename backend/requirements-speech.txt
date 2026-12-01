@@ -1,0 +1,10 @@
+-r requirements.txt
+
+# Speech runtime versions previously tested in Task 43.
+faster-whisper==1.1.1
+ctranslate2==4.8.4
+av==18.1.0
+onnxruntime==1.31.1
+tokenizers==0.23.3
+huggingface-hub==2.3.0
+requests==2.32.5

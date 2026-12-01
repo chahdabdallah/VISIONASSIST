@@ -1,0 +1,11 @@
+.session-status-panel { margin-top: 20px; border: 1.5px solid var(--line); border-radius: 22px; padding: 22px; background: var(--inset); }
+.session-status-heading { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+.session-status-heading h2 { margin: 0; font-size: 22px; font-weight: 800; }
+.session-status-heading span { color: var(--cyan); font-family: var(--mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.status-list { margin: 14px 0; }
+.status-list div { display: grid; grid-template-columns: minmax(120px, .8fr) minmax(0, 1.2fr); gap: 12px; border-top: 1.5px solid var(--line); padding: 11px 0; }
+.status-list dt { font-family: var(--mono); font-weight: 500; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); align-self: center; }
+.status-list dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+.status-stale { color: var(--warn); font-weight: 700; }
+.status-fresh { color: var(--muted); font-size: .9rem; }
+@media (max-width: 560px) { .status-list div { grid-template-columns: 1fr; gap: 3px; } }

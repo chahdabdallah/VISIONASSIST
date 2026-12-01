@@ -1,0 +1,26 @@
+{
+  "dataset_version": "1.0.0",
+  "purpose": "M3-W4-T3 answer and speech evaluation",
+  "case_count": 24,
+  "language_counts": {
+    "en": 12,
+    "fr": 12
+  },
+  "split_counts": {
+    "tuning": 6,
+    "held_out": 18
+  },
+  "media_status": "not_collected",
+  "evaluation_status": "not_started",
+  "results": null,
+  "rules": [
+    "Do not score cases without verified ground truth.",
+    "Do not use tuning cases as held-out results.",
+    "Do not invent evidence IDs, timestamps or observations.",
+    "Inspect actual frame pixels when validating claims.",
+    "Require approved media permission or synthetic provenance.",
+    "Keep raw private audio and camera media outside Git.",
+    "Seek independent review for ambiguous cases.",
+    "Do not reuse M2 retrieval metrics as answer accuracy."
+  ]
+}

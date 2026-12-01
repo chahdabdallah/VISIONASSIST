@@ -1,0 +1,33 @@
+name: Development task
+description: Required implementation task with ownership, dependencies and acceptance criteria
+title: "[M1-W1-T1] "
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What must be achieved?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Implementation requirements and tools
+      description: Exact functions, file ownership, interfaces, and constraints.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Link prerequisite issues, or state None.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and test evidence
+      description: Describe repeatable checks required before merge.
+    validations:
+      required: true
